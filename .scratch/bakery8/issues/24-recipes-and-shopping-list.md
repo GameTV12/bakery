@@ -1,0 +1,14 @@
+# 24: Recipes and a shopping list
+
+**What to build:** (Could: build after tickets 01–22.) The owner stores a simple recipe for each Product, with ingredient amounts per piece. From the Bake Plans and the 14-day overview, the app builds a shopping list for the next N days.
+
+**Blocked by:** 09 Bake Plan and 14-day overview
+
+**Status:** ready-for-agent
+
+**Tests first:** a shopping-list test with a literal example.
+
+- [ ] A recipe editor per Product: each ingredient with its amount and unit per piece.
+- [ ] A shopping list for a chosen number of days ahead, summed per ingredient over the planned Bake Runs. A literal example passes: 100 rohlíků × 50 g of flour + 20 koláčů × 80 g of flour = 6.6 kg of flour.
+- [ ] Made-to-order Reservations are included as soon as they come in.
+- [ ] The seed includes recipes for the demo Products.

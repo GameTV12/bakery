@@ -1,0 +1,18 @@
+# 15: Telegram bot: reserve and get the Pickup Code
+
+**What to build:** From the cart message, the Customer picks a pickup time and shares their phone number with one button. The bot then sends the Pickup Code to the chat, with a button to cancel. The Customer is identified by their Telegram account.
+
+**Blocked by:** 06 Guest Reservation with a Pickup Code, 14 Telegram bot: find and add Products
+
+**Status:** ready-for-agent
+
+**Tests first:** webhook-handler tests with recorded updates.
+
+- [ ] The pickup date and time are chosen with inline keyboards that show only available times.
+- [ ] The phone number is requested with a contact button. Table test:
+  - the sender's own contact is accepted;
+  - someone else's contact is rejected;
+  - a forwarded contact is rejected.
+- [ ] The Reservation is created through the same reservation service as on the website and is tied to the Telegram account. One example is enough here, because tickets 06 and 17 test the limits.
+- [ ] The bot sends the QR code as an image, tested by its encoded string, together with the short code.
+- [ ] A "Zrušit" button calls the same cancellation as the website (one smoke test).

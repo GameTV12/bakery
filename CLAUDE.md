@@ -13,3 +13,8 @@ Default vocabulary (`needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-
 ### Domain docs
 
 Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root, created lazily. See `docs/agents/domain.md`.
+
+## Workflow
+
+- Test-driven development: for every ticket, write the failing tests first, then the code that makes them pass (see the `tdd` skill).
+- Implement each ticket in its own subagent on Sonnet with high effort, to save tokens.
