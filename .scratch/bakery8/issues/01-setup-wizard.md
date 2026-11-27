@@ -7,7 +7,9 @@
 **Status:** ready-for-agent
 
 - [ ] Covers the following services:
-  - Vercel: adding a payment method to the team for the free AI Gateway credit, with a warning never to buy Gateway credits;
+  - Vercel:
+    - signing in the CLI (`vercel login`) and linking this repo to a Vercel project (`vercel link`), so later tickets can deploy;
+    - adding a payment method to the team for the free AI Gateway credit, with a warning never to buy Gateway credits;
   - Neon;
   - Telegram (BotFather token, webhook secret, Login client ID and secret, allowed URLs);
   - Cloudflare Turnstile;
