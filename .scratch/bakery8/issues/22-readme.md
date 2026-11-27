@@ -26,3 +26,7 @@
   - stock and POS integration;
   - ML forecasting;
   - SMS and other notifications.
+
+## Comments
+
+- From ticket 01: link the setup wizard, `scripts/setup.sh`, from a short developer-setup section; the wizard skill asks for a README link so the next person runs the script instead of asking an AI. It needs bash: on Windows use Git Bash, since `bash` in PowerShell starts WSL (`& "C:\Program Files\Git\bin\bash.exe" scripts/setup.sh`).

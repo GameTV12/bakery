@@ -6,7 +6,7 @@
 
 **Status:** ready-for-agent
 
-- [ ] Covers the following services:
+- [x] Covers the following services:
   - Vercel:
     - signing in the CLI (`vercel login`) and linking this repo to a Vercel project (`vercel link`), so later tickets can deploy;
     - adding a payment method to the team for the free AI Gateway credit, with a warning never to buy Gateway credits;
@@ -16,7 +16,7 @@
   - Stripe sandbox (keys and webhook secret);
   - Google OAuth client (basic scopes, consent screen in production);
   - Deepgram.
-- [ ] Generates local secrets, such as the auth secret, by itself.
-- [ ] Writes the values to a git-ignored local env file, and commits an example file with the same keys and empty values.
-- [ ] Re-running fills in missing values without overwriting existing ones.
-- [ ] Ends with how to copy the values into Vercel's environment settings.
+- [x] Generates local secrets, such as the auth secret, by itself.
+- [x] Writes the values to a git-ignored local env file, and commits an example file with the same keys and empty values.
+- [x] Re-running fills in missing values without overwriting existing ones.
+- [x] Ends with how to copy the values into Vercel's environment settings.
