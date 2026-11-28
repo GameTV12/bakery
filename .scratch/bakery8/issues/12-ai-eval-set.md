@@ -19,4 +19,4 @@
 - [ ] The scoring (top-1, top-4, per language) is unit-tested with canned answers.
 - [ ] A burst test sends 10 real-size requests within one minute and records any 429 responses and the credit used.
 - [ ] The results and the chosen default model go into a short note in the docs.
-- [ ] The eval is not part of the default test command or CI, because it spends credit.
+- [ ] The eval is not part of the default test command (`npm test`), because it spends credit.

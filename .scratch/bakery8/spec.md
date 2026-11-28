@@ -266,6 +266,7 @@ Could tickets add evening feedback per Bake Run, recipes, unmatched requests and
   - a dependency container for fakes.
   Each later ticket adds only the fake it needs (model, Telegram, Stripe, Turnstile, Deepgram).
 - Tests never call real outside services; only Postgres is real. QR codes are checked by their encoded string, not by pixels.
+- There is no CI. Lint, typecheck, Vitest and Playwright run locally, and each ticket runs all of them before it is committed.
 - Each business rule is tested once, at the service: limits in tickets 06, 17 and 18, the Cutoff refund in 18. The web and Telegram channels each get one smoke test showing they call the service.
 - **Availability module:** pure and table-driven (Vitest), with the scenarios from the design discussion:
   - the 14:30 rohlík run with 60 Counter Stock + 8 reserved;
@@ -281,7 +282,7 @@ Could tickets add evening feedback per Bake Run, recipes, unmatched requests and
 - **Assistant engine:**
   - state transitions (refine, new Product, change quantity, remove, clarify) with a scripted fake model;
   - server checks on the model's output, the fallback text, prompt injection, and no personal data in the prompt.
-  Real model quality is measured by the eval set, which runs on demand and not in CI because it spends credit.
+  Real model quality is measured by the eval set, which runs on demand and not in `npm test`, because it spends credit.
 - **Webhooks:** recorded payloads are fed into the handlers:
   - Telegram, with a fake Bot API client that checks the calls;
   - Stripe, with test-signed events.

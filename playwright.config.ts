@@ -19,8 +19,7 @@ export default defineConfig({
   // One database, so one test at a time.
   workers: 1,
   fullyParallel: false,
-  forbidOnly: !!process.env.CI,
-  reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
+  reporter: "list",
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",

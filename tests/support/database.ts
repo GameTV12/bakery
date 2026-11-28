@@ -2,7 +2,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import { runMigrations } from "../../src/db/migrate";
 
-/** Where the throwaway Postgres of `compose.yaml` and CI listens. */
+/** Where the throwaway Postgres of `compose.yaml` listens. */
 const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://postgres:postgres@localhost:54329";
 
 /** Vitest and Playwright each get a database of their own. Env can override the URLs. */

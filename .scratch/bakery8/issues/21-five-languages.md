@@ -12,7 +12,7 @@
 - [ ] The seeded catalog has names and descriptions in all five languages.
 - [ ] Browser-language detection and the switcher work on every Customer page.
 - [ ] Telegram texts follow the user's Telegram language code.
-- [ ] A Vitest test loads all five locale files and fails on any of these, running in CI:
+- [ ] A Vitest test, part of `npm test`, loads all five locale files and fails on any of these:
   - missing or extra keys;
   - empty strings;
   - placeholders that differ from the Czech ones.
