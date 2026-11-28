@@ -228,7 +228,7 @@ Bakery8, a fictional bakery for this demo, lets **Customers** make **Reservation
 
 - Czech is the source. UI strings are translated once by AI and committed.
 - The site detects the browser language and has a switcher. The bot follows Telegram's language code.
-- There is no Slovak UI.
+- There is no Slovak UI. A browser that prefers Slovak gets the Czech UI, even when it also lists English, because Slovaks read Czech more easily than English.
 
 ### Anti-spam
 

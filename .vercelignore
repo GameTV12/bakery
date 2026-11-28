@@ -1,0 +1,8 @@
+.env*
+.git
+.claude
+.scratch
+node_modules
+.next
+test-results
+playwright-report

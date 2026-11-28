@@ -19,3 +19,5 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root, created lazily
 - Test-driven development: for every ticket, write the failing tests first, then the code that makes them pass (see the `tdd` skill).
 - Implement each ticket in its own subagent on Sonnet with high effort, to save tokens.
 - Commit each finished ticket straight to `main`, so the next ticket's session starts from its code.
+
+@AGENTS.md

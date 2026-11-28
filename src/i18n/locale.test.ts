@@ -1,0 +1,45 @@
+import { describe, expect, it } from "vitest";
+import { resolveLocale } from "./locale";
+
+describe("resolveLocale", () => {
+  it("uses a valid cookie before anything else", () => {
+    expect(resolveLocale({ cookie: "uk", acceptLanguage: "en-US,en;q=0.9" })).toBe("uk");
+  });
+
+  it("ignores an invalid cookie and falls back to Accept-Language", () => {
+    expect(resolveLocale({ cookie: "de", acceptLanguage: "ru" })).toBe("ru");
+    expect(resolveLocale({ cookie: "sk", acceptLanguage: "en" })).toBe("en");
+    expect(resolveLocale({ cookie: "", acceptLanguage: "vi" })).toBe("vi");
+  });
+
+  it("picks the best supported language by q-value, ignoring the region", () => {
+    expect(resolveLocale({ acceptLanguage: "en-US" })).toBe("en");
+    expect(resolveLocale({ acceptLanguage: "de;q=0.9, vi;q=0.8, en;q=0.4" })).toBe("vi");
+    expect(resolveLocale({ acceptLanguage: "en;q=0.5, ru;q=0.8" })).toBe("ru");
+  });
+
+  it("keeps the browser's order when q-values tie", () => {
+    expect(resolveLocale({ acceptLanguage: "uk, en" })).toBe("uk");
+    expect(resolveLocale({ acceptLanguage: "en;q=0.8, ru;q=0.8" })).toBe("en");
+  });
+
+  it("skips languages with q=0 and malformed entries", () => {
+    expect(resolveLocale({ acceptLanguage: "en;q=0, ru;q=0.1" })).toBe("ru");
+    expect(resolveLocale({ acceptLanguage: ";q=abc, *, , en" })).toBe("en");
+  });
+
+  it("falls back to Czech for unknown languages", () => {
+    expect(resolveLocale({ acceptLanguage: "de-DE,de;q=0.9" })).toBe("cs");
+    expect(resolveLocale({ acceptLanguage: "fr, de;q=0.5" })).toBe("cs");
+  });
+
+  it("treats Slovak as Czech", () => {
+    expect(resolveLocale({ acceptLanguage: "sk-SK,sk;q=0.9" })).toBe("cs");
+    expect(resolveLocale({ acceptLanguage: "sk, en;q=0.5" })).toBe("cs");
+  });
+
+  it("returns Czech when there is no signal at all", () => {
+    expect(resolveLocale({})).toBe("cs");
+    expect(resolveLocale({ cookie: null, acceptLanguage: null })).toBe("cs");
+  });
+});

@@ -1,0 +1,14 @@
+# Throwaway Postgres for tests (Vitest uses bakery_test, Playwright bakery_e2e).
+# Start it with `npm run test:db`. No volume: the data disappears with the container.
+services:
+  db:
+    image: postgres:18-alpine
+    ports:
+      - "54329:5432"
+    environment:
+      POSTGRES_PASSWORD: postgres
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 2s
+      timeout: 3s
+      retries: 30

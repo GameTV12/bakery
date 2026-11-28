@@ -1,0 +1,16 @@
+import { afterAll, beforeAll } from "vitest";
+import { closeDb } from "../src/db/client";
+import { resetDatabase, VITEST_DATABASE_URL } from "./support/database";
+
+// Setup files run before each test file is imported and getDb() is lazy, so this is early enough.
+process.env.DATABASE_URL = VITEST_DATABASE_URL;
+delete process.env.BAKERY_FAKES;
+
+// Runs in every test file: each file starts from empty tables.
+beforeAll(async () => {
+  await resetDatabase(VITEST_DATABASE_URL);
+});
+
+afterAll(async () => {
+  await closeDb();
+});

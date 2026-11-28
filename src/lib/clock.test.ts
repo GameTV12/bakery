@@ -1,0 +1,97 @@
+import { afterEach, describe, expect, it } from "vitest";
+import { now, pragueDate, pragueTime, resetClock, setNow } from "./clock";
+
+afterEach(() => {
+  resetClock();
+});
+
+describe("clock", () => {
+  it("returns a time that tests can set and reset", () => {
+    setNow("2020-12-01T09:30:00Z");
+    expect(now().toISOString()).toBe("2020-12-01T09:30:00.000Z");
+    resetClock();
+    // Back on the system time: well after the instant set above.
+    expect(now().getTime()).toBeGreaterThan(Date.parse("2020-12-01T09:30:00Z"));
+  });
+
+  it("accepts a Date as well as an ISO string", () => {
+    setNow(new Date("2026-06-15T12:00:00Z"));
+    expect(now().toISOString()).toBe("2026-06-15T12:00:00.000Z");
+  });
+
+  it("hands out copies, so callers cannot move the clock", () => {
+    setNow("2026-12-01T09:30:00Z");
+    now().setUTCFullYear(1999);
+    expect(now().toISOString()).toBe("2026-12-01T09:30:00.000Z");
+  });
+
+  describe("fixed instant from the environment", () => {
+    it("is honoured in fakes mode", () => {
+      const env = { BAKERY_FAKES: "1", BAKERY_FIXED_NOW: "2026-12-01T10:00:00+01:00" };
+      expect(now(env).toISOString()).toBe("2026-12-01T09:00:00.000Z");
+    });
+
+    it("is ignored when fakes mode is off", () => {
+      const env = { BAKERY_FIXED_NOW: "2026-12-01T10:00:00+01:00" };
+      expect(now(env).toISOString()).not.toBe("2026-12-01T09:00:00.000Z");
+    });
+
+    it("is ignored in Vercel production, even in fakes mode", () => {
+      const env = {
+        BAKERY_FAKES: "1",
+        BAKERY_FIXED_NOW: "2026-12-01T10:00:00+01:00",
+        VERCEL_ENV: "production",
+      };
+      expect(now(env).toISOString()).not.toBe("2026-12-01T09:00:00.000Z");
+    });
+
+    it("is overridden by setNow", () => {
+      const env = { BAKERY_FAKES: "1", BAKERY_FIXED_NOW: "2026-12-01T10:00:00+01:00" };
+      setNow("2027-01-01T00:00:00Z");
+      expect(now(env).toISOString()).toBe("2027-01-01T00:00:00.000Z");
+    });
+
+    it("fails loudly on a value that is not a date", () => {
+      expect(() => now({ BAKERY_FAKES: "1", BAKERY_FIXED_NOW: "tomorrow" })).toThrow(
+        /BAKERY_FIXED_NOW/,
+      );
+    });
+  });
+
+  describe("Prague date and wall-clock time", () => {
+    it("uses winter time (UTC+1) in winter", () => {
+      const instant = new Date("2026-01-15T22:30:00Z");
+      expect(pragueDate(instant)).toBe("2026-01-15"); // 23:30 in Prague, same day
+      expect(pragueTime(instant)).toBe("23:30");
+    });
+
+    it("uses summer time (UTC+2) in summer", () => {
+      const instant = new Date("2026-07-15T22:30:00Z");
+      expect(pragueDate(instant)).toBe("2026-07-16"); // 00:30 in Prague, next day
+      expect(pragueTime(instant)).toBe("00:30");
+    });
+
+    it("jumps from 01:59 to 03:00 when the clocks go forward (2026-03-29)", () => {
+      expect(pragueTime(new Date("2026-03-29T00:59:00Z"))).toBe("01:59");
+      expect(pragueTime(new Date("2026-03-29T01:00:00Z"))).toBe("03:00");
+      expect(pragueDate(new Date("2026-03-29T01:00:00Z"))).toBe("2026-03-29");
+    });
+
+    it("repeats 02:xx when the clocks go back (2026-10-25)", () => {
+      expect(pragueTime(new Date("2026-10-25T00:30:00Z"))).toBe("02:30"); // still summer time
+      expect(pragueTime(new Date("2026-10-25T01:30:00Z"))).toBe("02:30"); // winter time
+      expect(pragueTime(new Date("2026-10-25T02:00:00Z"))).toBe("03:00");
+    });
+
+    it("moves the date at Prague midnight, not at UTC midnight", () => {
+      expect(pragueDate(new Date("2026-12-31T22:59:00Z"))).toBe("2026-12-31");
+      expect(pragueDate(new Date("2026-12-31T23:00:00Z"))).toBe("2027-01-01");
+    });
+
+    it("defaults to the clock's now", () => {
+      setNow("2026-07-15T22:30:00Z");
+      expect(pragueDate()).toBe("2026-07-16");
+      expect(pragueTime()).toBe("00:30");
+    });
+  });
+});

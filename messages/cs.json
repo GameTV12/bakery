@@ -1,0 +1,16 @@
+{
+  "Header": {
+    "name": "Bakery8",
+    "tagline": "Vinohrady, 5 min od metra Jiřího z Poděbrad"
+  },
+  "Menu": {
+    "title": "Nabídka",
+    "empty": "Nabídka se právě připravuje."
+  },
+  "LanguageSwitcher": {
+    "label": "Jazyk"
+  },
+  "Footer": {
+    "demo": "Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje."
+  }
+}
