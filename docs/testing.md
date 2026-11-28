@@ -12,7 +12,7 @@ npm run test:e2e    # Playwright (builds the app, then runs the browser tests)
 npm run lint && npm run typecheck
 ```
 
-There is no CI: these run locally, and each ticket runs all of them before it is committed.
+CI (`.github/workflows/ci.yml`) runs the same steps against a Postgres 18 service on the same port.
 
 **The rule: tests call no real outside service except Postgres.** No Neon, no model, no Telegram, no Stripe, no Turnstile, no Deepgram. Vitest never loads `.env.local`, and the Playwright server gets every key of that file blanked (see Playwright below).
 
@@ -36,7 +36,7 @@ There is no CI: these run locally, and each ticket runs all of them before it is
 
 ## The time check
 
-An ESLint rule on `src/**` bans `Date.now()`, `new Date()` without arguments, `Date()` and `Temporal.Now`. Only `src/lib/clock.ts` is exempt. `src/lib/time-check.test.ts` runs ESLint on samples to prove the rule fires and the clock is exempt, and on the real app code (`src/**/*.{ts,tsx}`) to prove it has no violation, so `npm test` catches one too.
+An ESLint rule on `src/**` bans `Date.now()`, `new Date()` without arguments, `Date()` and `Temporal.Now`. Only `src/lib/clock.ts` is exempt. `src/lib/time-check.test.ts` runs ESLint on samples to prove the rule fires and the clock is exempt, and on the real app code (`src/**/*.{ts,tsx}`) to prove it has no violation, so `npm test` catches one too. CI also runs `npm run lint`.
 
 ## The dependency container and its fakes
 
@@ -52,7 +52,7 @@ Test at these seams, through the public interface, and test each business rule o
 | --- | --- |
 | Availability | Pure and table-driven in Vitest, with the fake clock: the Cutoff minute, the 9:00-20:45 range, the days the clocks change. |
 | Reservation service | Vitest against the test Postgres: limits, the trust rule, two Reservations racing for the last pieces, Pickup Code uniqueness, phone normalisation. |
-| Assistant engine | Vitest with a scripted fake model: state transitions, server checks on the model's output, the fallback text, prompt injection, no personal data in the prompt. Real model quality is the eval set (ticket 12), which is not part of `npm test`. |
+| Assistant engine | Vitest with a scripted fake model: state transitions, server checks on the model's output, the fallback text, prompt injection, no personal data in the prompt. Real model quality is the eval set (ticket 12), not CI. |
 | Webhook handlers | Recorded payloads fed to the handlers. Telegram with a fake Bot API client that checks the calls, Stripe with test-signed events. Duplicates must have no effect. |
 | Playwright | Three flows against a production build with fakes and a fixed clock: the smoke test (`e2e/smoke.spec.ts`), the guest Reservation with QR code and cancellation, and one Staff flow (confirm, search, pick up). |
 
