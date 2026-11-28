@@ -55,18 +55,28 @@ new_sandbox() {
   : > "$CALLS"
   cp "$REPO_ROOT/scripts/setup.sh" "$REPO/scripts/setup.sh"
   [[ -f "$REPO_ROOT/.env.example" ]] && cp "$REPO_ROOT/.env.example" "$REPO/.env.example"
+  cp "$REPO_ROOT/.gitignore" "$REPO/.gitignore"
 
-  # vercel: logs its arguments. whoami succeeds only while the "logged in"
-  # flag file exists; login creates the flag; link writes .vercel/project.json
-  # into its working directory.
+  # vercel: logs its arguments, like the real CLI 59.19 where it matters.
+  #  - whoami succeeds only while the "logged in" flag file exists.
+  #  - login creates the flag.
+  #  - project add only logs.
+  #  - link writes .vercel/project.json with projectName taken from --project
+  #    (default bakery8) and appends .vercel and .env* to .gitignore even when
+  #    they are already there; it exits 1 while the "link-fails" flag exists.
   cat > "$STUBS/vercel" <<STUB
 #!/usr/bin/env bash
 echo "vercel \$*" >> "$CALLS"
 case "\$1" in
   whoami) [[ -f "$SB/logged-in" ]] ;;
   login)  : > "$SB/logged-in" ;;
-  link)   mkdir -p .vercel
-          printf '{"projectId":"prj_1","orgId":"team_1","projectName":"bakery8"}\n' > .vercel/project.json ;;
+  link)
+    if [[ -f "$SB/link-fails" ]]; then echo "Error: could not link the project" >&2; exit 1; fi
+    name=bakery8; prev=""
+    for a in "\$@"; do [[ "\$prev" == --project ]] && name="\$a"; prev="\$a"; done
+    mkdir -p .vercel
+    printf '{"projectId":"prj_1","orgId":"team_1","projectName":"%s"}\n' "\$name" > .vercel/project.json
+    printf '.vercel\n.env*\n' >> .gitignore ;;
 esac
 STUB
   # wslview: logs the URL so no real browser ever opens.
@@ -250,6 +260,7 @@ test_output_ends_with_the_vercel_environment_variables_instructions() {
   assert_eq "$RC" 0 "exit code" || return 1
   assert_out_contains "Setup complete" || return 1
   (( $(last_line "Environment Variables") > $(first_line "Setup complete") )) || fail "Environment Variables instructions do not come after 'Setup complete'"
+  (( $(last_line "VERCEL_OIDC_TOKEN") > $(first_line "Setup complete") )) || fail "the closing instructions do not say to skip VERCEL_OIDC_TOKEN"
 }
 
 test_pasted_values_are_trimmed_and_normalised() {
@@ -310,6 +321,43 @@ test_explorer_exe_exiting_1_does_not_print_a_false_browser_warning() {
   run_setup "$SB/in"
   assert_calls_contain "explorer.exe https://console.deepgram.com" || return 1
   assert_out_lacks "couldn't open a browser"
+}
+
+test_unlinked_repo_creates_and_links_the_project_without_questions_from_vercel() {
+  new_sandbox; signed_in; answers "$SB/in" ""
+  run_setup "$SB/in"
+  assert_eq "$RC" 0 "exit code" || return 1
+  assert_calls_contain "vercel project add bakery8" || return 1
+  assert_calls_contain "vercel link --yes --project bakery8" || return 1
+  assert_eq "$(env_value PRODUCTION_URL)" "https://bakery8.vercel.app" "PRODUCTION_URL" || return 1
+  ! grep -q "^PROJECT" "$(env_file)" || fail "the project name was stored in .env.local"
+}
+
+test_linking_leaves_gitignore_exactly_as_it_was() {
+  new_sandbox; signed_in; answers "$SB/in" ""
+  cp "$REPO/.gitignore" "$SB/gitignore.before"
+  run_setup "$SB/in"
+  assert_eq "$RC" 0 "exit code" || return 1
+  [[ -f "$REPO/.vercel/project.json" ]] || { fail "the stub link did not run"; return 1; }
+  cmp -s "$SB/gitignore.before" "$REPO/.gitignore" || fail ".gitignore was changed by vercel link"
+}
+
+test_failed_link_keeps_its_warning_on_screen_and_the_wizard_goes_on() {
+  new_sandbox; signed_in; : > "$SB/link-fails"; answers "$SB/in" ""
+  run_setup "$SB/in"
+  assert_eq "$RC" 0 "exit code" || return 1
+  assert_out_contains "vercel link failed" || return 1
+  assert_out_contains "The error is above. Press Enter to continue without it, or Ctrl-C to stop" || return 1
+  assert_match "$(env_value BETTER_AUTH_SECRET)" '^[0-9a-f]{64}$' "later stages still ran" || return 1
+  assert_out_contains "still to do" || return 1
+  sed -n "$(first_line "still to do"),\$p" "$OUT" | grep -qF "vercel link" || fail "the failed link is not in the summary"
+}
+
+test_service_stages_say_which_ticket_needs_them() {
+  new_sandbox; answers "$SB/in" ""
+  run_setup "$SB/in"
+  assert_out_contains "Needed from ticket 02. Not now? Press Enter at each prompt to skip; a re-run asks again." || return 1
+  assert_out_contains "Needed from ticket 20." || return 1
 }
 
 test_repo_hygiene_env_files_ignored_and_shell_scripts_use_lf() {

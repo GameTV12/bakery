@@ -210,6 +210,35 @@ vercel_cli() {
   if command -v vercel >/dev/null 2>&1; then vercel "$@"; else npx --yes vercel "$@"; fi
 }
 
+# failed_step "warning" "summary entry" reports a step that failed. The pause
+# keeps the CLI's error on screen: the next stage would clear it away.
+failed_step() {
+  warn "$1"
+  SKIPPED+=("$2")
+  pause "The error is above. Press Enter to continue without it, or Ctrl-C to stop."
+}
+
+# link_vercel_project NAME creates the project (a failure usually means it
+# already exists) and links this repo to it without any questions from Vercel.
+# 'vercel link' appends .vercel and .env* to .gitignore even when they are
+# already there, and .env* after !.env.example would ignore .env.example again,
+# so .gitignore is put back exactly as it was.
+link_vercel_project() {
+  local name="$1" backup had_gitignore=0 rc=0
+  backup=$(mktemp)
+  if [[ -f .gitignore ]]; then had_gitignore=1; cat .gitignore > "$backup"; fi
+  vercel_cli project add "$name" || note "That may only mean the project already exists. Going on."
+  vercel_cli link --yes --project "$name" || rc=$?
+  if (( had_gitignore )); then cat "$backup" > .gitignore; else rm -f .gitignore; fi
+  rm -f "$backup"
+  return "$rc"
+}
+
+# needed_from TICKET tells the human when this stage's values are first used.
+needed_from() {
+  note "Needed from ticket $1. Not now? Press Enter at each prompt to skip; a re-run asks again."
+}
+
 # random_hex prints 64 lowercase hex characters (32 random bytes), without openssl.
 random_hex() { od -An -N32 -tx1 /dev/urandom | tr -d ' \n'; }
 
@@ -314,25 +343,29 @@ else
   stage "Vercel: sign in the CLI"
   say "Later tickets deploy with the Vercel CLI, so sign it in now."
   step "Follow the prompts of 'vercel login'; it opens your browser."
-  vercel_cli login || { warn "vercel login failed"; SKIPPED+=("Vercel sign-in (run: vercel login)"); }
+  vercel_cli login || failed_step "vercel login failed" "Vercel sign-in (run: vercel login)"
 fi
 
 # ── Stage 2: Vercel project ───────────────────────────────────────────────
 if [[ -f .vercel/project.json ]] && has_value PRODUCTION_URL; then
   skip_stage "Vercel project" "already linked, skipping"
 else
-  stage "Vercel: link this repo to a project"
+  stage "Vercel: create and link the project"
+  chosen_name=""
   if [[ ! -f .vercel/project.json ]]; then
-    say "'vercel link' asks a few questions. Answer them like this:"
-    step "Name the project, for example bakery8 (Vercel suggests the folder name, cod8)."
-    step "Connect the GitHub repo if it offers to."
-    step "Answer No if it offers to pull environment variables: this wizard owns .env.local."
-    note "It may detect no framework yet. That is fine: the app comes in ticket 02."
-    vercel_cli link || { warn "vercel link failed"; SKIPPED+=("Vercel project (run: vercel link)"); }
+    say "This creates a Vercel project for this repo and links the folder to it."
+    say "Vercel asks no questions: the name below is all it needs."
+    answer=""
+    ask answer "Project name [Enter for bakery8]:" || true
+    chosen_name=$(trim "$answer")
+    [[ -n "$chosen_name" ]] || chosen_name=bakery8
+    link_vercel_project "$chosen_name" || failed_step "vercel link failed" \
+      "Vercel project (run: vercel project add $chosen_name && vercel link --yes --project $chosen_name)"
   fi
   if ! has_value PRODUCTION_URL; then
     default_url=""
     name=$(project_name)
+    [[ -n "$name" ]] || name="$chosen_name"
     [[ -n "$name" ]] && default_url="https://$name.vercel.app"
     PRODUCTION_URL=""
     prompt="Production URL:"
@@ -356,6 +389,7 @@ fi
 
 # ── Stage 4: Vercel AI Gateway ────────────────────────────────────────────
 if begin_stage "Vercel AI Gateway: free credit and API key" AI_GATEWAY_API_KEY; then
+  needed_from 11
   say "The AI features go through Vercel AI Gateway. Every team gets a free monthly"
   say "credit, but only after a payment method is added to the team."
   warn "NEVER buy AI Gateway credits and never turn on auto top-up on this team."
@@ -372,6 +406,7 @@ fi
 
 # ── Stage 5: Neon ─────────────────────────────────────────────────────────
 if begin_stage "Neon" DATABASE_URL; then
+  needed_from 02
   open_url "https://console.neon.tech"
   step "Create a project named bakery8 in the region AWS Europe Central 1 (Frankfurt)."
   step "Click Connect, keep the pooled connection option on, and copy the connection string."
@@ -380,6 +415,7 @@ fi
 
 # ── Stage 6: Telegram bot ─────────────────────────────────────────────────
 if begin_stage "Telegram: bot" TELEGRAM_BOT_TOKEN TELEGRAM_BOT_USERNAME; then
+  needed_from 14
   open_url "https://t.me/BotFather"
   step "In @BotFather send /newbot and follow the questions (name, then a username ending in bot)."
   step "BotFather replies with the bot token. Copy it."
@@ -389,6 +425,7 @@ fi
 
 # ── Stage 7: Telegram Login ───────────────────────────────────────────────
 if begin_stage "Telegram: Login (OpenID Connect)" TELEGRAM_LOGIN_CLIENT_ID TELEGRAM_LOGIN_CLIENT_SECRET; then
+  needed_from 17
   open_url "https://t.me/BotFather"
   step "Open the @BotFather mini app, select your bot, then Login Widget."
   step "Add these Allowed URLs there:"
@@ -402,6 +439,7 @@ fi
 
 # ── Stage 8: Cloudflare Turnstile ─────────────────────────────────────────
 if begin_stage "Cloudflare Turnstile" NEXT_PUBLIC_TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY; then
+  needed_from 06
   open_url "https://dash.cloudflare.com/?to=/:account/turnstile"
   step "Add a widget in Managed mode, with these hostnames:"
   say "    $(host_for_display)"
@@ -413,6 +451,7 @@ fi
 
 # ── Stage 9: Stripe API keys ──────────────────────────────────────────────
 if begin_stage "Stripe sandbox: API keys" NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY STRIPE_SECRET_KEY; then
+  needed_from 18
   open_url "https://dashboard.stripe.com/test/apikeys"
   step "Use a sandbox (test mode): the keys must start with pk_test_ and sk_test_."
   step "Copy the publishable key, then reveal and copy the secret key."
@@ -422,6 +461,7 @@ fi
 
 # ── Stage 10: Stripe webhook ──────────────────────────────────────────────
 if begin_stage "Stripe: webhook" STRIPE_WEBHOOK_SECRET; then
+  needed_from 18
   open_url "https://dashboard.stripe.com/webhooks"
   step "This is the Webhooks tab in Workbench. Make sure the sandbox is selected."
   step "Create an event destination, then choose Your account."
@@ -440,6 +480,7 @@ fi
 
 # ── Stage 11: Google project and consent screen ───────────────────────────
 if begin_stage "Google: project and consent screen" GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; then
+  needed_from 17
   open_url "https://console.cloud.google.com/projectcreate"
   step "Create a Google Cloud project (for example bakery8)."
   open_url "https://console.cloud.google.com/auth/overview"
@@ -451,6 +492,7 @@ fi
 
 # ── Stage 12: Google OAuth client ─────────────────────────────────────────
 if begin_stage "Google: OAuth client" GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; then
+  needed_from 17
   open_url "https://console.cloud.google.com/auth/clients"
   step "Select Create client, choose Web application, and enter these JavaScript origins:"
   say "    $(url_for_display)"
@@ -466,6 +508,7 @@ fi
 
 # ── Stage 13: Deepgram ────────────────────────────────────────────────────
 if begin_stage "Deepgram" DEEPGRAM_API_KEY; then
+  needed_from 20
   open_url "https://console.deepgram.com/signup"
   step "Sign up (USD 200 credit, no card needed)."
   step "Pick your project in the Projects drop-down, then Settings → API Keys → Create a New API Key."
@@ -486,6 +529,8 @@ say "    surrounding single quotes), for Production, and for Preview if you want
 step "Or, from this folder: vercel env add NAME production   (it asks for the value)."
 note "If the form offers to import a .env file, or accepts one pasted into the Name field,"
 note "you can use that instead; then open one variable and check its value has no quotes around it."
+step "Skip VERCEL_OIDC_TOKEN if it is in .env.local (vercel link adds it): Vercel sets it on"
+say "    deployments by itself."
 step "Redeploy: environment variable changes only apply to new deployments, and"
 say "    NEXT_PUBLIC_ values are built in."
 printf '\n'

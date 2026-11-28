@@ -17,3 +17,11 @@
 - [ ] Fakes: outside services are reached through one dependency container, so tests can inject fakes. Later tickets add only the fake they need (model, Telegram, Stripe, Turnstile, Deepgram).
 - [ ] Playwright runs against a build that uses the fakes and a fixed clock.
 - [ ] A short testing guide in the repo names the seams (availability, reservation service, assistant engine, webhook handlers, Playwright). It also states the rule that tests call no real outside service except Postgres.
+
+## Comments
+
+- From ticket 01 (setup done on 2026-11-28):
+  - Vercel: the CLI is signed in, and this repo is linked to the project `bakery8` (`.vercel/project.json`). The project was created with `vercel project add` before the app existed, so its framework preset is probably unset: set `"framework": "nextjs"` in `vercel.json` or in the project settings when deploying.
+  - Neon: the project `bakery8` (aws-eu-central-1, Postgres 18). Its pooled connection string is `DATABASE_URL` in `.env.local`. It is not in Vercel's environment yet, so add it there (`vercel env add DATABASE_URL production`) before the first deploy.
+  - `PRODUCTION_URL` in `.env.local` is `https://bakery8.vercel.app`, which was unused when checked. Confirm the domain after the first production deploy.
+  - Only these are set up so far. The other services wait for their own tickets: re-run `scripts/setup.sh` then.
