@@ -17,3 +17,5 @@
 ## Comments
 
 - From ticket 06: Staff-created Reservations go through the same `createReservation(db, input)` in `src/reservations/service.ts`; pass `channel: "phone"`. Today `decideByLimits` is applied to every channel, so this ticket must add the way to skip it (for example an option next to `pickupCode`): a Staff Reservation is always `confirmed`, even above 2,500 Kč. The availability check, the race lock, the phone normalisation, the Pickup Code and the validation stay. The result has `kind: "created"` with `accessToken`, `status` and `pickupCode`; `unavailable` carries `next` and the Product ids that do not fit.
+
+- From ticket 07: the desk (`/staff`, `src/app/staff/page.tsx`) is where the new Reservation should appear (`listDay` reads every channel). Add the new pages and routes to `src/staff/route-protection.test.ts`; any server action that creates the Reservation must call `requireStaff` itself (a server action can be posted from any path). A route test gets a Staff session with `staffCookie()` from `tests/support/staff.ts`.

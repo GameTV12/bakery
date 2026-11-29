@@ -4,11 +4,12 @@ import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { formatPrice } from "@/i18n/price";
+import { STATUS_LABEL } from "@/i18n/reservation-status";
 import { now, pragueDate } from "@/lib/clock";
 import { qrDataUrl } from "@/lib/qr";
 import { getServices } from "@/lib/services";
 import { cancelFromConfirmation } from "@/reservations/actions";
-import { getReservation, type ReservationView } from "@/reservations/service";
+import { getReservation } from "@/reservations/service";
 import { isOpen } from "@/reservations/status";
 
 // The page depends on the Reservation, the language and the time: never prerender it.
@@ -16,14 +17,6 @@ export const dynamic = "force-dynamic";
 
 // The link is a secret: it must not end up in a search engine.
 export const metadata: Metadata = { robots: { index: false, follow: false } };
-
-const STATUS_LABEL = {
-  confirmed: "statusConfirmed",
-  pending: "statusPending",
-  cancelled: "statusCancelled",
-  picked_up: "statusPickedUp",
-  no_show: "statusNoShow",
-} as const satisfies Record<ReservationView["status"], string>;
 
 export default async function ReservationPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;

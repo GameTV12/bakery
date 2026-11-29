@@ -80,6 +80,36 @@
     "keep": "Tuto stránku si uložte: je to jediný způsob, jak se k rezervaci vrátit.",
     "backToMenu": "Zpět na nabídku"
   },
+  "StaffSignIn": {
+    "title": "Přihlášení pro obsluhu",
+    "intro": "Tato část je jen pro obsluhu pekárny.",
+    "email": "E-mail",
+    "password": "Heslo",
+    "submit": "Přihlásit se",
+    "error": "Přihlášení se nezdařilo. Zkontrolujte e-mail a heslo."
+  },
+  "Desk": {
+    "title": "Rezervace",
+    "signedIn": "Účet: {name}",
+    "signOut": "Odhlásit",
+    "previousDay": "Předchozí den",
+    "nextDay": "Další den",
+    "today": "Dnes",
+    "waiting": "Čeká na potvrzení",
+    "waitingHint": "Zavolejte zákazníkovi a rezervaci potvrďte, nebo odmítněte.",
+    "others": "Ostatní rezervace",
+    "empty": "Na tento den nejsou žádné rezervace.",
+    "confirm": "Potvrdit",
+    "decline": "Odmítnout",
+    "channelWeb": "Web",
+    "channelTelegram": "Telegram",
+    "channelPhone": "Telefon",
+    "call": "Zavolat {name}",
+    "code": "Kód {code}",
+    "pieces": "{count} ks",
+    "total": "Celkem",
+    "note": "Poznámka: {note}"
+  },
   "ProductPhoto": {
     "label": "ilustrační foto"
   },

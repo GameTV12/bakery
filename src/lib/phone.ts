@@ -12,3 +12,8 @@ export function normalizePhone(raw: string): string | null {
   const phone = parsePhoneNumberFromString(raw.trim(), DEFAULT_COUNTRY);
   return phone?.isPossible() ? phone.number : null;
 }
+
+/** An E.164 number for people to read: "+420700000118" -> "+420 700 000 118". Anything unreadable is returned as it is. */
+export function formatPhone(e164: string): string {
+  return parsePhoneNumberFromString(e164)?.formatInternational() ?? e164;
+}

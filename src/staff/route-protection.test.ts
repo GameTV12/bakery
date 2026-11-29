@@ -1,0 +1,143 @@
+import { readdirSync } from "node:fs";
+import path from "node:path";
+import { NextRequest } from "next/server";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { beforeAll, describe, expect, it } from "vitest";
+import { config, proxy } from "@/proxy";
+import { customerCookie, staffCookie } from "../../tests/support/staff";
+
+/**
+ * THE list of every Staff route. Each later ticket that adds a Staff page or a Staff API route
+ * (08, 09, 10, 13, 26) adds it here: one entry with the route as its file path says it (dynamic
+ * segments in brackets) and one concrete URL. The completeness tests below fail for a route file
+ * with no entry, and the other tests walk every entry through the proxy and (for API routes)
+ * through the handler itself.
+ */
+const STAFF_PAGES = [
+  { route: "/staff", url: "/staff" },
+  { route: "/staff", url: "/staff?den=2026-12-02" },
+];
+
+type RouteModule = Record<
+  string,
+  (request: NextRequest, context: { params: Promise<Record<string, string>> }) => Promise<Response>
+>;
+
+const STAFF_API: {
+  route: string;
+  method: "POST";
+  url: string;
+  params: Record<string, string>;
+  load: () => Promise<RouteModule>;
+}[] = [
+  {
+    route: "/api/staff/reservations/[id]/confirm",
+    method: "POST",
+    url: "/api/staff/reservations/1/confirm",
+    params: { id: "1" },
+    load: () => import("@/app/api/staff/reservations/[id]/confirm/route") as unknown as Promise<RouteModule>,
+  },
+  {
+    route: "/api/staff/reservations/[id]/decline",
+    method: "POST",
+    url: "/api/staff/reservations/1/decline",
+    params: { id: "1" },
+    load: () => import("@/app/api/staff/reservations/[id]/decline/route") as unknown as Promise<RouteModule>,
+  },
+];
+
+const SIGN_IN = "/staff/prihlaseni";
+const ORIGIN = "http://localhost:3000";
+
+function request(url: string, method: string, cookie?: string) {
+  return new NextRequest(`${ORIGIN}${url}`, { method, headers: cookie ? { cookie } : {} });
+}
+
+let owner: string;
+let customer: string;
+
+beforeAll(async () => {
+  owner = await staffCookie();
+  customer = await customerCookie();
+});
+
+describe("the proxy in front of the Staff routes", () => {
+  describe.each([
+    ["no session", () => undefined],
+    ["a Customer session (no role)", () => customer],
+  ])("with %s", (_name, cookie) => {
+    it.each(STAFF_PAGES)("redirects the page $url to sign-in, remembering where to come back", async ({ url }) => {
+      const response = await proxy(request(url, "GET", cookie()));
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(`${ORIGIN}${SIGN_IN}?next=${encodeURIComponent(url)}`);
+    });
+
+    it.each(STAFF_API)("answers 401 JSON for $method $url", async ({ url, method }) => {
+      const response = await proxy(request(url, method, cookie()));
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: "unauthorized" });
+    });
+  });
+
+  it("lets the owner's session through to every Staff route", async () => {
+    for (const { url } of STAFF_PAGES) {
+      expect((await proxy(request(url, "GET", owner))).headers.get("x-middleware-next")).toBe("1");
+    }
+    for (const { url, method } of STAFF_API) {
+      expect((await proxy(request(url, method, owner))).headers.get("x-middleware-next")).toBe("1");
+    }
+  });
+
+  it("lets the sign-in page through without a session", async () => {
+    expect((await proxy(request(SIGN_IN, "GET"))).headers.get("x-middleware-next")).toBe("1");
+    expect((await proxy(request(`${SIGN_IN}?next=%2Fstaff`, "GET"))).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("covers every listed URL and the sign-in page, and nothing public", () => {
+    for (const { url } of [...STAFF_PAGES, ...STAFF_API, { url: SIGN_IN }]) {
+      expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(true);
+    }
+    for (const url of ["/", "/rezervace/abc", "/api/checkout", "/api/auth/sign-in/email", "/stafford"]) {
+      expect(unstable_doesMiddlewareMatch({ config, url }), url).toBe(false);
+    }
+  });
+});
+
+describe("every Staff API handler checks the session itself", () => {
+  it.each(STAFF_API)("$method $url returns 401 without a session and for a Customer", async ({ load, method, url, params }) => {
+    const handler = (await load())[method];
+    for (const cookie of [undefined, customer]) {
+      const response = await handler(request(url, method, cookie), { params: Promise.resolve(params) });
+      expect(response.status).toBe(401);
+    }
+  });
+});
+
+describe("the list is complete", () => {
+  /** Route files under src/app/<dir> as the URL pattern they serve: "api/staff/x/[id]/route.ts" -> "/api/staff/x/[id]". */
+  function routesIn(dir: string, file: "page.tsx" | "route.ts"): string[] {
+    const root = path.join(process.cwd(), "src", "app", dir);
+    return (readdirSync(root, { recursive: true, encoding: "utf8" }) as string[])
+      .map((entry) => entry.split(path.sep))
+      .filter((parts) => parts.at(-1) === file)
+      .map((parts) => "/" + [dir, ...parts.slice(0, -1)].join("/"));
+  }
+
+  it("has an entry for every Staff page (the sign-in page is the one exception)", () => {
+    const listed = new Set(STAFF_PAGES.map((p) => p.route));
+    const missing = routesIn("staff", "page.tsx").filter((route) => route !== SIGN_IN && !listed.has(route));
+    expect(missing).toEqual([]);
+  });
+
+  it("has an entry for every Staff API route", () => {
+    const listed = new Set(STAFF_API.map((r) => r.route));
+    expect(routesIn("api/staff", "route.ts").filter((route) => !listed.has(route))).toEqual([]);
+  });
+
+  it("lists only routes that exist", () => {
+    const pages = new Set(routesIn("staff", "page.tsx"));
+    const apis = new Set(routesIn("api/staff", "route.ts"));
+    expect(STAFF_PAGES.filter((p) => !pages.has(p.route))).toEqual([]);
+    expect(STAFF_API.filter((r) => !apis.has(r.route))).toEqual([]);
+  });
+});

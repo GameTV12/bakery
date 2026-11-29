@@ -40,6 +40,10 @@ export default defineConfig({
       DATABASE_URL: E2E_DATABASE_URL,
       BAKERY_FAKES: "1",
       BAKERY_FIXED_NOW: E2E_FIXED_NOW,
+      // Better Auth refuses its default secret in a production build, and the blanked .env.local leaves it empty.
+      BETTER_AUTH_SECRET: "e2e-secret-only-for-playwright-0123456789abcdef",
+      // The origin that cookies and the origin check are built for.
+      BETTER_AUTH_URL: `http://localhost:${PORT}`,
     },
   },
 });

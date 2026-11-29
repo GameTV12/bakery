@@ -256,3 +256,36 @@ export async function cancelReservation(db: Database, accessToken: string): Prom
     .returning({ id: reservations.id });
   return cancelled.length > 0;
 }
+
+/** What a Staff status change did. `pickupDate` says which day of the desk to show afterwards. */
+export type StatusChange = { kind: "changed" | "unchanged"; pickupDate: string } | { kind: "not_found" };
+
+/**
+ * Moves a pending Reservation to a new status, and only that: a Reservation that is not pending,
+ * or whose pickup day has closed (a No-show), is left as it is. The UPDATE is conditional on the
+ * status, so a second click, or two Staff clicking at once, changes it once.
+ */
+async function changePending(db: Database, id: number, status: "confirmed" | "cancelled"): Promise<StatusChange> {
+  const [row] = await db
+    .select({ status: reservations.status, pickupDate: reservations.pickupDate })
+    .from(reservations)
+    .where(eq(reservations.id, id));
+  if (!row) return { kind: "not_found" };
+  const at = now();
+  if (isNoShow(row, await loadClosesAt(db), at)) return { kind: "unchanged", pickupDate: row.pickupDate };
+  const changed = await db
+    .update(reservations)
+    .set(status === "cancelled" ? { status, cancelledAt: at } : { status })
+    .where(and(eq(reservations.id, id), eq(reservations.status, "pending")))
+    .returning({ id: reservations.id });
+  return { kind: changed.length > 0 ? "changed" : "unchanged", pickupDate: row.pickupDate };
+}
+
+/** Staff confirm a pending Reservation (after calling the Customer). */
+export const confirmReservation = (db: Database, id: number) => changePending(db, id, "confirmed");
+
+/**
+ * Staff decline a pending Reservation. It is cancelled, and its pieces return to the Counter Stock
+ * by themselves: availability counts every Reservation that is not cancelled.
+ */
+export const declineReservation = (db: Database, id: number) => changePending(db, id, "cancelled");
