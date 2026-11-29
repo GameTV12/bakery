@@ -6,6 +6,8 @@ const DESK_PATH = "/staff";
 
 const COUNTER_PATH = "/staff/vydej";
 const PACKING_PATH = "/staff/baleni";
+const PLAN_PATH = "/staff/peceni";
+const OVERVIEW_PATH = "/staff/prehled";
 
 /** The sign-in page, remembering where to come back to (`next`), optionally with the wrong-credentials flag. */
 export function signInPath(next: string, error = false): string {
@@ -33,6 +35,21 @@ export function pickupViewPath(id: number): string {
 /** The packing list, for one day (`YYYY-MM-DD`) or, without a day, for today. */
 export function packingPath(day?: string): string {
   return day ? `${PACKING_PATH}?den=${day}` : PACKING_PATH;
+}
+
+/** The Bake Plan, for one day (`YYYY-MM-DD`) or, without a day, for today. */
+export function planPath(day?: string): string {
+  return day ? `${PLAN_PATH}?den=${day}` : PLAN_PATH;
+}
+
+/** The print view of the Bake Plan, for one day or, without a day, for today. */
+export function planPrintPath(day?: string): string {
+  return day ? `${PLAN_PATH}/tisk?den=${day}` : `${PLAN_PATH}/tisk`;
+}
+
+/** The owner's 14-day overview; `onlyNew` keeps the Reservations that came in since yesterday. */
+export function overviewPath(onlyNew = false): string {
+  return onlyNew ? `${OVERVIEW_PATH}?nove=1` : OVERVIEW_PATH;
 }
 
 /**

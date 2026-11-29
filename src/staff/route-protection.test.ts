@@ -21,6 +21,11 @@ const STAFF_PAGES = [
   { route: "/staff/vydej/[id]", url: "/staff/vydej/1" },
   { route: "/staff/baleni", url: "/staff/baleni" },
   { route: "/staff/baleni", url: "/staff/baleni?den=2026-12-02" },
+  { route: "/staff/peceni", url: "/staff/peceni" },
+  { route: "/staff/peceni", url: "/staff/peceni?den=2026-12-02" },
+  { route: "/staff/peceni/tisk", url: "/staff/peceni/tisk?den=2026-12-02" },
+  { route: "/staff/prehled", url: "/staff/prehled" },
+  { route: "/staff/prehled", url: "/staff/prehled?nove=1" },
 ];
 
 type RouteModule = Record<

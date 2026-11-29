@@ -8,6 +8,11 @@ const OWNER = { email: "majitel@bakery8.test", password: "bakery8-demo" };
 
 test.use({ locale: "cs-CZ" });
 
+/** The number of pages of a PDF: its page objects, "/Type /Page" but not the "/Type /Pages" tree. */
+function pdfPages(pdf: Buffer): number {
+  return (pdf.toString("latin1").match(/\/Type\s*\/Page(?![s\w])/g) ?? []).length;
+}
+
 test("Staff are sent to sign-in, reach the desk, confirm a Reservation, pack and hand it over, and sign out", async ({ page }) => {
   // Without a session the desk is not reachable, and sign-in brings the user back to it.
   await page.goto("/staff");
@@ -55,6 +60,56 @@ test("Staff are sent to sign-in, reach the desk, confirm a Reservation, pack and
   await expect(hour).toContainText("Karolína Němcová");
   await expect(hour).toContainText("Houska, 24 ks");
   await expect(hour).toContainText("Potvrzeno");
+
+  // The Bake Plan: today's runs with their totals and locks (the clock is 10:00).
+  await page.getByRole("link", { name: "Plán pečení" }).click();
+  await expect(page).toHaveURL(/\/staff\/peceni$/);
+  await expect(page.getByRole("heading", { name: "Plán pečení" })).toBeVisible();
+  const runs = page.getByTestId("bake-run");
+  const afternoon = runs.filter({ hasText: "Rohlík 14:30 — 68 (60 + 8 rezervací)" });
+  await expect(afternoon).toHaveCount(1);
+  await expect(afternoon).toContainText("Uzávěrka 12:30");
+  await expect(afternoon).not.toContainText("Konečné");
+  const morning = runs.filter({ hasText: /^Rohlík 6:00/ });
+  await expect(morning).toContainText("Konečné");
+  // The first visit shows no changes. The visit is recorded after the page has loaded, so the second
+  // visit says nothing changed.
+  await expect(page.getByTestId("changes")).toHaveCount(0);
+  await expect(page.getByTestId("plan-seen")).toBeAttached();
+  await expect(page.getByTestId("changes")).toHaveCount(0); // recording does not redraw the page
+  await page.reload();
+  await expect(page.getByTestId("changes")).toContainText("se nic nezměnilo");
+
+  // The print view of today (40 runs on a Tuesday) is one A4 page.
+  await page.getByRole("link", { name: "Tisk plánu" }).click();
+  await expect(page).toHaveURL(/\/staff\/peceni\/tisk\?den=2026-12-01$/);
+  await expect(page.getByRole("heading", { name: /^Plán pečení – / })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Vytisknout" })).toBeVisible();
+  await expect(page.getByRole("link", { name: "Zpět na plán" })).toBeVisible();
+  const pdf = await page.pdf({ format: "A4", preferCSSPageSize: true });
+  expect(pdfPages(pdf)).toBe(1);
+
+  // So is the demo's fullest day: Saturday has 42 Counter Stock runs plus Soňa Veselá's cake.
+  await page.goto("/staff/peceni/tisk?den=2026-12-05");
+  await expect(page.getByRole("heading", { name: /^Plán pečení – sobota/ })).toBeVisible();
+  const saturday = await page.pdf({ format: "A4", preferCSSPageSize: true });
+  expect(pdfPages(saturday)).toBe(1);
+
+  // The 14-day overview: the cake that is made to order is marked, and the filter keeps what is new.
+  await page.goto("/staff/peceni");
+  await page.getByRole("link", { name: "Přehled" }).click();
+  await expect(page).toHaveURL(/\/staff\/prehled$/);
+  await expect(page.getByRole("heading", { name: "Přehled na 14 dní" })).toBeVisible();
+  const linh = page.getByTestId("overview-reservation").filter({ hasText: "Linh Pham" });
+  await expect(linh).toContainText("Medovník");
+  await expect(linh).toContainText("Na zakázku");
+  await expect(linh).toContainText("Čeká na potvrzení");
+  await page.getByRole("link", { name: "Nové od včerejška" }).click();
+  await expect(page).toHaveURL(/\/staff\/prehled\?nove=1$/);
+  await expect(page.getByRole("link", { name: "Nové od včerejška" })).toHaveAttribute("aria-current", "true");
+  await expect(page.getByTestId("overview-reservation").filter({ hasText: "Linh Pham" })).toBeVisible();
+  // Reservations that came in earlier than yesterday are not there any more.
+  await expect(page.getByTestId("overview-reservation").filter({ hasText: "Pavel Beneš" })).toHaveCount(0);
 
   // At the counter, a search without diacritics finds the one Reservation; "Otevřít" opens its pickup view.
   await page.getByRole("link", { name: "Výdej" }).click();

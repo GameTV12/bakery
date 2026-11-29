@@ -12,3 +12,7 @@
 - [ ] Each Bake Run gets a suggestion based on the last four same weekdays. Table test: a run that sold out at 11:00 gets more than its current Counter Stock, and one with 40% left gets less.
 - [ ] The owner accepts a suggestion in one click or edits it. The accepted value updates the Standard Schedule or that day's override.
 - [ ] Eight weeks of synthetic history are seeded.
+
+## Comments
+
+- From ticket 09: a Bake Run is identified by (Product, date, oven time); the plan's numbers (total, counter, reserved, locked) for a day come from `planDay` in `src/bake-plan/plan.ts` (pure) and `bakePlan(db, date)` in `src/bake-plan/service.ts`. A late cancellation does not shrink a run: its pieces go to the counter, so `counter` is the number to compare with what sold at the counter. A past day's plan still works.

@@ -1,3 +1,4 @@
+import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "./client";
 import { DEFAULT_SETTINGS, loadAvailabilityInput } from "./availability";
@@ -64,6 +65,15 @@ describe("loadAvailabilityInput", () => {
       cutoffHours: 2,
       counterStock: 60,
     });
+  });
+
+  it("reads the schedule in id order, whatever the physical order of the rows", async () => {
+    const before = (await loadAvailabilityInput(db, NOW)).schedule.map((e) => e.counterStock);
+    // Updating a row moves it in the table's storage, so a read without ORDER BY would put it last.
+    await db.update(standardSchedule).set({ counterStock: 121 }).where(eq(standardSchedule.counterStock, 120));
+    const after = (await loadAvailabilityInput(db, NOW)).schedule.map((e) => e.counterStock);
+    expect(after).toEqual(before.map((n) => (n === 120 ? 121 : n)));
+    await db.update(standardSchedule).set({ counterStock: 120 }).where(eq(standardSchedule.counterStock, 121));
   });
 
   it("reads the opening hours and the after-Cutoff share from the settings, and takes now from its argument", async () => {

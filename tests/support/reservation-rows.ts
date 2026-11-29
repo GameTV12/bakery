@@ -29,13 +29,15 @@ export type NewRow = Partial<Omit<Row, "id" | "customerName" | "customerPhone">>
   phone?: string;
   /** [productId, quantity, unitPriceMinor]; default: 2 Rohlíky. */
   items?: [productId: number, quantity: number, unitPriceMinor: number][];
+  /** The oven time of the Bake Run the items take from ("HH:mm"); default 06:00. */
+  ovenTime?: string;
 };
 
 let rowNumber = 0;
 
 /** Inserts one Reservation with its items and returns its id. Defaults: confirmed, 2026-12-01 at 12:00, a code of its own. */
 export async function insertReservation(db: Database, catalog: Catalog, overrides: NewRow = {}): Promise<number> {
-  const { items = [[catalog.rohlik, 2, 450]], name, phone, ...row } = overrides;
+  const { items = [[catalog.rohlik, 2, 450]], name, phone, ovenTime = "06:00", ...row } = overrides;
   rowNumber += 1;
   const pickupDate = row.pickupDate ?? "2026-12-01";
   const [created] = await db
@@ -59,7 +61,7 @@ export async function insertReservation(db: Database, catalog: Catalog, override
       quantity,
       unitPriceMinor,
       bakeDate: pickupDate,
-      ovenTime: "06:00",
+      ovenTime,
     })),
   );
   return created.id;

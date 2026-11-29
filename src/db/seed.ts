@@ -14,6 +14,7 @@ import {
 import { productPhotoPath } from "./photos";
 import {
   account,
+  bakePlanVisits,
   categories,
   products,
   reservationItems,
@@ -44,6 +45,7 @@ export async function seedDemo(db: Database): Promise<void> {
   const ownerHash = await hashPassword(DEMO_OWNER.password);
   await db.transaction(async (tx) => {
     await tx.delete(reservations); // the items go with them
+    await tx.delete(bakePlanVisits); // the demo starts as if nobody had opened a plan
     const catalog = await seedCatalog(tx);
     await seedSchedule(tx, catalog);
     await tx

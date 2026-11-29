@@ -12,3 +12,7 @@
 - [ ] A shopping list for a chosen number of days ahead, summed per ingredient over the planned Bake Runs. A literal example passes: 100 rohlíků × 50 g of flour + 20 koláčů × 80 g of flour = 6.6 kg of flour.
 - [ ] Made-to-order Reservations are included as soon as they come in.
 - [ ] The seed includes recipes for the demo Products.
+
+## Comments
+
+- From ticket 09: the shopping list can sum `total` of `bakePlan(db, date)` (`src/bake-plan/service.ts`) over N days, and made-to-order Reservations already show in the owner's overview (`overview(db, { onlyNew })` in `src/bake-plan/overview.ts`, per day and Product) as they come in. Note that `overview` reads only today and the next 13 days and only Reservations, not Counter Stock; the plan's `total` includes Counter Stock.

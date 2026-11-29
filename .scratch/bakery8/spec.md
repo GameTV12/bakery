@@ -185,6 +185,7 @@ Bakery8, a fictional bakery for this demo, lets **Customers** make **Reservation
 
 - For a chosen day: Bake Runs sorted by oven time, each with total = Counter Stock + reserved, e.g. "Rohlík 14:30 — 68 (60 + 8 rezervací)".
 - Runs past their Cutoff show a lock.
+- A Reservation cancelled after its run's Cutoff does not change the run's total (the dough is made): its pieces go to Counter Stock. One cancelled before the Cutoff shrinks the run.
 - "New since your last visit" is tracked per Staff member.
 - The plan has a print view.
 - A 14-day overview shows reserved quantities per day and Product, with when each Reservation came in, big or made-to-order Reservations highlighted, and a "new since yesterday" filter.

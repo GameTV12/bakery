@@ -110,11 +110,14 @@ export type RunState = {
   counterStock: number;
   reservedBeforeCutoff: number;
   reservedAfterCutoff: number;
-  /** What the oven bakes: Counter Stock plus the pieces reserved before the Cutoff. */
-  total: number;
   /** What a Reservation made now can take: null = no limit (before the Cutoff, it adds on top). */
   available: number | null;
 };
+
+/** The Cutoff of a run: its oven instant on a Prague date minus the Cutoff hours. */
+export function cutoffAt(date: string, ovenTime: string, cutoffHours: number): Date {
+  return new Date(pragueInstant(date, ovenTime).getTime() - cutoffHours * HOUR);
+}
 
 /** The Bake Run that serves this pickup for a Product, or null when it has none. */
 export function runFor(input: AvailabilityInput, productId: number, pickup: Pickup): RunState | null {
@@ -122,13 +125,13 @@ export function runFor(input: AvailabilityInput, productId: number, pickup: Pick
   const run = servingRun(entries, pickup.date, pickup.time);
   if (!run) return null;
 
-  const cutoffAt = new Date(pragueInstant(pickup.date, run.ovenTime).getTime() - run.cutoffHours * HOUR);
+  const cutoff = cutoffAt(pickup.date, run.ovenTime, run.cutoffHours);
   let reservedBeforeCutoff = 0;
   let reservedAfterCutoff = 0;
   for (const item of input.reserved) {
     if (item.productId !== productId || item.bakeDate !== pickup.date || item.ovenTime !== run.ovenTime) continue;
     // The Cutoff moment itself counts as after.
-    if (item.reservedAt < cutoffAt) reservedBeforeCutoff += item.quantity;
+    if (item.reservedAt < cutoff) reservedBeforeCutoff += item.quantity;
     else reservedAfterCutoff += item.quantity;
   }
 
@@ -137,12 +140,11 @@ export function runFor(input: AvailabilityInput, productId: number, pickup: Pick
     productId,
     bakeDate: pickup.date,
     ovenTime: run.ovenTime,
-    cutoffAt,
+    cutoffAt: cutoff,
     counterStock: run.counterStock,
     reservedBeforeCutoff,
     reservedAfterCutoff,
-    total: run.counterStock + reservedBeforeCutoff,
-    available: input.now < cutoffAt ? null : Math.max(0, afterCutoffAllowance - reservedAfterCutoff),
+    available: input.now < cutoff ? null : Math.max(0, afterCutoffAllowance - reservedAfterCutoff),
   };
 }
 

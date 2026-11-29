@@ -36,7 +36,9 @@ describe("time check (ESLint)", () => {
     expect(await lint(code, "src/lib/clock.ts")).toHaveLength(0);
   });
 
-  it("finds no system-time read in the real app code", async () => {
+  // It lints the whole app: about 3.5 s, growing with every ticket, and over Vitest's default 5 s
+  // when the machine is busy (e.g. a Playwright build running at the same time).
+  it("finds no system-time read in the real app code", { timeout: 30_000 }, async () => {
     const results = await eslint.lintFiles(["src/**/*.{ts,tsx}"]);
     const found = results.flatMap((r) =>
       r.messages

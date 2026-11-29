@@ -8,6 +8,7 @@ import {
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
   text,
   timestamp,
   uniqueIndex,
@@ -246,4 +247,22 @@ export const verification = pgTable(
     updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
+);
+
+/**
+ * When a Staff member last opened the Bake Plan of a day, for "new since your last visit". One row
+ * per Staff member and plan day; opening the plan upserts it.
+ */
+export const bakePlanVisits = pgTable(
+  "bake_plan_visits",
+  {
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    /** The Prague calendar date of the plan, YYYY-MM-DD. */
+    planDate: date("plan_date", { mode: "string" }).notNull(),
+    /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
+    visitedAt: timestamp("visited_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.planDate] })],
 );

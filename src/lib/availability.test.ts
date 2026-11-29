@@ -157,10 +157,11 @@ describe("runFor", () => {
     expect(runFor(input, HOUSKA, pickup)).toBeNull();
   });
 
-  it("adds reserved pieces on top of the Counter Stock before the Cutoff: 60 + 8 = 68", () => {
+  it("counts the pieces reserved before the Cutoff and leaves the run's total to the Bake Plan", () => {
     const items = [reserved(3, "2026-11-30T10:00:00+01:00"), reserved(5, "2026-12-01T08:00:00+01:00")];
     const run = runAt("2026-12-01T10:00:00+01:00", items);
-    expect(run).toMatchObject({ reservedBeforeCutoff: 8, reservedAfterCutoff: 0, total: 68, available: null });
+    expect(run).toMatchObject({ reservedBeforeCutoff: 8, reservedAfterCutoff: 0, available: null });
+    expect(run).not.toHaveProperty("total"); // what the oven bakes (60 + 8 = 68) is the Bake Plan's number
   });
 
   it("lets a Reservation one minute before the Cutoff add to the run, and not one at the Cutoff", () => {
@@ -174,7 +175,7 @@ describe("runFor", () => {
       reserved(4, "2026-12-01T12:29:59+01:00"),
       reserved(6, "2026-12-01T12:30:00+01:00"),
     ]);
-    expect(run).toMatchObject({ reservedBeforeCutoff: 4, reservedAfterCutoff: 6, total: 64, available: 24 });
+    expect(run).toMatchObject({ reservedBeforeCutoff: 4, reservedAfterCutoff: 6, available: 24 });
   });
 
   it.each([
@@ -212,7 +213,7 @@ describe("runFor", () => {
       reserved(7, "2026-12-01T08:00:00+01:00", { ovenTime: "06:00" }),
       reserved(2, "2026-12-01T08:00:00+01:00"),
     ];
-    expect(runAt("2026-12-01T10:00:00+01:00", items)).toMatchObject({ reservedBeforeCutoff: 2, total: 62 });
+    expect(runAt("2026-12-01T10:00:00+01:00", items)).toMatchObject({ reservedBeforeCutoff: 2 });
   });
 
   it("takes the Cutoff in elapsed hours: 24 h before a 06:00 run on 2026-03-29 is 05:00 the day before", () => {

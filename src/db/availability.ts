@@ -1,4 +1,4 @@
-import { and, eq, gte, ne } from "drizzle-orm";
+import { and, asc, eq, gte, ne } from "drizzle-orm";
 import type { AvailabilityInput } from "@/lib/availability";
 import { pragueDate } from "@/lib/clock";
 import type { Database } from "./client";
@@ -16,7 +16,8 @@ type Queryable = Pick<Database, "select">;
  * days can no longer be reserved, so they are not needed).
  */
 export async function loadAvailabilityInput(db: Queryable, at: Date): Promise<AvailabilityInput> {
-  const schedule = await db.select().from(standardSchedule);
+  // In id order, so that the last of two rows for the same Product and oven time wins, as in `servingRun` and the Bake Plan.
+  const schedule = await db.select().from(standardSchedule).orderBy(asc(standardSchedule.id));
   const [settingsRow] = await db.select().from(settings).where(eq(settings.id, 1));
   const items = await db
     .select({

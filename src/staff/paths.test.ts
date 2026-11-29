@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { counterPath, deskPath, packingPath, parseDay, parseReservationId, pickupViewPath, safeStaffPath, signInPath } from "./paths";
+import { counterPath, deskPath, overviewPath, packingPath, parseDay, planPath, planPrintPath, parseReservationId, pickupViewPath, safeStaffPath, signInPath } from "./paths";
 
 describe("signInPath", () => {
   it("remembers where to come back to, encoded", () => {
@@ -16,6 +16,17 @@ describe("deskPath", () => {
   it("is the desk, with a day when one is given", () => {
     expect(deskPath()).toBe("/staff");
     expect(deskPath("2026-12-01")).toBe("/staff?den=2026-12-01");
+  });
+});
+
+describe("the Bake Plan paths", () => {
+  it("are the plan, its print view and the overview, with a day or a filter when given", () => {
+    expect(planPath()).toBe("/staff/peceni");
+    expect(planPath("2026-12-01")).toBe("/staff/peceni?den=2026-12-01");
+    expect(planPrintPath()).toBe("/staff/peceni/tisk");
+    expect(planPrintPath("2026-12-01")).toBe("/staff/peceni/tisk?den=2026-12-01");
+    expect(overviewPath()).toBe("/staff/prehled");
+    expect(overviewPath(true)).toBe("/staff/prehled?nove=1");
   });
 });
 

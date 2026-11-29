@@ -3,3 +3,9 @@
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
+
+/* Every printed page is A4 with 10 mm margins; the Bake Plan's print view (/staff/peceni/tisk) relies on it to fit one page. */
+@page {
+  size: A4 portrait;
+  margin: 10mm;
+}

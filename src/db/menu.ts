@@ -22,18 +22,16 @@ export type MenuCategory = {
   products: MenuProduct[];
 };
 
+/** The order of the menu: categories by sort order, then Products by sort order; ids break ties. Every list of Products on a Staff screen uses it too. */
+export const MENU_ORDER = [asc(categories.sortOrder), asc(categories.id), asc(products.sortOrder), asc(products.id)] as const;
+
 /** The menu in the given language: categories with their Products, both in sort order. Empty categories are left out. */
 export async function getMenu(db: Database, locale: Locale): Promise<MenuCategory[]> {
   const rows = await db
     .select({ category: categories, product: products })
     .from(products)
     .innerJoin(categories, eq(products.categoryId, categories.id))
-    .orderBy(
-      asc(categories.sortOrder),
-      asc(categories.id),
-      asc(products.sortOrder),
-      asc(products.id),
-    );
+    .orderBy(...MENU_ORDER);
 
   const menu: MenuCategory[] = [];
   for (const { category, product } of rows) {

@@ -537,6 +537,20 @@ describe("the demo owner account", () => {
   });
 });
 
+describe("the Bake Plan visits", () => {
+  it("are forgotten by the seed, so a reset demo shows no old 'new since your last visit'", async () => {
+    await seedAt(E2E_FIXED_NOW);
+    const [owner] = await db.select().from(schema.user).where(eq(schema.user.email, DEMO_OWNER.email));
+    await db
+      .insert(schema.bakePlanVisits)
+      .values({ userId: owner.id, planDate: "2026-12-01", visitedAt: new Date(E2E_FIXED_NOW) });
+
+    await seedAt(E2E_FIXED_NOW);
+
+    expect(await db.select().from(schema.bakePlanVisits)).toEqual([]);
+  });
+});
+
 describe("the README", () => {
   it("lists the demo Staff account", () => {
     const readme = readFileSync(path.join(process.cwd(), "README.md"), "utf8");

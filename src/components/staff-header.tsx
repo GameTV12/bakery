@@ -1,12 +1,12 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/staff/actions";
-import { counterPath, deskPath, packingPath } from "@/staff/paths";
+import { counterPath, deskPath, overviewPath, packingPath, planPath } from "@/staff/paths";
 
-type Section = "desk" | "counter" | "packing";
+type Section = "desk" | "counter" | "packing" | "plan" | "overview";
 
 /**
- * The header of every Staff page: where to go (the desk, the pickup counter, the packing list) and
+ * The header of every Staff page: where to go (the desk, the pickup counter, the packing list, the Bake Plan, the overview) and
  * the sign-out button. `current` marks the section the page belongs to.
  */
 export async function StaffHeader({ name, current }: { name: string; current: Section }) {
@@ -15,6 +15,8 @@ export async function StaffHeader({ name, current }: { name: string; current: Se
     { section: "desk", href: deskPath(), label: t("desk") },
     { section: "counter", href: counterPath(), label: t("counter") },
     { section: "packing", href: packingPath(), label: t("packing") },
+    { section: "plan", href: planPath(), label: t("plan") },
+    { section: "overview", href: overviewPath(), label: t("overview") },
   ];
 
   return (
@@ -28,7 +30,7 @@ export async function StaffHeader({ name, current }: { name: string; current: Se
           </button>
         </form>
       </div>
-      <nav aria-label={t("menu")} className="mx-auto mt-2 flex max-w-3xl gap-2">
+      <nav aria-label={t("menu")} className="mx-auto mt-2 flex max-w-3xl flex-wrap gap-2">
         {links.map(({ section, href, label }) => (
           <Link
             key={section}

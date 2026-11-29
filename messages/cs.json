@@ -93,6 +93,8 @@
     "desk": "Rezervace",
     "counter": "Výdej",
     "packing": "Balení",
+    "plan": "Plán pečení",
+    "overview": "Přehled",
     "signedIn": "Účet: {name}",
     "signOut": "Odhlásit"
   },
@@ -158,6 +160,45 @@
     "empty": "Na tento den není co balit.",
     "hour": "{from}–{to}",
     "count": "{count, plural, one {# rezervace} few {# rezervace} many {# rezervace} other {# rezervací}}"
+  },
+  "BakePlan": {
+    "title": "Plán pečení",
+    "run": "{name} {time} — {total} ({counter} + {reserved, plural, one {# rezervace} few {# rezervace} other {# rezervací}})",
+    "locked": "🔒 Konečné",
+    "cutoff": "Uzávěrka {time}",
+    "newPieces": "+{count} ks nově",
+    "changes": "+{count, plural, one {# nová rezervace} few {# nové rezervace} other {# nových rezervací}} od {since}",
+    "cancelled": " · zrušeno: {count}",
+    "onlyCancelled": "Od vaší poslední návštěvy ({since}) zrušeno: {count}",
+    "nothingChanged": "Od vaší poslední návštěvy ({since}) se nic nezměnilo.",
+    "print": "Tisk plánu",
+    "empty": "Na tento den nejsou naplánované žádné várky."
+  },
+  "BakePlanPrint": {
+    "title": "Plán pečení – {day}",
+    "asOf": "Stav k {when}",
+    "time": "Čas",
+    "product": "Výrobek",
+    "total": "Upéct",
+    "counter": "Pult",
+    "reserved": "Rezervace",
+    "cutoff": "Uzávěrka",
+    "locked": "🔒 konečné",
+    "print": "Vytisknout",
+    "back": "Zpět na plán"
+  },
+  "Overview": {
+    "title": "Přehled na 14 dní",
+    "filters": "Filtr",
+    "all": "Vše",
+    "onlyNew": "Nové od včerejška",
+    "since": "od včerejška, {when}",
+    "empty": "V nejbližších 14 dnech nejsou žádné rezervace.",
+    "emptyNew": "Od včerejška nepřišly žádné nové rezervace.",
+    "products": "Rezervované kusy",
+    "received": "Přijato {when}",
+    "madeToOrder": "Na zakázku",
+    "big": "Velká rezervace"
   },
   "ProductPhoto": {
     "label": "ilustrační foto"
