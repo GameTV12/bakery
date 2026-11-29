@@ -1,18 +1,32 @@
 import { getLocale, getTranslations } from "next-intl/server";
+import { addToCart } from "@/cart/actions";
+import { readCart } from "@/cart/cookie";
+import { CartSection } from "@/components/cart-section";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProductPhoto } from "@/components/product-photo";
-import { formatPrice } from "@/i18n/price";
+import { loadAvailabilityInput } from "@/db/availability";
 import { getMenu } from "@/db/menu";
+import { getPickupFormatter } from "@/i18n/pickup-format";
+import { formatPrice } from "@/i18n/price";
+import { BOOKABLE_DAYS, earliestPickup } from "@/lib/availability";
+import { pieceCount } from "@/lib/cart";
+import { now, pragueDate } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 
-// The menu depends on the request's language (and later on the time): never prerender it.
+// The menu depends on the request's language, the time and the cart: never prerender it.
 export const dynamic = "force-dynamic";
 
 export default async function MenuPage() {
   const locale = await getLocale();
   const tHeader = await getTranslations("Header");
   const t = await getTranslations("Menu");
-  const menu = await getMenu(getServices().db, locale);
+  const tCart = await getTranslations("Cart");
+  const db = getServices().db;
+  const at = now();
+  const [menu, input, cart] = await Promise.all([getMenu(db, locale), loadAvailabilityInput(db, at), readCart()]);
+  const format = await getPickupFormatter(locale, pragueDate(at));
+  const products = new Map(menu.flatMap((category) => category.products).map((p) => [p.id, p]));
+  const pieces = pieceCount(cart);
 
   return (
     <>
@@ -33,27 +47,57 @@ export default async function MenuPage() {
           <section key={category.id} className="mb-8">
             <h2 className="mb-3 text-xl font-semibold text-amber-900">{category.name}</h2>
             <ul className="grid gap-3 sm:grid-cols-2">
-              {category.products.map((product) => (
-                <li
-                  key={product.id}
-                  className="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm"
-                >
-                  {product.photo && <ProductPhoto src={product.photo} alt={product.name} />}
-                  <div className="flex flex-1 items-start justify-between gap-3 p-4">
-                    <div>
-                      <h3 className="font-medium">{product.name}</h3>
-                      <p className="text-sm text-stone-600">{product.description}</p>
+              {category.products.map((product) => {
+                const earliest = earliestPickup(input, [{ productId: product.id, quantity: 1 }]);
+                return (
+                  <li
+                    key={product.id}
+                    className="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm"
+                  >
+                    {product.photo && <ProductPhoto src={product.photo} alt={product.name} />}
+                    <div className="flex flex-1 items-start justify-between gap-3 p-4">
+                      <div>
+                        <h3 className="font-medium">{product.name}</h3>
+                        <p className="text-sm text-stone-600">{product.description}</p>
+                      </div>
+                      <p className="whitespace-nowrap font-semibold">
+                        {formatPrice(product.priceMinor, locale)}
+                      </p>
                     </div>
-                    <p className="whitespace-nowrap font-semibold">
-                      {formatPrice(product.priceMinor, locale)}
-                    </p>
-                  </div>
-                </li>
-              ))}
+                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-4">
+                      <p className="text-sm text-stone-700">
+                        {earliest ? t("earliest", { when: format.when(earliest) }) : t("unavailable", { days: BOOKABLE_DAYS })}
+                      </p>
+                      {earliest && (
+                        <form action={addToCart}>
+                          <input type="hidden" name="product" value={product.id} />
+                          <button
+                            type="submit"
+                            className="rounded bg-amber-800 px-3 py-1.5 text-sm text-white hover:bg-amber-900"
+                          >
+                            {t("add")}
+                          </button>
+                        </form>
+                      )}
+                    </div>
+                  </li>
+                );
+              })}
             </ul>
           </section>
         ))}
+
+        <CartSection state={cart} input={input} products={products} locale={locale} />
       </main>
+
+      {pieces > 0 && (
+        <a
+          href="#kosik"
+          className="fixed bottom-4 right-4 z-10 rounded-full bg-amber-800 px-4 py-2 text-sm font-semibold text-white shadow-lg hover:bg-amber-900"
+        >
+          {tCart("link", { count: pieces })}
+        </a>
+      )}
     </>
   );
 }

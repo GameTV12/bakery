@@ -21,3 +21,7 @@ The plan can be printed. The owner also gets a 14-day overview of reserved quant
 - [ ] The 14-day overview shows reserved quantities per day and Product, and when each Reservation came in.
 - [ ] The overview highlights big or made-to-order Reservations and has a "new since yesterday" filter.
 - [ ] The new routes are added to the Staff route-protection test.
+
+## Comments
+
+- From ticket 05: for a Bake Run of the plan, `runFor(input, productId, { date, time: ovenTime })` in `src/lib/availability.ts` returns the run (a pickup exactly at the oven time uses that run) with `total` (Counter Stock plus the pieces reserved before the Cutoff, e.g. 60 + 8 = 68), `reservedBeforeCutoff`, `reservedAfterCutoff` and `cutoffAt`. The lock is `now >= run.cutoffAt` (the Cutoff moment counts as after it). `loadAvailabilityInput(db, at)` leaves out cancelled items (so they are back in Counter Stock) and items of days before the Prague date of `at`, so a plan or overview for an earlier day needs its own query. A No-show is not cancelled, so its items still count.

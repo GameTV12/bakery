@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { now, pragueDate, pragueTime, resetClock, setNow } from "./clock";
+import { addDays, isoWeekday, now, pragueDate, pragueInstant, pragueTime, resetClock, setNow } from "./clock";
 
 afterEach(() => {
   resetClock();
@@ -92,6 +92,57 @@ describe("clock", () => {
       setNow("2026-07-15T22:30:00Z");
       expect(pragueDate()).toBe("2026-07-16");
       expect(pragueTime()).toBe("00:30");
+    });
+  });
+
+  describe("pragueInstant", () => {
+    it("turns a winter wall-clock time (UTC+1) into an instant", () => {
+      expect(pragueInstant("2026-12-01", "10:00").toISOString()).toBe("2026-12-01T09:00:00.000Z");
+    });
+
+    it("turns a summer wall-clock time (UTC+2) into an instant", () => {
+      expect(pragueInstant("2026-07-15", "14:30").toISOString()).toBe("2026-07-15T12:30:00.000Z");
+    });
+
+    it("is the inverse of pragueDate and pragueTime", () => {
+      for (const [date, time] of [["2026-03-29", "03:00"], ["2026-10-25", "09:15"], ["2027-01-01", "00:00"]]) {
+        const instant = pragueInstant(date, time);
+        expect([pragueDate(instant), pragueTime(instant)]).toEqual([date, time]);
+      }
+    });
+
+    it("handles the day the clocks go forward (2026-03-29): 06:00 is already summer time", () => {
+      expect(pragueInstant("2026-03-29", "06:00").toISOString()).toBe("2026-03-29T04:00:00.000Z");
+      expect(pragueInstant("2026-03-28", "06:00").toISOString()).toBe("2026-03-28T05:00:00.000Z");
+    });
+
+    it("handles the day the clocks go back (2026-10-25): 06:00 is already winter time", () => {
+      expect(pragueInstant("2026-10-25", "06:00").toISOString()).toBe("2026-10-25T05:00:00.000Z");
+      expect(pragueInstant("2026-10-24", "06:00").toISOString()).toBe("2026-10-24T04:00:00.000Z");
+    });
+
+    it("takes the earlier instant for a time that happens twice", () => {
+      expect(pragueInstant("2026-10-25", "02:30").toISOString()).toBe("2026-10-25T00:30:00.000Z");
+    });
+  });
+
+  describe("calendar helpers", () => {
+    it("adds days to a date, across month and year ends", () => {
+      expect(addDays("2026-12-01", 13)).toBe("2026-12-14");
+      expect(addDays("2026-12-30", 3)).toBe("2027-01-02");
+      expect(addDays("2026-03-01", -1)).toBe("2026-02-28");
+    });
+
+    it("adds days across the clock changes without drifting", () => {
+      expect(addDays("2026-03-28", 1)).toBe("2026-03-29");
+      expect(addDays("2026-10-24", 2)).toBe("2026-10-26");
+    });
+
+    it("gives the ISO weekday: Monday is 1, Sunday is 7", () => {
+      expect(isoWeekday("2026-12-01")).toBe(2); // Tuesday
+      expect(isoWeekday("2026-12-05")).toBe(6);
+      expect(isoWeekday("2026-12-06")).toBe(7);
+      expect(isoWeekday("2026-12-07")).toBe(1);
     });
   });
 });

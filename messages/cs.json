@@ -5,7 +5,36 @@
   },
   "Menu": {
     "title": "Nabídka",
-    "empty": "Nabídka se právě připravuje."
+    "empty": "Nabídka se právě připravuje.",
+    "earliest": "Nejdříve: {when}",
+    "unavailable": "V nejbližších {days} dnech nelze rezervovat.",
+    "add": "Přidat do košíku"
+  },
+  "Pickup": {
+    "today": "dnes",
+    "tomorrow": "zítra",
+    "at": "{day} v {time}"
+  },
+  "Cart": {
+    "title": "Košík",
+    "reservation": "Rezervace {number}",
+    "link": "Košík: {count} ks",
+    "pieces": "{count} ks",
+    "decrease": "Ubrat jeden kus",
+    "increase": "Přidat jeden kus",
+    "remove": "Odebrat",
+    "total": "Celkem",
+    "pickup": "Vyzvednutí: {when}",
+    "setBy": "Čas určuje: {name}",
+    "nothingReady": "Tuto rezervaci nelze v nejbližších {days} dnech vyzvednout.",
+    "day": "Den",
+    "time": "Čas",
+    "changeTime": "Změnit čas",
+    "cannot": "V tento čas nelze, nejdříve {when}",
+    "cannotSoon": "V tento čas nelze a v nejbližších {days} dnech už ne",
+    "only": "V tento čas jen {count} ks",
+    "onlyNext": "V tento čas jen {count} ks, celé množství nejdříve {when}",
+    "split": "Rozdělit na 2 rezervace"
   },
   "ProductPhoto": {
     "label": "ilustrační foto"

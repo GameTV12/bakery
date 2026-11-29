@@ -1,0 +1,2 @@
+ALTER TABLE "settings" ADD COLUMN "after_cutoff_share_percent" integer DEFAULT 50 NOT NULL;--> statement-breakpoint
+ALTER TABLE "settings" ADD CONSTRAINT "settings_after_cutoff_share_valid" CHECK ("settings"."after_cutoff_share_percent" >= 0 AND "settings"."after_cutoff_share_percent" <= 100);

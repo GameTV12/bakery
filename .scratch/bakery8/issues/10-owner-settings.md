@@ -30,3 +30,5 @@
 ## Comments
 
 - From ticket 04: `products.photo` is nullable (the UI shows no photo when it is null) and holds the public path `/products/<slug>.webp`, built with `productPhotoPath(slug)` in `src/db/photos.ts`. A Product created in the editor may have no photo.
+
+- From ticket 05: the share column exists: `settings.after_cutoff_share_percent` (integer, default 50, CHECK 0..100, migration 0003). `loadAvailabilityInput` reads it on every call and nothing is cached, so a change affects the very next result. The seed writes 50 (`DEMO_SETTINGS` in `src/db/demo-data.ts`). Per-day Counter Stock overrides would go into `AvailabilityInput` in `src/lib/availability.ts` (for example a list of `{ productId, date, ovenTime, counterStock }`, filled by the loader) and be applied where `runFor` reads the entry's `counterStock`, which then also shows in the run state (`counterStock`, `total`).

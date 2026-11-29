@@ -40,6 +40,54 @@ test.describe("menu", () => {
   });
 });
 
+// The demo seed at the fixed instant, Tuesday 2026-12-01 10:00 Prague time.
+test.describe("cart", () => {
+  test.use({ locale: "cs-CZ" });
+
+  test("shows when each Product can be ready, builds a cart, splits it and keeps it after a reload", async ({ page }) => {
+    await page.goto("/");
+    const card = (name: string) =>
+      page
+        .getByRole("listitem")
+        .filter({ has: page.getByRole("heading", { name, exact: true }) });
+
+    // Rohlík: the 06:00 run is past its Cutoff but has half of its 120 left. The cake (08:00 run,
+    // Cutoff 72 h before) is open until Wednesday 08:00, so its first day is Saturday.
+    await expect(card("Rohlík")).toContainText("Nejdříve: dnes v 10:00");
+    await expect(card("Čokoládový dort")).toContainText("Nejdříve: so 5. 12. v 9:00");
+
+    await card("Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+    const cart = page.getByRole("region", { name: "Košík", exact: true });
+    await expect(cart).toContainText("1 ks");
+    await card("Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+    await expect(cart).toContainText("2 ks");
+    await expect(cart).not.toContainText("Čas určuje"); // one line: nobody sets the time
+    await card("Čokoládový dort").getByRole("button", { name: "Přidat do košíku" }).click();
+
+    await expect(cart).toContainText("Vyzvednutí: so 5. 12. v 9:00");
+    await expect(cart).toContainText("Čas určuje: Čokoládový dort");
+    await expect(page.getByRole("link", { name: "Košík: 3 ks" })).toBeVisible();
+
+    await cart.getByRole("button", { name: "Rozdělit na 2 rezervace" }).click();
+    const first = page.getByRole("region", { name: "Rezervace 1", exact: true });
+    const second = page.getByRole("region", { name: "Rezervace 2", exact: true });
+    await expect(first).toContainText("Rohlík");
+    await expect(first).toContainText("Vyzvednutí: dnes v 10:00");
+    await expect(second).toContainText("Čokoládový dort");
+    await expect(second).toContainText("Vyzvednutí: so 5. 12. v 9:00");
+
+    await page.reload();
+    await expect(first).toContainText("Vyzvednutí: dnes v 10:00");
+    await expect(second).toContainText("Vyzvednutí: so 5. 12. v 9:00");
+
+    await first.getByRole("button", { name: "Přidat jeden kus" }).click();
+    await expect(first).toContainText("3 ks");
+    await second.getByRole("button", { name: "Odebrat" }).click();
+    await expect(second).toHaveCount(0);
+    await expect(page.getByRole("region", { name: "Košík", exact: true })).toContainText("Rohlík");
+  });
+});
+
 test.describe("language from the browser", () => {
   test.describe("German browser", () => {
     test.use({ locale: "de-DE" });

@@ -215,7 +215,8 @@ export const DEMO_CATALOG: DemoCategory[] = [
   },
 ];
 
-export const DEMO_OPENING_HOURS = { opensAt: "09:00", closesAt: "21:00" };
+/** The settings row of the demo: opening hours, and the share of Counter Stock Reservations may take after a Cutoff. */
+export const DEMO_SETTINGS = { opensAt: "09:00", closesAt: "21:00", afterCutoffSharePercent: 50 };
 
 export type DemoReservation = {
   /** Pickup day relative to today in Prague: -3 ... +7. */

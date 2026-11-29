@@ -1,11 +1,12 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
-import { now, pragueDate, pragueTime } from "../lib/clock";
+import { servingRun } from "../lib/availability";
+import { addDays, now, pragueDate, pragueTime } from "../lib/clock";
 import type { Database } from "./client";
 import {
   DEMO_CATALOG,
-  DEMO_OPENING_HOURS,
+  DEMO_SETTINGS,
   DEMO_RESERVATIONS,
   type DemoReservation,
   type DemoRun,
@@ -33,29 +34,10 @@ type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Status = "pending" | "confirmed" | "picked_up" | "cancelled";
 
 const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
-
-/** Prague calendar dates (YYYY-MM-DD) are plain calendar maths: parse as UTC noon, add whole days. */
-function addDays(date: string, days: number): string {
-  return new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
-}
-
-/** ISO weekday of a Prague date: 1 = Monday ... 7 = Sunday. */
-function isoWeekday(date: string): number {
-  return new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
-}
-
-/** The latest Bake Run on that weekday whose oven time is at or before the pickup time. */
-function latestRun(runs: DemoRun[], weekday: number, pickupTime: string): DemoRun | undefined {
-  return runs
-    .filter((r) => r.weekdays.includes(weekday) && r.ovenTime <= pickupTime)
-    .sort((a, b) => a.ovenTime.localeCompare(b.ovenTime))
-    .at(-1);
-}
 
 /**
  * Resets the demo to a state relative to now(): all Reservations, the catalog, the Standard Schedule,
- * the opening hours and the owner account. Safe to run any number of times, but it deletes every
+ * the settings (opening hours, after-Cutoff share) and the owner account. Safe to run any number of times, but it deletes every
  * Reservation and every catalog change that is not in the demo data. Production seeds it by hand.
  */
 export async function seedDemo(db: Database): Promise<void> {
@@ -67,8 +49,8 @@ export async function seedDemo(db: Database): Promise<void> {
     await seedSchedule(tx, catalog);
     await tx
       .insert(settings)
-      .values({ id: 1, ...DEMO_OPENING_HOURS })
-      .onConflictDoUpdate({ target: settings.id, set: DEMO_OPENING_HOURS });
+      .values({ id: 1, ...DEMO_SETTINGS })
+      .onConflictDoUpdate({ target: settings.id, set: DEMO_SETTINGS });
     await seedReservations(tx, catalog, instant);
     await seedOwner(tx, ownerHash);
   });
@@ -133,12 +115,11 @@ async function seedReservations(tx: Tx, catalog: Map<string, CatalogEntry>, inst
 
   for (const [index, template] of DEMO_RESERVATIONS.entries()) {
     const pickupDate = addDays(today, template.dayOffset);
-    const weekday = isoWeekday(pickupDate);
 
     const items = template.items.map(([slug, quantity]) => {
       const entry = catalog.get(slug);
       if (!entry) throw new Error(`Demo Reservation ${index}: unknown Product ${slug}`);
-      const bakeRun = latestRun(entry.runs, weekday, template.pickupTime);
+      const bakeRun = servingRun(entry.runs, pickupDate, template.pickupTime);
       if (!bakeRun) throw new Error(`Demo Reservation ${index}: ${slug} has no Bake Run before ${template.pickupTime}`);
       return {
         cutoffHours: bakeRun.cutoffHours,

@@ -64,3 +64,31 @@ export function pragueTime(instant: Date = now()): string {
   const p = pragueParts(instant);
   return `${p.hour}:${p.minute}`;
 }
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+
+/** Prague calendar dates (YYYY-MM-DD) are plain calendar maths: parse as UTC noon, add whole days. */
+export function addDays(date: string, days: number): string {
+  return new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
+}
+
+/** ISO weekday of a Prague date: 1 = Monday ... 7 = Sunday. */
+export function isoWeekday(date: string): number {
+  return new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
+}
+
+/**
+ * The instant of a Prague wall-clock time. Prague is only ever UTC+1 or UTC+2, so try both
+ * (summer time first, which is the earlier instant when a time happens twice on the day the
+ * clocks go back). A time that does not exist (02:30 on the day the clocks go forward) falls
+ * back to the winter-time reading.
+ */
+export function pragueInstant(date: string, time: string): Date {
+  const asUtc = Date.parse(`${date}T${time}:00Z`);
+  for (const offsetHours of [2, 1]) {
+    const candidate = new Date(asUtc - offsetHours * HOUR);
+    if (pragueDate(candidate) === date && pragueTime(candidate) === time) return candidate;
+  }
+  return new Date(asUtc - HOUR);
+}

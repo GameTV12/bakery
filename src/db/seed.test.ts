@@ -223,6 +223,13 @@ describe("opening hours", () => {
     expect(rows[0].opensAt).toBe("09:00");
     expect(rows[0].closesAt).toBe("21:00");
   });
+
+  it("set the after-Cutoff share to 50%, and a reseed resets it", async () => {
+    await db.update(schema.settings).set({ afterCutoffSharePercent: 10 });
+    await seedAt(E2E_FIXED_NOW);
+    const rows = await db.select().from(schema.settings);
+    expect(rows[0].afterCutoffSharePercent).toBe(50);
+  });
 });
 
 describe.each([

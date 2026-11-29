@@ -1,0 +1,142 @@
+/**
+ * The cart's state: pure functions on plain data. The cart lives in a cookie (see src/cart/), so
+ * everything here is immutable and `parse` never trusts what it reads.
+ *
+ * The state is a list of carts: one, or more after a split. Each cart becomes one Reservation
+ * (ticket 06) and has its own chosen pickup, or none yet (then the earliest time is the default).
+ */
+
+import type { CartLine, Pickup } from "./availability";
+
+export type Cart = { lines: CartLine[]; pickup: Pickup | null };
+export type CartState = { carts: Cart[] };
+
+export const MIN_QUANTITY = 1;
+export const MAX_QUANTITY = 100;
+const MAX_CARTS = 10;
+
+export function emptyCart(): CartState {
+  return { carts: [] };
+}
+
+function clamp(quantity: number): number {
+  return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(quantity)));
+}
+
+/** Replaces one cart, and drops carts that end up without lines. */
+function withCart(state: CartState, index: number, change: (cart: Cart) => Cart): CartState {
+  if (!state.carts[index]) return state;
+  const carts = state.carts.map((cart, i) => (i === index ? change(cart) : cart));
+  return { carts: carts.filter((cart) => cart.lines.length > 0) };
+}
+
+/** Adds one piece to the first cart: a new line, or one more piece on the existing line. */
+export function add(state: CartState, productId: number): CartState {
+  if (state.carts.length === 0) return { carts: [{ lines: [{ productId, quantity: MIN_QUANTITY }], pickup: null }] };
+  return withCart(state, 0, (cart) => {
+    const existing = cart.lines.find((l) => l.productId === productId);
+    const lines = existing
+      ? cart.lines.map((l) => (l === existing ? { ...l, quantity: clamp(l.quantity + 1) } : l))
+      : [...cart.lines, { productId, quantity: MIN_QUANTITY }];
+    return { ...cart, lines };
+  });
+}
+
+export function setQuantity(state: CartState, cartIndex: number, productId: number, quantity: number): CartState {
+  return withCart(state, cartIndex, (cart) => ({
+    ...cart,
+    lines: cart.lines.map((l) => (l.productId === productId ? { ...l, quantity: clamp(quantity) } : l)),
+  }));
+}
+
+/** Removes a line. A cart that becomes empty disappears. */
+export function remove(state: CartState, cartIndex: number, productId: number): CartState {
+  return withCart(state, cartIndex, (cart) => ({
+    ...cart,
+    lines: cart.lines.filter((l) => l.productId !== productId),
+  }));
+}
+
+export function choosePickup(state: CartState, cartIndex: number, pickup: Pickup): CartState {
+  return withCart(state, cartIndex, (cart) => ({ ...cart, pickup }));
+}
+
+/** Replaces a cart by two, in its place. Neither keeps a chosen pickup: each starts from its own earliest time. */
+export function split(state: CartState, cartIndex: number, sooner: CartLine[], later: CartLine[]): CartState {
+  if (!state.carts[cartIndex]) return state;
+  const carts = state.carts.flatMap((cart, i) =>
+    i === cartIndex
+      ? [
+          { lines: sooner, pickup: null },
+          { lines: later, pickup: null },
+        ]
+      : [cart],
+  );
+  return { carts };
+}
+
+/** Drops the lines of Products that are not in `known` (removed from the menu since the cookie was set), and carts that end up empty. */
+export function keepProducts(state: CartState, known: ReadonlySet<number>): CartState {
+  return {
+    carts: state.carts
+      .map((cart) => ({ ...cart, lines: cart.lines.filter((l) => known.has(l.productId)) }))
+      .filter((cart) => cart.lines.length > 0),
+  };
+}
+
+/** All pieces in all carts. */
+export function pieceCount(state: CartState): number {
+  return state.carts.reduce((sum, cart) => sum + cart.lines.reduce((s, l) => s + l.quantity, 0), 0);
+}
+
+// The cookie holds {"c":[{"l":[[productId, quantity], ...],"p":["YYYY-MM-DD","HH:mm"] | null}]}.
+// It is short on purpose: a cookie is limited to about 4 KB.
+
+export function serialize(state: CartState): string {
+  return JSON.stringify({
+    c: state.carts.map((cart) => ({
+      l: cart.lines.map((l) => [l.productId, l.quantity]),
+      p: cart.pickup ? [cart.pickup.date, cart.pickup.time] : null,
+    })),
+  });
+}
+
+function parseLines(raw: unknown): CartLine[] {
+  if (!Array.isArray(raw)) return [];
+  const lines: CartLine[] = [];
+  for (const item of raw) {
+    if (!Array.isArray(item)) continue;
+    const [productId, quantity] = item;
+    if (!Number.isSafeInteger(productId) || productId < 1 || !Number.isInteger(quantity)) continue;
+    if (lines.some((l) => l.productId === productId)) continue;
+    lines.push({ productId, quantity: clamp(quantity) });
+  }
+  return lines;
+}
+
+function parsePickup(raw: unknown): Pickup | null {
+  if (!Array.isArray(raw) || raw.length !== 2) return null;
+  const [date, time] = raw;
+  if (typeof date !== "string" || typeof time !== "string") return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || !/^\d{2}:\d{2}$/.test(time)) return null;
+  return { date, time };
+}
+
+/** Reads the cookie's value. Anything that is not a valid cart gives an empty state, and invalid parts are dropped. */
+export function parse(raw: string | null | undefined): CartState {
+  if (!raw) return emptyCart();
+  let data: unknown;
+  try {
+    data = JSON.parse(raw);
+  } catch {
+    return emptyCart();
+  }
+  const carts = (data as { c?: unknown } | null)?.c;
+  if (!Array.isArray(carts)) return emptyCart();
+  return {
+    carts: carts
+      .slice(0, MAX_CARTS)
+      .map((cart): Cart => ({ lines: parseLines(cart?.l), pickup: parsePickup(cart?.p) }))
+      .filter((cart) => cart.lines.length > 0),
+  };
+}

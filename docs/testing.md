@@ -50,7 +50,7 @@ Test at these seams, through the public interface, and test each business rule o
 
 | Seam | How it is tested |
 | --- | --- |
-| Availability | Pure and table-driven in Vitest, with the fake clock: the Cutoff minute, the 9:00-20:45 range, the days the clocks change. |
+| Availability | Pure and table-driven in Vitest: the Cutoff minute, the 9:00-20:45 range, the days the clocks change. `src/lib/availability.test.ts` (the rules, with `now` as an input and a small schedule in each test), `src/lib/cart.test.ts` (the cart state), `src/lib/clock.test.ts` (`pragueInstant`), `src/db/availability.test.ts` (the loader, against Postgres) and the cart test in `e2e/smoke.spec.ts` (against the demo seed). |
 | Reservation service | Vitest against the test Postgres: limits, the trust rule, two Reservations racing for the last pieces, Pickup Code uniqueness, phone normalisation. |
 | Assistant engine | Vitest with a scripted fake model: state transitions, server checks on the model's output, the fallback text, prompt injection, no personal data in the prompt. Real model quality is the eval set (ticket 12), not CI. |
 | Webhook handlers | Recorded payloads fed to the handlers. Telegram with a fake Bot API client that checks the calls, Stripe with test-signed events. Duplicates must have no effect. |

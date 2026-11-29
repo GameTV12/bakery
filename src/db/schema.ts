@@ -79,11 +79,17 @@ export const settings = pgTable(
     /** "HH:mm", Prague wall clock. */
     opensAt: text("opens_at").notNull(),
     closesAt: text("closes_at").notNull(),
+    /** After a Bake Run's Cutoff, Reservations may take at most this share of its Counter Stock (percent, rounded down). */
+    afterCutoffSharePercent: integer("after_cutoff_share_percent").notNull().default(50),
   },
   (t) => [
     check("settings_single_row", sql`${t.id} = 1`),
     check("settings_opens_at_format", sql`${t.opensAt} ~ ${sql.raw(HH_MM)}`),
     check("settings_closes_at_format", sql`${t.closesAt} ~ ${sql.raw(HH_MM)}`),
+    check(
+      "settings_after_cutoff_share_valid",
+      sql`${t.afterCutoffSharePercent} >= 0 AND ${t.afterCutoffSharePercent} <= 100`,
+    ),
   ],
 );
 
