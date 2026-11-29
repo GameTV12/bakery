@@ -22,7 +22,7 @@ export const dynamic = "force-dynamic";
 // Staff only, and nothing for a search engine.
 export const metadata: Metadata = { title: "Bakery8 – výdej", robots: { index: false, follow: false } };
 
-// The Staff screens are Czech whatever language the browser asks for.
+// The Staff screens are Czech whatever language the browser asks for (the proxy marks the request, `resolveLocale` answers cs).
 const LOCALE = DEFAULT_LOCALE;
 
 export default async function CounterPage({ searchParams }: { searchParams: Promise<{ q?: string | string[] }> }) {

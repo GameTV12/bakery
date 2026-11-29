@@ -42,4 +42,15 @@ describe("resolveLocale", () => {
     expect(resolveLocale({})).toBe("cs");
     expect(resolveLocale({ cookie: null, acceptLanguage: null })).toBe("cs");
   });
+
+  it("answers Czech for a Staff request, before the cookie and Accept-Language", () => {
+    expect(resolveLocale({ staffArea: true, cookie: "en", acceptLanguage: "en-US" })).toBe("cs");
+    expect(resolveLocale({ staffArea: true, acceptLanguage: "ru" })).toBe("cs");
+  });
+
+  it("changes nothing when staffArea is false or absent", () => {
+    expect(resolveLocale({ staffArea: false, cookie: "en", acceptLanguage: "en-US" })).toBe("en");
+    expect(resolveLocale({ staffArea: false, acceptLanguage: "ru" })).toBe("ru");
+    expect(resolveLocale({ cookie: "uk" })).toBe("uk");
+  });
 });

@@ -3,6 +3,7 @@ import path from "node:path";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { beforeAll, describe, expect, it } from "vitest";
+import { STAFF_AREA_HEADER } from "@/i18n/locale";
 import { config, proxy } from "@/proxy";
 import { customerCookie, staffCookie } from "../../tests/support/staff";
 
@@ -108,6 +109,19 @@ describe("the proxy in front of the Staff routes", () => {
   it("lets the sign-in page through without a session", async () => {
     expect((await proxy(request(SIGN_IN, "GET"))).headers.get("x-middleware-next")).toBe("1");
     expect((await proxy(request(`${SIGN_IN}?next=%2Fstaff`, "GET"))).headers.get("x-middleware-next")).toBe("1");
+  });
+
+  it("marks every request it lets through as a Staff request, so its screens are Czech", async () => {
+    const marked = `x-middleware-request-${STAFF_AREA_HEADER}`;
+    const responses = [
+      ...(await Promise.all(STAFF_PAGES.map(({ url }) => proxy(request(url, "GET", owner))))),
+      ...(await Promise.all(STAFF_API.map(({ url, method }) => proxy(request(url, method, owner))))),
+      await proxy(request(SIGN_IN, "GET")),
+    ];
+    for (const response of responses) {
+      expect(response.headers.get(marked)).toBe("1");
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+    }
   });
 
   it("covers every listed URL and the sign-in page, and nothing public", () => {

@@ -157,3 +157,20 @@ test("a Staff API route answers 401 without a session", async ({ request }) => {
     expect(response.status(), action).toBe(401);
   }
 });
+
+test.describe("in an English browser", () => {
+  test.use({ locale: "en-US" });
+
+  test("the Staff screens are still Czech", async ({ page }) => {
+    await page.goto("/staff/prihlaseni?next=%2Fstaff%2Fpeceni");
+    await page.getByLabel("E-mail").fill(OWNER.email);
+    await page.getByLabel("Heslo").fill(OWNER.password);
+    await page.getByRole("button", { name: "Přihlásit se" }).click();
+    await expect(page).toHaveURL(/\/staff\/peceni$/);
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "cs");
+    // Czech plural rules: 2 reserved pieces are "2 rezervace", not "2 rezervací" (English would pick "other").
+    const bread = page.getByTestId("bake-run").filter({ hasText: "Pšenično-žitný chléb 5:00 — 22 (20 + 2 rezervace)" });
+    await expect(bread).toHaveCount(1);
+  });
+});

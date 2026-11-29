@@ -4,6 +4,13 @@ export type Locale = (typeof LOCALES)[number];
 export const DEFAULT_LOCALE: Locale = "cs";
 export const LOCALE_COOKIE = "bakery8-locale";
 
+/**
+ * The request header the proxy (`src/proxy.ts`) sets to "1" on every Staff request. Staff screens are
+ * Czech whatever language the browser asks for. A client could send it itself to a public page, but
+ * that only switches its own UI to Czech, so it is not a security boundary.
+ */
+export const STAFF_AREA_HEADER = "x-bakery8-staff";
+
 /** How each language is written in its own language, for the switcher. */
 export const ENDONYMS: Record<Locale, string> = {
   cs: "Čeština",
@@ -43,13 +50,15 @@ function fromAcceptLanguage(header: string): Locale | undefined {
 }
 
 /**
- * The language of a request: the switcher's cookie if valid, otherwise the best
- * supported language in Accept-Language, otherwise Czech.
+ * The language of a request: Czech for a Staff request (`staffArea`), otherwise the switcher's
+ * cookie if valid, otherwise the best supported language in Accept-Language, otherwise Czech.
  */
 export function resolveLocale(input: {
   cookie?: string | null;
   acceptLanguage?: string | null;
+  staffArea?: boolean;
 }): Locale {
+  if (input.staffArea) return DEFAULT_LOCALE;
   if (isLocale(input.cookie)) return input.cookie;
   if (input.acceptLanguage) {
     const fromHeader = fromAcceptLanguage(input.acceptLanguage);

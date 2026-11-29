@@ -16,3 +16,7 @@
   - missing or extra keys;
   - empty strings;
   - placeholders that differ from the Czech ones.
+
+## Comments
+
+- From ticket 09 (follow-up): Staff routes are always Czech. The proxy marks them with `STAFF_AREA_HEADER` and `resolveLocale({ staffArea })` returns cs; keep that when the other languages get their own messages.
