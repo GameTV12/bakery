@@ -11,6 +11,7 @@ import {
   text,
   timestamp,
   uniqueIndex,
+  uuid,
 } from "drizzle-orm/pg-core";
 import type { LocalizedText } from "@/i18n/localized";
 
@@ -123,6 +124,8 @@ export const reservations = pgTable(
     /** No database default: the app sets it from now() in src/lib/clock.ts, so tests can set the clock. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** The secret in the confirmation link. The Pickup Code is short and guessable, so it is not a way in. */
+    accessToken: uuid("access_token").notNull().unique().defaultRandom(),
   },
   (t) => [
     check("reservations_pickup_time_format", sql`${t.pickupTime} ~ ${sql.raw(HH_MM)}`),
@@ -154,6 +157,22 @@ export const reservationItems = pgTable(
     check("reservation_items_oven_time_format", sql`${t.ovenTime} ~ ${sql.raw(HH_MM)}`),
     uniqueIndex("reservation_items_reservation_product_unique").on(t.reservationId, t.productId),
   ],
+);
+
+/**
+ * One row per attempt of a rate-limited action (see src/lib/rate-limit.ts). `key` is the SHA-256 of the
+ * IP, so raw IPs are never stored. Old rows are pruned when the same bucket is checked again.
+ */
+export const rateLimitHits = pgTable(
+  "rate_limit_hits",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    bucket: text("bucket").notNull(),
+    key: text("key").notNull(),
+    /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
+    hitAt: timestamp("hit_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("rate_limit_hits_bucket_key_idx").on(t.bucket, t.key, t.hitAt)],
 );
 
 // Better Auth's core tables, as its Drizzle adapter expects them (plus our `role` column on `user`).

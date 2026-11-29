@@ -3,7 +3,7 @@ import { and, eq, notInArray, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
 import { servingRun } from "../lib/availability";
 import { addDays, now, pragueDate, pragueTime } from "../lib/clock";
-import type { Database } from "./client";
+import type { Database, Tx } from "./client";
 import {
   DEMO_CATALOG,
   DEMO_SETTINGS,
@@ -30,7 +30,6 @@ export const DEMO_OWNER = {
   password: "bakery8-demo",
 };
 
-type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 type Status = "pending" | "confirmed" | "picked_up" | "cancelled";
 
 const HOUR = 3_600_000;

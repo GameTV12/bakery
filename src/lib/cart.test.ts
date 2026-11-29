@@ -9,6 +9,7 @@ import {
   parse,
   pieceCount,
   remove,
+  removeCart,
   serialize,
   setQuantity,
   split,
@@ -87,6 +88,23 @@ describe("remove", () => {
     const state = stateOf(cartOf([1, 1]));
     expect(remove(state, 0, 9)).toEqual(state);
     expect(remove(state, 3, 1)).toEqual(state);
+  });
+});
+
+describe("removeCart", () => {
+  it("removes a whole cart, as after its checkout, and keeps the others in order", () => {
+    const state = stateOf(cartOf([1, 1]), cartOf([2, 1], [3, 4]), cartOf([5, 1]));
+    expect(removeCart(state, 1)).toEqual(stateOf(cartOf([1, 1]), cartOf([5, 1])));
+  });
+
+  it("empties the state when the only cart goes", () => {
+    expect(removeCart(stateOf(cartOf([1, 1])), 0)).toEqual(emptyCart());
+  });
+
+  it("ignores an index that is not there", () => {
+    const state = stateOf(cartOf([1, 1]));
+    expect(removeCart(state, 1)).toEqual(state);
+    expect(removeCart(state, -1)).toEqual(state);
   });
 });
 

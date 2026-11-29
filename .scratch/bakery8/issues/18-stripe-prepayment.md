@@ -20,3 +20,7 @@
   - cancelling twice never refunds twice.
 - [ ] After the Cutoff, Staff can refund by hand from the desk.
 - [ ] The README lists the Stripe test cards.
+
+## Comments
+
+- From ticket 06: the paid limits plug into `decideByLimits(lines)` in `src/reservations/limits.ts` (the unpaid ceiling is `GUEST_LIMITS.confirmedTotalMinor`, the largest `maxTotalMinor` = 2,500 Kč, above which `createReservation` returns `call_us` before it writes anything). `cancelReservation(db, accessToken)` in `src/reservations/service.ts` sets `cancelled` and `cancelled_at` only for pending or confirmed Reservations and returns whether it did; it is where the refund hooks in, and its "false" on a second call is what makes a double refund impossible. It is not yet checking the Cutoff, so cancelling is free at any time until this ticket adds the "refund only before the earliest Cutoff" rule. The confirmation page `/rezervace/[token]` and its cancel button (`src/reservations/actions.ts`) call it.

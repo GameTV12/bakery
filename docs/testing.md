@@ -42,7 +42,27 @@ An ESLint rule on `src/**` bans `Date.now()`, `new Date()` without arguments, `D
 
 `src/lib/services.ts` is how app code reaches outside services: `getServices().db`. It builds the services once, on the first call, and gives the real implementations by default and the fakes when `BAKERY_FAKES=1` (never in Vercel production). `isFakesMode` in `src/lib/container.ts` is the one place that rule lives; the clock uses it too. A Vitest test can replace single entries with `overrideServices({...})` and must call `resetServices()` afterwards. The mechanism is `createContainer` in `src/lib/container.ts`.
 
-Today the only entry is Postgres, which is real everywhere, tests included. A later ticket that adds an outside service adds one entry to `Services`, its real implementation and only the fake it needs.
+The entries are Postgres, which is real everywhere (tests included), and `turnstile`. A later ticket that adds an outside service adds one entry to `Services`, its real implementation and only the fake it needs.
+
+### Turnstile
+
+`getServices().turnstile.verify(token, ip)` says whether a checkout's bot check passed (`src/lib/turnstile.ts`).
+
+- The real verifier posts to Cloudflare's `siteverify` with `TURNSTILE_SECRET_KEY`. It fails closed: no secret, an empty token, a network error or any answer that is not a clear success gives false, and with no secret or token it makes no network call. `src/lib/turnstile.test.ts` tests it with an injected `fetch`, so no test reaches Cloudflare.
+- The fake accepts one token, `FAKE_TURNSTILE_TOKEN`, and rejects everything else. The container gives it in fakes mode, and the checkout form then shows no widget, only a hidden field with that token. That is how Playwright passes the check.
+- A Turnstile also carries `widget`, the config the checkout form needs (`{ fake: true }` or `{ fake: false, siteKey }` from `NEXT_PUBLIC_TURNSTILE_SITE_KEY`), so the page never asks whether it runs in fakes mode. A Vitest test that goes through a route handler calls `overrideServices({ turnstile: createFakeTurnstile() })` in `beforeEach` and `resetServices()` in `afterEach`. A test that must see the check fail sends any other token.
+
+### The rate limiter
+
+`rateLimit(db, bucket, ip, { limit, windowMs })` in `src/lib/rate-limit.ts` is a sliding window in Postgres (table `rate_limit_hits`), because serverless instances share no memory. It reads `now()` from the clock, so a test moves the window with `setNow(...)`. Only allowed attempts are recorded, so the rule is exactly "at most `limit` per IP in any window": a refused attempt does not extend the wait and a flood adds no rows. The key is the SHA-256 of the IP, never the IP. `CHECKOUT_LIMIT` is 10 per hour, and the route checks it before Turnstile. A test sends the attempts and moves the clock; `src/lib/rate-limit.test.ts` holds the window rules and the 429 test in `src/app/api/checkout/route.test.ts` only shows that the route uses it.
+
+### Route handler tests
+
+A Route Handler is tested by calling its exported `POST` with a `NextRequest` (`new NextRequest("http://localhost/api/...", { method: "POST", body: formData, headers })`). The handler reads cookies and headers from that request and sets cookies on the `NextResponse`, never through `next/headers`, which only works inside Next's request scope. In the test, send the cart as `cookie: bakery8-cart=<encodeURIComponent(serialize(cart))>` and read the cookie back from `response.cookies`. `src/app/api/checkout/route.test.ts` is the example: the 403 and 429 answers and one smoke test that a valid checkout reaches the service. The file also pins the route's status mapping (409 with `next`, 422, 400): one row per answer of the service, which the checkout form relies on. The rules themselves are tested at the service.
+
+### QR codes
+
+QR codes are tested by their encoded string. `tests/support/qr.ts` has `decodeQr(png)`: it takes a PNG buffer or a `data:image/png;base64,...` URL and returns the text (`jsqr` on the pixels that `sharp` decodes). `src/lib/qr.test.ts` uses it on the output of `qrPng` and `qrDataUrl`, and the Playwright test reads the `src` of the confirmation page's image and compares the result with the short code.
 
 ## Seams for later tickets
 
@@ -51,10 +71,11 @@ Test at these seams, through the public interface, and test each business rule o
 | Seam | How it is tested |
 | --- | --- |
 | Availability | Pure and table-driven in Vitest: the Cutoff minute, the 9:00-20:45 range, the days the clocks change. `src/lib/availability.test.ts` (the rules, with `now` as an input and a small schedule in each test), `src/lib/cart.test.ts` (the cart state), `src/lib/clock.test.ts` (`pragueInstant`), `src/db/availability.test.ts` (the loader, against Postgres) and the cart test in `e2e/smoke.spec.ts` (against the demo seed). |
-| Reservation service | Vitest against the test Postgres: limits, the trust rule, two Reservations racing for the last pieces, Pickup Code uniqueness, phone normalisation. |
+| Reservation service | Vitest against the test Postgres: limits, the trust rule, two Reservations racing for the last pieces, Pickup Code uniqueness, phone normalisation, cancelling. `src/reservations/service.test.ts` is the example (ticket 06 covers all of it except the trust rule, which is ticket 17). It checks results through the service's own `getReservation` and through `loadAvailabilityInput` + `runFor`, never raw SQL. The No-show rule is tested there with the fake clock (20:59 on the pickup day, 21:00, the next day). The race test opens every pooled connection first, so the competitors really overlap (it fails when the advisory lock is removed). |
+| Web checkout | The route handler in Vitest (see Route handler tests): 403 on a failed Turnstile check, 429 on the 11th attempt, one smoke test. The form itself is covered by Playwright. |
 | Assistant engine | Vitest with a scripted fake model: state transitions, server checks on the model's output, the fallback text, prompt injection, no personal data in the prompt. Real model quality is the eval set (ticket 12), not CI. |
 | Webhook handlers | Recorded payloads fed to the handlers. Telegram with a fake Bot API client that checks the calls, Stripe with test-signed events. Duplicates must have no effect. |
-| Playwright | Three flows against a production build with fakes and a fixed clock: the smoke test (`e2e/smoke.spec.ts`), the guest Reservation with QR code and cancellation, and one Staff flow (confirm, search, pick up). |
+| Playwright | Three flows against a production build with fakes and a fixed clock: the smoke test (`e2e/smoke.spec.ts`), the guest Reservation with QR code and cancellation (`e2e/reservation.spec.ts`), and one Staff flow (confirm, search, pick up). |
 
 Language resolution (`src/i18n/locale.ts`) and the menu query (`src/db/menu.ts`) already have tests: use them as examples of a pure test and a Postgres test. The seed (`src/db/seed.test.ts`) is the example of a test that runs at several instants of the fake clock.
 
@@ -65,3 +86,7 @@ Language resolution (`src/i18n/locale.ts`) and the menu query (`src/db/menu.ts`)
 ## Playwright
 
 `playwright.config.ts` builds with `npm run build` (which does not migrate) and serves with `next start` on port 3210. `next build` and `next start` would load `.env.local`, so `playwright.config.ts` reads its key names (never the values) and passes each one as an empty string, which Next does not overwrite. Then the server gets the e2e `DATABASE_URL`, `BAKERY_FAKES=1` and `BAKERY_FIXED_NOW`. The database is seeded with the demo seed: `e2e/global-setup.ts` calls `setNow(E2E_FIXED_NOW)` and then `seedDemo` (`src/db/seed.ts`). `E2E_FIXED_NOW` (in `tests/support/database.ts`) is the one place that defines the fixed instant, and the server gets the same value as `BAKERY_FIXED_NOW`, so the Reservations are around the same "today" in the seed and in the app. Its readiness check is `/favicon.ico`, because the server starts before `e2e/global-setup.ts` has created, migrated, reset and seeded `bakery_e2e`. Browser tests that depend on the language set it with `test.use({ locale })`. Playwright's default browser language is `en-US`.
+
+The specs share one seeded database and run in alphabetical order, so a test that creates a Reservation cancels it at the end (a cancelled Reservation takes nothing from a Bake Run) and leaves the availability as the seed made it. The checkout form runs against the fake Turnstile: it needs no widget and no Cloudflare keys.
+
+All e2e checkouts come from one IP at the fixed instant, so they share one rate-limit window of 10. `e2e/reservation.spec.ts` makes 6 checkout attempts per run (its header comment counts them): keep the total of attempts per run at 10 or fewer. A test that needs a second Customer posts to `/api/checkout` directly with Playwright's `request` fixture, a `bakery8-cart` cookie built with `serialize` and the `FAKE_TURNSTILE_TOKEN`.

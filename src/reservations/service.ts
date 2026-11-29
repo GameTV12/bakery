@@ -1,0 +1,258 @@
+/**
+ * The Reservation service: the one place that creates, reads and cancels Reservations. The website
+ * calls it today; Staff phone entry (ticket 13) and Telegram (ticket 15) call the same functions.
+ */
+
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { loadAvailabilityInput, loadClosesAt } from "@/db/availability";
+import type { Database, Tx } from "@/db/client";
+import { products, reservationItems, reservations } from "@/db/schema";
+import { localize } from "@/i18n/localized";
+import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
+import { type CartLine, earliestPickup, isBookable, type Pickup, runFor } from "@/lib/availability";
+import { MAX_QUANTITY } from "@/lib/cart";
+import { now } from "@/lib/clock";
+import { normalizePhone } from "@/lib/phone";
+import { NAME_MAX, NOTE_MAX } from "./fields";
+import { decideByLimits, totalMinor } from "./limits";
+import { generatePickupCode } from "./pickup-code";
+import { isNoShow, OPEN_STATUSES } from "./status";
+
+export type Channel = (typeof reservations.channel.enumValues)[number];
+export type ReservationStatus = (typeof reservations.status.enumValues)[number];
+
+// Postgres matches the index predicate as written, so it must be literals, not parameters.
+const OPEN_STATUS_LITERALS = sql.raw(OPEN_STATUSES.map((status) => `'${status}'`).join(", "));
+/** How many Pickup Codes to try before giving up. */
+const CODE_ATTEMPTS = 20;
+
+export type NewReservation = {
+  channel: Channel;
+  name: string;
+  /** As typed: it is normalised to E.164 here. */
+  phone: string;
+  note: string;
+  lines: CartLine[];
+  pickup: Pickup;
+};
+
+export type InvalidField = "name" | "phone" | "note" | "lines" | "pickup";
+
+export type CreateResult =
+  | { kind: "created"; id: number; pickupCode: string; accessToken: string; status: "confirmed" | "pending" }
+  /** Over the largest limit: nothing was created, the Customer must phone the bakery. */
+  | { kind: "call_us" }
+  /** A line does not fit (or the pickup is gone): `next` is the earliest pickup where everything does. */
+  | { kind: "unavailable"; next: Pickup | null; productIds: number[] }
+  | { kind: "invalid"; fields: InvalidField[] };
+
+export type CreateOptions = {
+  /** The Pickup Code generator. Tests inject their own. */
+  pickupCode?: () => string;
+};
+
+const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_FORMAT = /^\d{2}:\d{2}$/;
+
+/** The lock key of a bake date: 2026-12-01 -> 20261201. */
+function dateKey(date: string): number {
+  return Number(date.replaceAll("-", ""));
+}
+
+/**
+ * Creates a Reservation. Prices come from the Products, never from the caller. The limits decide
+ * between confirmed, pending and "call us". The run's quantity is checked and the Reservation is
+ * inserted in one transaction that first locks every (Product, bake date), so two Reservations for
+ * the last pieces of a run take turns.
+ */
+export async function createReservation(
+  db: Database,
+  input: NewReservation,
+  options: CreateOptions = {},
+): Promise<CreateResult> {
+  const name = input.name.trim();
+  const note = input.note.trim();
+  const phone = normalizePhone(input.phone);
+  const productIds = input.lines.map((l) => l.productId);
+
+  const invalid: InvalidField[] = [];
+  if (name.length < 1 || name.length > NAME_MAX) invalid.push("name");
+  if (phone === null) invalid.push("phone");
+  if (note.length > NOTE_MAX) invalid.push("note");
+  if (
+    input.lines.length === 0 ||
+    new Set(productIds).size !== productIds.length ||
+    input.lines.some((l) => !Number.isInteger(l.quantity) || l.quantity < 1 || l.quantity > MAX_QUANTITY)
+  ) {
+    invalid.push("lines");
+  }
+  if (!DATE_FORMAT.test(input.pickup.date) || !TIME_FORMAT.test(input.pickup.time)) invalid.push("pickup");
+
+  const found = invalid.includes("lines")
+    ? []
+    : await db
+        .select({ id: products.id, priceMinor: products.priceMinor })
+        .from(products)
+        .where(inArray(products.id, productIds));
+  const prices = new Map(found.map((p) => [p.id, p.priceMinor]));
+  if (!invalid.includes("lines") && prices.size !== productIds.length) invalid.push("lines");
+  if (invalid.length > 0 || phone === null) return { kind: "invalid", fields: invalid };
+
+  const priced = input.lines.map((l) => ({ ...l, unitPriceMinor: prices.get(l.productId)! }));
+  const decision = decideByLimits(priced);
+  if (decision === "call_us") return { kind: "call_us" };
+
+  const generate = options.pickupCode ?? generatePickupCode;
+  return db.transaction(async (tx): Promise<CreateResult> => {
+    // The lock comes before the availability is read, so a Reservation that waits for it sees the winner's pieces.
+    const key = dateKey(input.pickup.date);
+    for (const productId of [...productIds].sort((a, b) => a - b)) {
+      await tx.execute(sql`SELECT pg_advisory_xact_lock(${productId}, ${key})`);
+    }
+
+    const at = now();
+    const availability = await loadAvailabilityInput(tx, at);
+    if (!isBookable(availability, input.pickup)) {
+      return { kind: "unavailable", next: earliestPickup(availability, input.lines, input.pickup), productIds: [] };
+    }
+    const runs = input.lines.map((line) => ({ line, run: runFor(availability, line.productId, input.pickup) }));
+    const tooMany = runs.filter(
+      ({ line, run }) => run === null || (run.available !== null && line.quantity > run.available),
+    );
+    if (tooMany.length > 0) {
+      return {
+        kind: "unavailable",
+        next: earliestPickup(availability, input.lines, input.pickup),
+        productIds: tooMany.map(({ line }) => line.productId),
+      };
+    }
+
+    const created = await insertWithFreshCode(tx, generate, {
+      status: decision,
+      channel: input.channel,
+      customerName: name,
+      customerPhone: phone,
+      note: note === "" ? null : note,
+      pickupDate: input.pickup.date,
+      pickupTime: input.pickup.time,
+      createdAt: at,
+    });
+    await tx.insert(reservationItems).values(
+      runs.map(({ line, run }) => ({
+        reservationId: created.id,
+        productId: line.productId,
+        quantity: line.quantity,
+        unitPriceMinor: prices.get(line.productId)!,
+        bakeDate: run!.bakeDate,
+        ovenTime: run!.ovenTime,
+      })),
+    );
+    return {
+      kind: "created",
+      id: created.id,
+      pickupCode: created.pickupCode,
+      accessToken: created.accessToken,
+      status: decision,
+    };
+  });
+}
+
+/**
+ * Inserts the Reservation with a Pickup Code that no open Reservation has. A taken code does not
+ * abort the transaction: the partial unique index makes the insert do nothing, and the next code is tried.
+ */
+async function insertWithFreshCode(
+  tx: Tx,
+  generate: () => string,
+  values: Omit<typeof reservations.$inferInsert, "pickupCode">,
+): Promise<{ id: number; pickupCode: string; accessToken: string }> {
+  for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+    const [row] = await tx
+      .insert(reservations)
+      .values({ ...values, pickupCode: generate() })
+      .onConflictDoNothing({
+        target: reservations.pickupCode,
+        // The partial unique index of the schema: open Reservations only.
+        where: sql`${reservations.status} IN (${OPEN_STATUS_LITERALS})`,
+      })
+      .returning({ id: reservations.id, pickupCode: reservations.pickupCode, accessToken: reservations.accessToken });
+    if (row) return row;
+  }
+  throw new Error(`No free Pickup Code after ${CODE_ATTEMPTS} attempts`);
+}
+
+export type ReservationView = {
+  id: number;
+  pickupCode: string;
+  /** "no_show" is derived (see `isNoShow`), never stored. */
+  status: ReservationStatus | "no_show";
+  name: string;
+  phone: string;
+  note: string | null;
+  pickup: Pickup;
+  items: { productId: number; name: string; quantity: number; unitPriceMinor: number }[];
+  totalMinor: number;
+};
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Is this text shaped like an access token? Anything else cannot belong to a Reservation. */
+export const isAccessToken = (text: string) => UUID.test(text);
+
+/** A Reservation by its access token (the secret of the confirmation link), or null when there is none. */
+export async function getReservation(
+  db: Database,
+  accessToken: string,
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<ReservationView | null> {
+  if (!isAccessToken(accessToken)) return null;
+  const [row] = await db.select().from(reservations).where(eq(reservations.accessToken, accessToken.toLowerCase()));
+  if (!row) return null;
+  const items = await db
+    .select({
+      productId: reservationItems.productId,
+      name: products.name,
+      quantity: reservationItems.quantity,
+      unitPriceMinor: reservationItems.unitPriceMinor,
+    })
+    .from(reservationItems)
+    .innerJoin(products, eq(reservationItems.productId, products.id))
+    .where(eq(reservationItems.reservationId, row.id))
+    .orderBy(reservationItems.id);
+  const noShow = isNoShow(row, await loadClosesAt(db), now());
+  return {
+    id: row.id,
+    pickupCode: row.pickupCode,
+    status: noShow ? "no_show" : row.status,
+    name: row.customerName,
+    phone: row.customerPhone,
+    note: row.note,
+    pickup: { date: row.pickupDate, time: row.pickupTime },
+    items: items.map((i) => ({ ...i, name: localize(i.name, locale) })),
+    totalMinor: totalMinor(items),
+  };
+}
+
+/**
+ * Cancels a Reservation by its access token, but only while it is open (pending or confirmed) and
+ * its pickup day has not closed: a second cancel changes nothing, a picked-up Reservation stays
+ * picked up, and a No-show stays a No-show (ADR 0002: Guests must not be able to erase it).
+ * Returns whether it cancelled. Nothing else is needed to return the pieces: availability counts
+ * every Reservation that is not cancelled.
+ */
+export async function cancelReservation(db: Database, accessToken: string): Promise<boolean> {
+  if (!isAccessToken(accessToken)) return false;
+  const token = accessToken.toLowerCase();
+  const [row] = await db
+    .select({ status: reservations.status, pickupDate: reservations.pickupDate })
+    .from(reservations)
+    .where(eq(reservations.accessToken, token));
+  const at = now();
+  if (!row || isNoShow(row, await loadClosesAt(db), at)) return false;
+  const cancelled = await db
+    .update(reservations)
+    .set({ status: "cancelled", cancelledAt: at })
+    .where(and(eq(reservations.accessToken, token), inArray(reservations.status, [...OPEN_STATUSES])))
+    .returning({ id: reservations.id });
+  return cancelled.length > 0;
+}

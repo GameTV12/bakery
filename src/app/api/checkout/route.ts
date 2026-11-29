@@ -1,0 +1,79 @@
+import { type NextRequest, NextResponse } from "next/server";
+import { CART_COOKIE, CART_COOKIE_OPTIONS, cartFromCookieValue } from "@/cart/cookie";
+import type { Pickup } from "@/lib/availability";
+import { removeCart, serialize } from "@/lib/cart";
+import { CHECKOUT_LIMIT, clientIp, rateLimit } from "@/lib/rate-limit";
+import { getServices } from "@/lib/services";
+import { createReservation, type InvalidField } from "@/reservations/service";
+
+/** Every JSON body of this route. The checkout form reads it (a type-only import). */
+export type CheckoutAnswer =
+  | { url: string; status: "confirmed" | "pending" }
+  | { error: "rate_limited" | "turnstile" | "bad_request" | "no_cart" | "call_us" }
+  | { error: "unavailable"; next: Pickup | null; productIds: number[] }
+  | { error: "invalid"; fields: InvalidField[] };
+
+function answer(body: CheckoutAnswer, status = 200): NextResponse<CheckoutAnswer> {
+  return NextResponse.json(body, { status });
+}
+
+// A Route Handler is a public endpoint: every field is checked before it is used.
+
+function text(form: FormData, name: string): string {
+  const value = form.get(name);
+  return typeof value === "string" ? value : "";
+}
+
+/**
+ * Web checkout of one cart. The order is fixed: the rate limit (429), then Turnstile (403), then the
+ * cart from the cookie, then the Reservation service. It answers with JSON: 200 with the
+ * confirmation URL, 409 when the pickup no longer works (with the next one), 422 when a field is
+ * wrong or the cart is too large (the Customer must phone), 400 when there is no such cart.
+ */
+export async function POST(request: NextRequest): Promise<NextResponse<CheckoutAnswer>> {
+  const { db, turnstile } = getServices();
+  const ip = clientIp(request.headers);
+
+  if (!(await rateLimit(db, "checkout", ip, CHECKOUT_LIMIT)).allowed) {
+    return answer({ error: "rate_limited" }, 429);
+  }
+
+  let form: FormData;
+  try {
+    form = await request.formData();
+  } catch {
+    return answer({ error: "bad_request" }, 400);
+  }
+  if (!(await turnstile.verify(text(form, "cf-turnstile-response"), ip))) {
+    return answer({ error: "turnstile" }, 403);
+  }
+
+  const state = await cartFromCookieValue(request.cookies.get(CART_COOKIE)?.value);
+  const indexText = text(form, "cart");
+  const cartIndex = /^\d{1,3}$/.test(indexText) ? Number(indexText) : -1;
+  const cart = state.carts[cartIndex];
+  if (!cart) return answer({ error: "no_cart" }, 400);
+
+  const result = await createReservation(db, {
+    channel: "web",
+    name: text(form, "name"),
+    phone: text(form, "phone"),
+    note: text(form, "note"),
+    lines: cart.lines,
+    pickup: { date: text(form, "date"), time: text(form, "time") },
+  });
+
+  switch (result.kind) {
+    case "created": {
+      const response = answer({ url: `/rezervace/${result.accessToken}`, status: result.status });
+      response.cookies.set(CART_COOKIE, serialize(removeCart(state, cartIndex)), CART_COOKIE_OPTIONS);
+      return response;
+    }
+    case "unavailable":
+      return answer({ error: "unavailable", next: result.next, productIds: result.productIds }, 409);
+    case "call_us":
+      return answer({ error: "call_us" }, 422);
+    case "invalid":
+      return answer({ error: "invalid", fields: result.fields }, 422);
+  }
+}

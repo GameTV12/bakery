@@ -57,6 +57,11 @@ export function remove(state: CartState, cartIndex: number, productId: number): 
   }));
 }
 
+/** Removes a whole cart: the one that has just been reserved. */
+export function removeCart(state: CartState, cartIndex: number): CartState {
+  return { carts: state.carts.filter((_, i) => i !== cartIndex) };
+}
+
 export function choosePickup(state: CartState, cartIndex: number, pickup: Pickup): CartState {
   return withCart(state, cartIndex, (cart) => ({ ...cart, pickup }));
 }

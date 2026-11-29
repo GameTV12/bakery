@@ -46,3 +46,9 @@ export async function loadAvailabilityInput(db: Queryable, at: Date): Promise<Av
     now: at,
   };
 }
+
+/** Closing time ("HH:mm") from the settings, or the default when there is no settings row. */
+export async function loadClosesAt(db: Queryable): Promise<string> {
+  const [row] = await db.select({ closesAt: settings.closesAt }).from(settings).where(eq(settings.id, 1));
+  return row?.closesAt ?? DEFAULT_SETTINGS.closesAt;
+}

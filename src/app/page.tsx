@@ -87,7 +87,13 @@ export default async function MenuPage() {
           </section>
         ))}
 
-        <CartSection state={cart} input={input} products={products} locale={locale} />
+        <CartSection
+          state={cart}
+          input={input}
+          products={products}
+          locale={locale}
+          turnstile={getServices().turnstile.widget}
+        />
       </main>
 
       {pieces > 0 && (

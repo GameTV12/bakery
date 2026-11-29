@@ -15,13 +15,17 @@ import {
 } from "@/lib/availability";
 import { type CartState, MAX_QUANTITY } from "@/lib/cart";
 import { pragueDate } from "@/lib/clock";
+import { BAKERY_PHONE } from "@/lib/bakery";
+import { CheckoutForm } from "./checkout-form";
 import { PickupForm } from "./pickup-form";
+import type { TurnstileWidget } from "@/lib/turnstile";
 
 type Props = {
   state: CartState;
   input: AvailabilityInput;
   products: Map<number, MenuProduct>;
   locale: Locale;
+  turnstile: TurnstileWidget;
 };
 
 /**
@@ -62,9 +66,29 @@ function LineButton(props: {
 }
 
 /** The cart, or the carts after a split: lines, the pickup day and time, and what does not fit at that time. */
-export async function CartSection({ state, input, products, locale }: Props) {
+export async function CartSection({ state, input, products, locale, turnstile }: Props) {
   if (state.carts.length === 0) return null;
   const t = await getTranslations("Cart");
+  const tCheckout = await getTranslations("Checkout");
+  const checkoutLabels = {
+    contact: tCheckout("contact"),
+    name: tCheckout("name"),
+    phone: tCheckout("phone"),
+    phoneHint: tCheckout("phoneHint"),
+    note: tCheckout("note"),
+    submit: tCheckout("submit"),
+    submitting: tCheckout("submitting"),
+    invalidName: tCheckout("invalidName"),
+    invalidPhone: tCheckout("invalidPhone"),
+    invalidNote: tCheckout("invalidNote"),
+    invalidCart: tCheckout("invalidCart"),
+    turnstile: tCheckout("turnstile"),
+    rateLimited: tCheckout("rateLimited"),
+    callUs: tCheckout("callUs", { phone: BAKERY_PHONE }),
+    raced: tCheckout("raced"),
+    nowhere: tCheckout("nowhere", { days: BOOKABLE_DAYS }),
+    failed: tCheckout("failed"),
+  };
   const today = pragueDate(input.now);
   const format = await getPickupFormatter(locale, today);
 
@@ -172,6 +196,16 @@ export async function CartSection({ state, input, products, locale }: Props) {
               </>
             ) : (
               <p className="mt-3 text-red-800">{t("nothingReady", { days: BOOKABLE_DAYS })}</p>
+            )}
+
+            {pickup && plan.lines.every((line) => line.ok) && (
+              <CheckoutForm
+                cartIndex={cartIndex}
+                date={pickup.date}
+                time={pickup.time}
+                turnstile={turnstile}
+                labels={checkoutLabels}
+              />
             )}
 
             {plan.split && (

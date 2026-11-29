@@ -1,0 +1,146 @@
+import { NextRequest } from "next/server";
+import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { CART_COOKIE } from "@/cart/cookie";
+import { loadAvailabilityInput } from "@/db/availability";
+import { getDb } from "@/db/client";
+import { categories, products, rateLimitHits, reservations, standardSchedule } from "@/db/schema";
+import { type CartState, parse, serialize } from "@/lib/cart";
+import { resetClock, setNow } from "@/lib/clock";
+import { overrideServices, resetServices } from "@/lib/services";
+import { createFakeTurnstile, FAKE_TURNSTILE_TOKEN } from "@/lib/turnstile";
+import { getReservation } from "@/reservations/service";
+import { POST } from "./route";
+
+const db = getDb();
+const NOW = "2026-12-01T10:00:00+01:00";
+const IP = "203.0.113.7";
+
+let rohlik: number;
+let velky: number;
+
+beforeAll(async () => {
+  const [category] = await db.insert(categories).values({ slug: "pecivo", name: { cs: "Pečivo" } }).returning();
+  const values = { categoryId: category.id, description: { cs: "" } };
+  [{ id: rohlik }, { id: velky }] = await db
+    .insert(products)
+    .values([
+      { ...values, slug: "rohlik", name: { cs: "Rohlík" }, priceMinor: 450 },
+      { ...values, slug: "velky", name: { cs: "Velký" }, priceMinor: 25_000 },
+    ])
+    .returning({ id: products.id });
+  await db.insert(standardSchedule).values(
+    [rohlik, velky].map((productId) => ({
+      productId,
+      weekdays: [1, 2, 3, 4, 5, 6, 7],
+      ovenTime: "06:00",
+      cutoffHours: 12,
+      counterStock: 1000,
+    })),
+  );
+});
+
+beforeEach(async () => {
+  setNow(NOW);
+  overrideServices({ turnstile: createFakeTurnstile() });
+  await db.delete(reservations);
+  await db.delete(rateLimitHits);
+});
+
+afterEach(() => {
+  resetServices();
+  resetClock();
+});
+
+const cartOf = (productId: number, quantity: number): CartState["carts"][number] => ({
+  lines: [{ productId, quantity }],
+  pickup: null,
+});
+
+function checkout(
+  fields: Record<string, string> = {},
+  { cart = { carts: [cartOf(rohlik, 2)] }, ip = IP }: { cart?: CartState; ip?: string } = {},
+) {
+  const form = new FormData();
+  const all = {
+    cart: "0",
+    date: "2026-12-02",
+    time: "12:00",
+    name: "Jana Nováková",
+    phone: "777 123 456",
+    note: "",
+    "cf-turnstile-response": FAKE_TURNSTILE_TOKEN,
+    ...fields,
+  };
+  for (const [name, value] of Object.entries(all)) form.set(name, value);
+  return POST(
+    new NextRequest("http://localhost/api/checkout", {
+      method: "POST",
+      body: form,
+      headers: {
+        cookie: `${CART_COOKIE}=${encodeURIComponent(serialize(cart))}`,
+        "x-forwarded-for": ip,
+      },
+    }),
+  );
+}
+
+async function reservedItemCount() {
+  return (await loadAvailabilityInput(db, new Date(NOW))).reserved.length;
+}
+
+describe("POST /api/checkout", () => {
+  it("creates the Reservation, returns the confirmation URL and takes the cart out of the cookie", async () => {
+    const cart = { carts: [cartOf(rohlik, 2), cartOf(velky, 1)] };
+    const response = await checkout({ cart: "0" }, { cart });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body.url).toMatch(/^\/rezervace\/[0-9a-f-]{36}$/);
+    const reservation = await getReservation(db, body.url.split("/").pop());
+    expect(reservation).toMatchObject({
+      status: "confirmed",
+      name: "Jana Nováková",
+      phone: "+420777123456",
+      items: [{ productId: rohlik, quantity: 2 }],
+    });
+
+    // The other cart stays.
+    const rest = parse(response.cookies.get(CART_COOKIE)?.value);
+    expect(rest).toEqual({ carts: [cartOf(velky, 1)] });
+  });
+
+  it("returns 403 and creates nothing when the Turnstile check fails", async () => {
+    const response = await checkout({ "cf-turnstile-response": "a-bot" });
+    expect(response.status).toBe(403);
+    expect(await reservedItemCount()).toBe(0);
+    expect(response.cookies.get(CART_COOKIE)).toBeUndefined();
+
+    expect((await checkout({ "cf-turnstile-response": "" })).status).toBe(403);
+  });
+
+  it("returns 429 for the 11th checkout from one IP within an hour, before Turnstile is asked", async () => {
+    for (let i = 0; i < 10; i++) expect((await checkout({ "cf-turnstile-response": "a-bot" })).status).toBe(403);
+
+    // Even a good token is refused now.
+    expect((await checkout()).status).toBe(429);
+    expect(await reservedItemCount()).toBe(0);
+  });
+
+  // The route's status mapping: one row per answer of the service (the rules themselves are tested there).
+  it.each([
+    { label: "a pickup that has passed", fields: { date: "2026-12-01", time: "09:00" }, status: 409, error: "unavailable", has: "next" },
+    { label: "an invalid phone number", fields: { phone: "123" }, status: 422, error: "invalid", has: "fields" },
+    { label: "a cart over 2,500 Kč", fields: {}, cart: () => ({ carts: [cartOf(velky, 11)] }), status: 422, error: "call_us" },
+    { label: "a cart that is not there", fields: { cart: "3" }, status: 400, error: "no_cart" },
+  ] as { label: string; fields: Record<string, string>; cart?: () => CartState; status: number; error: string; has?: string }[])(
+    "answers $label with $status",
+    async ({ fields, cart, status, error, has }) => {
+      const response = await checkout(fields, { cart: cart?.() });
+      expect(response.status).toBe(status);
+      const body = await response.json();
+      expect(body.error).toBe(error);
+      if (has) expect(body).toHaveProperty(has);
+      expect(await reservedItemCount()).toBe(0);
+    },
+  );
+});

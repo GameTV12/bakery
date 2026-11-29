@@ -16,3 +16,7 @@
 - [ ] The Reservation is created through the same reservation service as on the website and is tied to the Telegram account. One example is enough here, because tickets 06 and 17 test the limits.
 - [ ] The bot sends the QR code as an image, tested by its encoded string, together with the short code.
 - [ ] A "Zrušit" button calls the same cancellation as the website (one smoke test).
+
+## Comments
+
+- From ticket 06: call the same service, `createReservation(db, { channel: "telegram", ... })` and `cancelReservation(db, accessToken)` (keep the `accessToken` of a Telegram Reservation to cancel it from the bot). The QR code is `qrPng(pickupCode)` in `src/lib/qr.ts`: a PNG `Buffer` that encodes exactly the code, ready to send as a photo. In tests, `decodeQr` in `tests/support/qr.ts` reads the string back from a PNG. Phone numbers from Telegram contacts go through `normalizePhone` (the service does it).

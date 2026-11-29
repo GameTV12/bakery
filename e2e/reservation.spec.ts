@@ -1,0 +1,164 @@
+import { expect, type Page, test } from "@playwright/test";
+import { serialize } from "../src/lib/cart";
+import { FAKE_TURNSTILE_TOKEN } from "../src/lib/turnstile";
+import { decodeQr } from "../tests/support/qr";
+
+// The demo seed at the fixed instant, Tuesday 2026-12-01 10:00 Prague time. Every test that creates
+// a Reservation cancels it, so the availability the other spec files see is as the seed left it.
+//
+// The rate limit is 10 checkouts per IP per hour, and every e2e request comes from one IP at one
+// fixed instant, so all of them fall in one window. This file makes 6 checkout attempts per run
+// (reservation 1, over-limit 1, race 2 for the second customer A and 1 for B, call-us 1), which
+// leaves room for 4 more. Keep the total at 10 or fewer.
+test.use({ locale: "cs-CZ" });
+
+const card = (page: Page, name: string) =>
+  page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+
+const cartRegion = (page: Page) => page.getByRole("region", { name: "Košík", exact: true });
+
+async function fillIn(page: Page) {
+  await page.getByLabel("Jméno").fill("Jana Nováková");
+  await page.getByLabel("Telefon").fill("777 123 456");
+}
+
+async function reserve(page: Page) {
+  await fillIn(page);
+  await page.getByLabel("Poznámka").fill("Bez sezamu, prosím");
+  await page.getByRole("button", { name: "Rezervovat", exact: true }).click();
+  await expect(page).toHaveURL(/\/rezervace\/[0-9a-f-]{36}$/);
+}
+
+test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) => {
+  await page.goto("/");
+  await expect(card(page, "Rohlík")).toContainText("Nejdříve: dnes v 10:00");
+  await expect(card(page, "Houska")).toContainText("Nejdříve: dnes v 10:00");
+  await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+  await card(page, "Houska").getByRole("button", { name: "Přidat do košíku" }).click();
+  await expect(cartRegion(page)).toContainText("Houska");
+
+  await reserve(page);
+
+  await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
+  const code = (await page.getByTestId("pickup-code").textContent())!;
+  expect(code).toMatch(/^R-\d{4}$/);
+
+  // The QR code encodes the same code that is written next to it.
+  const qr = page.getByRole("img", { name: `QR kód ${code}` });
+  expect(await decodeQr((await qr.getAttribute("src"))!)).toBe(code);
+
+  const items = page.getByRole("region", { name: "Co si odnesete" });
+  await expect(items).toContainText("Rohlík, 1 ks");
+  await expect(items).toContainText("Houska, 1 ks");
+  await expect(items).toContainText(/Celkem\s*10,50\s*Kč/); // 4,50 + 6
+  await expect(items).toContainText("Vyzvednutí: dnes v 10:00");
+  await expect(items).toContainText("Poznámka: Bez sezamu, prosím");
+
+  // The cart is gone from the menu.
+  await page.getByRole("link", { name: "Zpět na nabídku" }).click();
+  await expect(cartRegion(page)).toHaveCount(0);
+  await page.goBack();
+
+  await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+  await expect(qr).toHaveCount(0);
+  await expect(page.getByTestId("pickup-code")).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Zrušit rezervaci" })).toHaveCount(0);
+});
+
+test("a Reservation over the Guest limit waits for the bakery to call", async ({ page }) => {
+  await page.goto("/");
+  await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+  const cart = cartRegion(page);
+  for (let pieces = 2; pieces <= 11; pieces++) {
+    await cart.getByRole("button", { name: "Přidat jeden kus" }).click();
+    await expect(cart).toContainText(`${pieces} ks`);
+  }
+
+  await reserve(page);
+
+  await expect(page.getByTestId("status")).toHaveText("Čeká na potvrzení");
+  await expect(page.getByText("Pekárna vám zavolá")).toBeVisible();
+
+  await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+});
+
+test("a cart above 2,500 Kč asks the Customer to call, and creates nothing", async ({ page }) => {
+  await page.goto("/");
+  const cake = card(page, "Čokoládový dort");
+  await expect(cake).toContainText("Nejdříve: so 5. 12. v 9:00");
+  await cake.getByRole("button", { name: "Přidat do košíku" }).click();
+  const cart = cartRegion(page);
+  for (let pieces = 2; pieces <= 4; pieces++) {
+    await cart.getByRole("button", { name: "Přidat jeden kus" }).click();
+    await expect(cart).toContainText(`${pieces} ks`);
+  }
+  await expect(cart).toContainText(/2\s?760\s*Kč/); // 4 x 690 Kč
+
+  await fillIn(page);
+  await page.getByRole("button", { name: "Rezervovat", exact: true }).click();
+
+  await expect(page.getByText("Zavolejte nám na +420 700 000 000")).toBeVisible();
+  await expect(page).not.toHaveURL(/rezervace/);
+  await expect(cart).toContainText("4 ks"); // the cart is still there
+});
+
+test("a Customer who loses the race for the last pieces gets the next time and keeps what they typed", async ({
+  page,
+  request,
+}) => {
+  await page.goto("/");
+  // Customer A puts one Rohlík in the cart: "dnes v 10:00", from the 06:00 run.
+  await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+  const cart = cartRegion(page);
+  await expect(cart).toContainText("Vyzvednutí: dnes v 10:00");
+  await page.getByLabel("Jméno").fill("Jana Nováková");
+  await page.getByLabel("Telefon").fill("777 123 456");
+
+  // Customer B takes everything the run has left after its Cutoff: 60 of the 120 (half of the Counter Stock).
+  const rohlikId = Number(await card(page, "Rohlík").locator('input[name="product"]').inputValue());
+  const cartOfB = serialize({
+    carts: [{ lines: [{ productId: rohlikId, quantity: 60 }], pickup: { date: "2026-12-01", time: "10:00" } }],
+  });
+  const taken = await request.post("/api/checkout", {
+    headers: { cookie: `bakery8-cart=${encodeURIComponent(cartOfB)}` },
+    multipart: {
+      cart: "0",
+      date: "2026-12-01",
+      time: "10:00",
+      name: "Petr Svoboda",
+      phone: "608 123 456",
+      note: "",
+      "cf-turnstile-response": FAKE_TURNSTILE_TOKEN,
+    },
+  });
+  expect(taken.status()).toBe(200);
+  const urlOfB: string = (await taken.json()).url;
+
+  // A presses the button: the pieces are gone, so the pickup moves to 14:30 (a run before its Cutoff).
+  await page.getByRole("button", { name: "Rezervovat", exact: true }).click();
+  await expect(page.getByText("Mezitím si někdo rezervoval poslední kusy")).toBeVisible();
+  await expect(cart).toContainText("Vyzvednutí: dnes v 14:30");
+  await expect(page.getByLabel("Jméno")).toHaveValue("Jana Nováková");
+  await expect(page.getByLabel("Telefon")).toHaveValue("777 123 456");
+
+  // A reserves again, now for 14:30.
+  await page.getByRole("button", { name: "Rezervovat", exact: true }).click();
+  await expect(page).toHaveURL(/\/rezervace\/[0-9a-f-]{36}$/);
+  await expect(page.getByRole("region", { name: "Co si odnesete" })).toContainText("Vyzvednutí: dnes v 14:30");
+
+  // Cancel both, so the availability is as the seed left it.
+  await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+  await page.goto(urlOfB);
+  await expect(page.getByTestId("status")).toHaveText("Čeká na potvrzení");
+  await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+});
+
+test("an unknown confirmation link is a 404", async ({ page }) => {
+  const response = await page.goto("/rezervace/7f1c4b9e-5a3d-4c8e-9b2a-1d6e8f0a2b3c");
+  expect(response?.status()).toBe(404);
+  expect((await page.goto("/rezervace/abc"))?.status()).toBe(404);
+});

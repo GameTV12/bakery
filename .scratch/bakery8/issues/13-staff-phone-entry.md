@@ -13,3 +13,7 @@
 - [ ] A Staff-created Reservation of 5,000 Kč is created as Potvrzeno, not pending, with the channel "telefon". Its phone number counts as verified by Staff.
 - [ ] The Reservation appears on the desk and in the Bake Plan.
 - [ ] The new routes are added to the Staff route-protection test.
+
+## Comments
+
+- From ticket 06: Staff-created Reservations go through the same `createReservation(db, input)` in `src/reservations/service.ts`; pass `channel: "phone"`. Today `decideByLimits` is applied to every channel, so this ticket must add the way to skip it (for example an option next to `pickupCode`): a Staff Reservation is always `confirmed`, even above 2,500 Kč. The availability check, the race lock, the phone normalisation, the Pickup Code and the validation stay. The result has `kind: "created"` with `accessToken`, `status` and `pickupCode`; `unavailable` carries `next` and the Product ids that do not fit.

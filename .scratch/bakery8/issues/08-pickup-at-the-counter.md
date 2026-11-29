@@ -21,3 +21,7 @@
 - [ ] A packing list groups the day's Reservations by pickup hour, with their items.
 - [ ] Playwright covers the Staff flow: sign in → confirm a pending Reservation → search → mark picked up.
 - [ ] The new routes are added to the Staff route-protection test.
+
+## Comments
+
+- From ticket 06: "open" means status pending or confirmed. Pickup Codes ("R-" and 4 digits) are unique only among open Reservations, so a search by code must look at open ones only; the codes of picked-up and cancelled Reservations may belong to a newer one. The stored phone is E.164, and `normalizePhone(raw)` in `src/lib/phone.ts` turns whatever Staff type ("777 123 456", "00420...") into the same form: use it for the phone search. The QR code encodes exactly the Pickup Code (`src/lib/qr.ts`, tested with `decodeQr` in `tests/support/qr.ts`), so a scanner gives the code as plain text. `getReservation(db, accessToken)` reads by the web secret; for the desk, query by code or id yourself and keep the status rules in the service (`cancelReservation` already refuses a picked-up Reservation, and a "picked up" function should be as idempotent).

@@ -22,3 +22,7 @@ This ticket adds the identity fakes.
 - [ ] Regulars may reserve up to 1,000 Kč without paying: 1,000 Kč is confirmed, 1,001 Kč is pending.
 - [ ] Guests always get the limits for new Customers. A Guest's No-shows on number X count only against later Guest Reservations with X, never against a signed-in Regular who has X (the ADR 0002 scenario).
 - [ ] When two sources verify the same phone number (a Staff call and a Telegram contact), their histories merge. For example, one picked-up Reservation and one No-show end up on one identity.
+
+## Comments
+
+- From ticket 06: the whole trust rule plugs into `decideByLimits(lines)` in `src/reservations/limits.ts`, called from `createReservation` in `src/reservations/service.ts` before anything is written. Today it takes only the lines with prices and uses the Guest constants; give it the Customer (Guest or Regular, recent No-shows) and the payment state, and return confirmed, pending or "call us". `createReservation` stores the phone as E.164 (`normalizePhone`), which is the key for Guest No-shows (ADR 0002). Reservations have no customer or identity column yet.

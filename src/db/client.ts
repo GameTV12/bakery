@@ -3,6 +3,8 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 
 export type Database = NodePgDatabase<typeof schema>;
+/** The transaction a `db.transaction(...)` callback gets. */
+export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 
 type Connection = { pool: Pool; db: Database };
 
