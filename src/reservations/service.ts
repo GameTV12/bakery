@@ -20,6 +20,7 @@ import { isNoShow, OPEN_STATUSES } from "./status";
 
 export type Channel = (typeof reservations.channel.enumValues)[number];
 export type ReservationStatus = (typeof reservations.status.enumValues)[number];
+export type PaymentState = (typeof reservations.paymentState.enumValues)[number];
 
 // Postgres matches the index predicate as written, so it must be literals, not parameters.
 const OPEN_STATUS_LITERALS = sql.raw(OPEN_STATUSES.map((status) => `'${status}'`).join(", "));
@@ -261,11 +262,16 @@ export async function cancelReservation(db: Database, accessToken: string): Prom
 export type StatusChange = { kind: "changed" | "unchanged"; pickupDate: string } | { kind: "not_found" };
 
 /**
- * Moves a pending Reservation to a new status, and only that: a Reservation that is not pending,
- * or whose pickup day has closed (a No-show), is left as it is. The UPDATE is conditional on the
- * status, so a second click, or two Staff clicking at once, changes it once.
+ * Moves a Reservation from one of the statuses in `from` to `to`, and only that: a Reservation in
+ * any other status, or whose pickup day has closed (a No-show), is left as it is. The UPDATE is
+ * conditional on the status, so a second click, or two Staff clicking at once, changes it once.
  */
-async function changePending(db: Database, id: number, status: "confirmed" | "cancelled"): Promise<StatusChange> {
+async function changeStatus(
+  db: Database,
+  id: number,
+  from: readonly ReservationStatus[],
+  to: ReservationStatus,
+): Promise<StatusChange> {
   const [row] = await db
     .select({ status: reservations.status, pickupDate: reservations.pickupDate })
     .from(reservations)
@@ -275,17 +281,24 @@ async function changePending(db: Database, id: number, status: "confirmed" | "ca
   if (isNoShow(row, await loadClosesAt(db), at)) return { kind: "unchanged", pickupDate: row.pickupDate };
   const changed = await db
     .update(reservations)
-    .set(status === "cancelled" ? { status, cancelledAt: at } : { status })
-    .where(and(eq(reservations.id, id), eq(reservations.status, "pending")))
+    .set(to === "cancelled" ? { status: to, cancelledAt: at } : { status: to })
+    .where(and(eq(reservations.id, id), inArray(reservations.status, [...from])))
     .returning({ id: reservations.id });
   return { kind: changed.length > 0 ? "changed" : "unchanged", pickupDate: row.pickupDate };
 }
 
 /** Staff confirm a pending Reservation (after calling the Customer). */
-export const confirmReservation = (db: Database, id: number) => changePending(db, id, "confirmed");
+export const confirmReservation = (db: Database, id: number) => changeStatus(db, id, ["pending"], "confirmed");
 
 /**
  * Staff decline a pending Reservation. It is cancelled, and its pieces return to the Counter Stock
  * by themselves: availability counts every Reservation that is not cancelled.
  */
-export const declineReservation = (db: Database, id: number) => changePending(db, id, "cancelled");
+export const declineReservation = (db: Database, id: number) => changeStatus(db, id, ["pending"], "cancelled");
+
+/**
+ * Staff hand a Reservation over at the counter: it becomes picked up. Any open Reservation may be
+ * handed over, a pending one too (the Customer is standing there) and one for a later day (Staff
+ * decide). A No-show, a cancelled Reservation and a picked-up one are left as they are.
+ */
+export const pickUpReservation = (db: Database, id: number) => changeStatus(db, id, OPEN_STATUSES, "picked_up");

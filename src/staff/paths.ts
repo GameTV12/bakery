@@ -4,6 +4,9 @@ export const SIGN_IN_PATH = "/staff/prihlaseni";
 /** The desk, where sign-in leads by default. */
 const DESK_PATH = "/staff";
 
+const COUNTER_PATH = "/staff/vydej";
+const PACKING_PATH = "/staff/baleni";
+
 /** The sign-in page, remembering where to come back to (`next`), optionally with the wrong-credentials flag. */
 export function signInPath(next: string, error = false): string {
   const query = new URLSearchParams();
@@ -15,6 +18,21 @@ export function signInPath(next: string, error = false): string {
 /** The desk, for one day (`YYYY-MM-DD`) or, without a day, for today. */
 export function deskPath(day?: string): string {
   return day ? `${DESK_PATH}?den=${day}` : DESK_PATH;
+}
+
+/** The pickup counter: search by code, name or phone. With a query it shows what matches (one match opens it). */
+export function counterPath(query?: string): string {
+  return query ? `${COUNTER_PATH}?${new URLSearchParams({ q: query })}` : COUNTER_PATH;
+}
+
+/** The pickup view of one Reservation: its items, total and the "Vydáno" button. */
+export function pickupViewPath(id: number): string {
+  return `${COUNTER_PATH}/${id}`;
+}
+
+/** The packing list, for one day (`YYYY-MM-DD`) or, without a day, for today. */
+export function packingPath(day?: string): string {
+  return day ? `${PACKING_PATH}?den=${day}` : PACKING_PATH;
 }
 
 /**
@@ -38,4 +56,9 @@ export function parseDay(raw: unknown, today: string): string {
   if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return today;
   const parsed = new Date(`${raw}T12:00:00Z`);
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : today;
+}
+
+/** The id of a Reservation in a URL: a plain number of up to 9 digits, otherwise null. */
+export function parseReservationId(raw: string): number | null {
+  return /^\d{1,9}$/.test(raw) ? Number(raw) : null;
 }

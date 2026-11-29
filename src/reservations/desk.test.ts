@@ -1,27 +1,21 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { categories, products, reservationItems, reservations, settings } from "@/db/schema";
+import { reservations, settings } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
-import { listDay } from "./desk";
-import type { Channel, ReservationStatus } from "./service";
+import { listDay, packingList } from "./desk";
+import { type Catalog, insertCatalog, insertReservation, type NewRow } from "../../tests/support/reservation-rows";
 
 const db = getDb();
 const DAY = "2026-12-01"; // Tuesday
 const NEXT_DAY = "2026-12-02";
 
+let catalog: Catalog;
 let rohlik: number; // 4,50 Kč
 let kolac: number; // 25 Kč
 
 beforeAll(async () => {
-  const [category] = await db.insert(categories).values({ slug: "pecivo", name: { cs: "Pečivo" } }).returning();
-  const values = { categoryId: category.id, description: { cs: "" } };
-  [{ id: rohlik }, { id: kolac }] = await db
-    .insert(products)
-    .values([
-      { ...values, slug: "rohlik", name: { cs: "Rohlík", en: "Roll" }, priceMinor: 450 },
-      { ...values, slug: "kolac", name: { cs: "Koláč" }, priceMinor: 2500 },
-    ])
-    .returning({ id: products.id });
+  catalog = await insertCatalog(db);
+  ({ rohlik, kolac } = catalog);
 });
 
 beforeEach(async () => {
@@ -32,49 +26,8 @@ beforeEach(async () => {
 
 afterEach(() => resetClock());
 
-let counter = 0;
-
 /** Inserts a Reservation row of our own (the service is not what is tested here). */
-async function insert(
-  overrides: Partial<{
-    status: ReservationStatus;
-    channel: Channel;
-    name: string;
-    phone: string;
-    note: string | null;
-    pickupDate: string;
-    pickupTime: string;
-    items: [productId: number, quantity: number, unitPriceMinor: number][];
-  }> = {},
-): Promise<number> {
-  const { items = [[rohlik, 2, 450]], name, phone, ...row } = overrides;
-  counter += 1;
-  const [created] = await db
-    .insert(reservations)
-    .values({
-      pickupCode: `R-${1000 + counter}`,
-      status: "confirmed",
-      channel: "web",
-      customerName: name ?? `Zákazník ${counter}`,
-      customerPhone: phone ?? "+420777123456",
-      pickupDate: DAY,
-      pickupTime: "12:00",
-      createdAt: new Date(`${DAY}T08:00:00+01:00`),
-      ...row,
-    })
-    .returning({ id: reservations.id });
-  await db.insert(reservationItems).values(
-    items.map(([productId, quantity, unitPriceMinor]) => ({
-      reservationId: created.id,
-      productId,
-      quantity,
-      unitPriceMinor,
-      bakeDate: row.pickupDate ?? DAY,
-      ovenTime: "06:00",
-    })),
-  );
-  return created.id;
-}
+const insert = (row: NewRow = {}) => insertReservation(db, catalog, row);
 
 const ids = (list: { id: number }[]) => list.map((r) => r.id);
 
@@ -99,10 +52,12 @@ describe("the day's list", () => {
       id,
       pickupCode: expect.stringMatching(/^R-\d{4}$/),
       status: "pending",
+      paymentState: "unpaid",
       channel: "telegram",
       name: "Karolína Němcová",
       phone: "+420700000118",
       note: "Bez sezamu",
+      pickupDate: DAY,
       pickupTime: "18:30",
       items: [
         { productId: rohlik, name: "Rohlík", quantity: 24, unitPriceMinor: 450 },
@@ -186,5 +141,72 @@ describe("No-shows", () => {
     expect((await listDay(db, DAY))[0].status).toBe("confirmed");
     at("18:00");
     expect((await listDay(db, DAY))[0].status).toBe("no_show");
+  });
+});
+
+describe("the packing list", () => {
+  const hours = async (date = DAY) => (await packingList(db, date)).map((h) => h.hour);
+
+  it("groups the day's Reservations by pickup hour, in order of the hours", async () => {
+    const evening = await insert({ pickupTime: "18:05" });
+    const quarterToThree = await insert({ pickupTime: "14:45" });
+    const three = await insert({ pickupTime: "15:00" });
+    const lateThree = await insert({ pickupTime: "15:45" });
+    const earlyThree = await insert({ pickupTime: "15:00" });
+
+    const list = await packingList(db, DAY);
+
+    // 14:45 and 15:00 are different hours, 15:00 and 15:45 the same one.
+    expect(list.map((h) => h.hour)).toEqual(["14:00", "15:00", "18:00"]);
+    expect(list.map((h) => ids(h.reservations))).toEqual([
+      [quarterToThree],
+      [three, earlyThree, lateThree],
+      [evening],
+    ]);
+  });
+
+  it("shows each Reservation with its code, name, time, status and items", async () => {
+    await insert({
+      status: "pending",
+      name: "Karolína Němcová",
+      pickupTime: "18:30",
+      items: [
+        [rohlik, 24, 450],
+        [kolac, 2, 2500],
+      ],
+    });
+    const [hour] = await packingList(db, DAY);
+    expect(hour.reservations).toHaveLength(1);
+    expect(hour.reservations[0]).toMatchObject({
+      pickupCode: expect.stringMatching(/^R-\d{4}$/),
+      name: "Karolína Němcová",
+      pickupTime: "18:30",
+      status: "pending",
+      items: [
+        { name: "Rohlík", quantity: 24 },
+        { name: "Koláč", quantity: 2 },
+      ],
+    });
+  });
+
+  it("lists only what is still to prepare: pending and confirmed, not picked up or cancelled", async () => {
+    const confirmed = await insert({ status: "confirmed", pickupTime: "09:00" });
+    const pending = await insert({ status: "pending", pickupTime: "09:30" });
+    await insert({ status: "picked_up", pickupTime: "09:10" });
+    await insert({ status: "cancelled", pickupTime: "09:20" });
+    const list = await packingList(db, DAY);
+    expect(list.flatMap((h) => ids(h.reservations))).toEqual([confirmed, pending]);
+  });
+
+  it("leaves out a No-show", async () => {
+    await insert({ status: "confirmed", pickupTime: "09:00" });
+    setNow(`${DAY}T21:00:00+01:00`);
+    expect(await packingList(db, DAY)).toEqual([]);
+  });
+
+  it("is empty for a day without Reservations, and keeps the days apart", async () => {
+    const tomorrow = await insert({ pickupDate: NEXT_DAY, pickupTime: "10:00" });
+    expect(await hours(DAY)).toEqual([]);
+    expect((await packingList(db, NEXT_DAY)).flatMap((h) => ids(h.reservations))).toEqual([tomorrow]);
   });
 });

@@ -26,3 +26,5 @@ This ticket adds the identity fakes.
 ## Comments
 
 - From ticket 06: the whole trust rule plugs into `decideByLimits(lines)` in `src/reservations/limits.ts`, called from `createReservation` in `src/reservations/service.ts` before anything is written. Today it takes only the lines with prices and uses the Guest constants; give it the Customer (Guest or Regular, recent No-shows) and the payment state, and return confirmed, pending or "call us". `createReservation` stores the phone as E.164 (`normalizePhone`), which is the key for Guest No-shows (ADR 0002). Reservations have no customer or identity column yet.
+
+- From ticket 08: a Reservation counts as picked up (for trust) when its `status` is `picked_up`; `pickUpReservation(db, id)` in `src/reservations/service.ts` sets it when Staff press "Vydáno" at the counter. A No-show is still derived, never stored (`isNoShow`).

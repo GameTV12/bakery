@@ -102,6 +102,12 @@ export const reservationStatus = pgEnum("reservation_status", [
   "cancelled",
 ]);
 
+/**
+ * Payment is separate from status. "unpaid": the total is paid at the counter. "paid": paid in advance
+ * (online, tickets 18-19). "refunded": paid and given back. Nothing sets "paid" or "refunded" yet.
+ */
+export const paymentState = pgEnum("payment_state", ["unpaid", "paid", "refunded"]);
+
 /** `phone` = entered by Staff. */
 export const reservationChannel = pgEnum("reservation_channel", ["web", "telegram", "phone"]);
 
@@ -112,6 +118,7 @@ export const reservations = pgTable(
     /** "R-" and 4 digits, unique among open Reservations. */
     pickupCode: text("pickup_code").notNull(),
     status: reservationStatus("status").notNull(),
+    paymentState: paymentState("payment_state").notNull().default("unpaid"),
     channel: reservationChannel("channel").notNull(),
     customerName: text("customer_name").notNull(),
     /** E.164, e.g. +420700000101. */

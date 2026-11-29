@@ -88,13 +88,26 @@
     "submit": "Přihlásit se",
     "error": "Přihlášení se nezdařilo. Zkontrolujte e-mail a heslo."
   },
-  "Desk": {
-    "title": "Rezervace",
+  "StaffHeader": {
+    "menu": "Obsluha",
+    "desk": "Rezervace",
+    "counter": "Výdej",
+    "packing": "Balení",
     "signedIn": "Účet: {name}",
-    "signOut": "Odhlásit",
+    "signOut": "Odhlásit"
+  },
+  "Staff": {
+    "pieces": "{count} ks",
+    "total": "Celkem",
+    "code": "Kód {code}",
+    "call": "Zavolat {name}",
+    "note": "Poznámka: {note}",
     "previousDay": "Předchozí den",
     "nextDay": "Další den",
-    "today": "Dnes",
+    "today": "Dnes"
+  },
+  "Desk": {
+    "title": "Rezervace",
     "waiting": "Čeká na potvrzení",
     "waitingHint": "Zavolejte zákazníkovi a rezervaci potvrďte, nebo odmítněte.",
     "others": "Ostatní rezervace",
@@ -103,12 +116,48 @@
     "decline": "Odmítnout",
     "channelWeb": "Web",
     "channelTelegram": "Telegram",
-    "channelPhone": "Telefon",
-    "call": "Zavolat {name}",
-    "code": "Kód {code}",
-    "pieces": "{count} ks",
-    "total": "Celkem",
-    "note": "Poznámka: {note}"
+    "channelPhone": "Telefon"
+  },
+  "Counter": {
+    "title": "Výdej",
+    "hint": "Naskenujte QR kód zákazníka, nebo zadejte kód rezervace, jméno či telefon.",
+    "searchLabel": "Kód, jméno nebo telefon",
+    "search": "Hledat",
+    "nothingFound": "Nic nenalezeno. Zkontrolujte kód, jméno nebo telefon a zkuste to znovu.",
+    "results": "Nalezené rezervace ({count})",
+    "open": "Otevřít",
+    "scan": "Skenovat QR kód",
+    "scanClose": "Zavřít kameru",
+    "scanning": "Namiřte kameru na QR kód rezervace.",
+    "scanNotCode": "Tento QR kód není kód rezervace.",
+    "scanUnavailable": "Skener nelze spustit: kamera chybí, nebo stránka není zabezpečená (https). Použijte hledání.",
+    "scanDenied": "Kamera není povolena. Povolte ji v prohlížeči, nebo použijte hledání.",
+    "scanFailed": "Kameru se nepodařilo spustit. Použijte hledání."
+  },
+  "PickupView": {
+    "title": "Vydání rezervace",
+    "pickup": "Vyzvednutí",
+    "notToday": "Pozor: vyzvednutí není dnes, ale {day}.",
+    "status": "Stav",
+    "items": "Co zákazník dostane",
+    "payment": "Platba",
+    "paymentUnpaid": "Nezaplaceno: {total} zaplatí zákazník na pultu.",
+    "paymentPaid": "Zaplaceno předem: nic se neplatí.",
+    "paymentRefunded": "Platba byla vrácena zákazníkovi.",
+    "note": "Poznámka",
+    "handOver": "Vydáno",
+    "pendingHint": "Rezervace ještě není potvrzená. Zákazník je u pultu, můžete ji vydat.",
+    "cancelledInfo": "Rezervace je zrušená, vydat ji nelze.",
+    "noShowInfo": "Rezervace nebyla vyzvednuta do zavírací doby, vydat ji nelze.",
+    "pickedUpInfo": "Rezervace je vydaná.",
+    "next": "Další zákazník",
+    "back": "Zpět na výdej"
+  },
+  "Packing": {
+    "title": "Balení",
+    "empty": "Na tento den není co balit.",
+    "hour": "{from}–{to}",
+    "count": "{count, plural, one {# rezervace} few {# rezervace} many {# rezervace} other {# rezervací}}"
   },
   "ProductPhoto": {
     "label": "ilustrační foto"

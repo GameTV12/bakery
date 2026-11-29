@@ -36,6 +36,13 @@
       "when": 1795972159642,
       "tag": "0004_guest_reservation",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1795987348019,
+      "tag": "0005_pickup_at_the_counter",
+      "breakpoints": true
     }
   ]
 }

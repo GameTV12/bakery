@@ -1,6 +1,7 @@
 /**
- * The reservations desk: every Reservation of one pickup day, as Staff see it. Confirming and
- * declining are in `service.ts` next to `cancelReservation`.
+ * The reservations desk: every Reservation of one pickup day, as Staff see it, and the packing list.
+ * Confirming, declining and picking up are in `service.ts` next to `cancelReservation`; finding one
+ * Reservation at the counter is in `counter.ts`.
  */
 
 import { asc, eq, inArray } from "drizzle-orm";
@@ -11,19 +12,23 @@ import { localize } from "@/i18n/localized";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import { now } from "@/lib/clock";
 import { totalMinor } from "./limits";
-import type { Channel, ReservationStatus } from "./service";
-import { isNoShow } from "./status";
+import type { Channel, PaymentState, ReservationStatus } from "./service";
+import { isNoShow, isOpen } from "./status";
 
 export type DeskReservation = {
   id: number;
   pickupCode: string;
   /** "no_show" is derived with `isNoShow`, never stored. */
   status: ReservationStatus | "no_show";
+  /** Separate from the status: "unpaid" means the total is paid at the counter. */
+  paymentState: PaymentState;
   channel: Channel;
   name: string;
   /** E.164, for a tel: link. */
   phone: string;
   note: string | null;
+  /** The Prague calendar date, "YYYY-MM-DD". */
+  pickupDate: string;
   /** "HH:mm". */
   pickupTime: string;
   items: { productId: number; name: string; quantity: number; unitPriceMinor: number }[];
@@ -31,19 +36,17 @@ export type DeskReservation = {
 };
 
 /**
- * Every Reservation of a pickup date (cancelled and picked-up ones too). Reservations still waiting
- * for Staff to confirm come first, then all the others, each group by pickup time and then by id.
- * A pending Reservation whose day has closed is a No-show and goes with the others.
+ * Turns Reservation rows into views: the items of all of them in one query (not one per
+ * Reservation), the derived No-show status, and the total. The order of the rows is kept. The desk,
+ * the counter search and the packing list all show Reservations this way.
  */
-export async function listDay(db: Database, date: string, locale: Locale = DEFAULT_LOCALE): Promise<DeskReservation[]> {
-  const rows = await db
-    .select()
-    .from(reservations)
-    .where(eq(reservations.pickupDate, date))
-    .orderBy(asc(reservations.pickupTime), asc(reservations.id));
+export async function loadDeskReservations(
+  db: Database,
+  rows: (typeof reservations.$inferSelect)[],
+  locale: Locale = DEFAULT_LOCALE,
+): Promise<DeskReservation[]> {
   if (rows.length === 0) return [];
 
-  // All the items of the day in one query, not one per Reservation.
   const items = await db
     .select({
       reservationId: reservationItems.reservationId,
@@ -59,7 +62,7 @@ export async function listDay(db: Database, date: string, locale: Locale = DEFAU
 
   const closesAt = await loadClosesAt(db);
   const at = now();
-  const view = rows.map((row): DeskReservation => {
+  return rows.map((row): DeskReservation => {
     const own = items
       .filter((i) => i.reservationId === row.id)
       .map(({ productId, name, quantity, unitPriceMinor }) => ({
@@ -72,17 +75,62 @@ export async function listDay(db: Database, date: string, locale: Locale = DEFAU
       id: row.id,
       pickupCode: row.pickupCode,
       status: isNoShow(row, closesAt, at) ? "no_show" : row.status,
+      paymentState: row.paymentState,
       channel: row.channel,
       name: row.customerName,
       phone: row.customerPhone,
       note: row.note,
+      pickupDate: row.pickupDate,
       pickupTime: row.pickupTime,
       items: own,
       totalMinor: totalMinor(own),
     };
   });
+}
+
+/**
+ * Every Reservation of a pickup date (cancelled and picked-up ones too). Reservations still waiting
+ * for Staff to confirm come first, then all the others, each group by pickup time and then by id.
+ * A pending Reservation whose day has closed is a No-show and goes with the others.
+ */
+export async function listDay(db: Database, date: string, locale: Locale = DEFAULT_LOCALE): Promise<DeskReservation[]> {
+  const rows = await db
+    .select()
+    .from(reservations)
+    .where(eq(reservations.pickupDate, date))
+    .orderBy(asc(reservations.pickupTime), asc(reservations.id));
+  const view = await loadDeskReservations(db, rows, locale);
 
   // The rows came sorted by time and id, and a stable sort keeps that inside each group.
   const group = (r: DeskReservation) => (r.status === "pending" ? 0 : 1);
   return view.sort((a, b) => group(a) - group(b));
+}
+
+/** The Reservations of one pickup hour of the packing list. */
+export type PackingHour = {
+  /** "HH:00", e.g. "15:00" for everything from 15:00 to 15:59. */
+  hour: string;
+  /** By pickup time, then id. */
+  reservations: DeskReservation[];
+};
+
+/**
+ * What is still to prepare on a day: the pending and confirmed Reservations (not picked up, not
+ * cancelled, not No-shows), grouped by pickup hour with the hours in order, so the baker can pack
+ * ahead. 14:45 and 15:00 are different hours, 15:00 and 15:45 the same one.
+ */
+export async function packingList(db: Database, date: string, locale: Locale = DEFAULT_LOCALE): Promise<PackingHour[]> {
+  // The status of a view is derived, so a No-show is "no_show" and is not open.
+  const toPrepare = (await listDay(db, date, locale)).filter((r) => isOpen(r.status));
+  // `listDay` puts the pending ones first; the packing list goes by time.
+  toPrepare.sort((a, b) => a.pickupTime.localeCompare(b.pickupTime) || a.id - b.id);
+
+  const hours: PackingHour[] = [];
+  for (const reservation of toPrepare) {
+    const hour = `${reservation.pickupTime.slice(0, 2)}:00`;
+    const last = hours.at(-1);
+    if (last?.hour === hour) last.reservations.push(reservation);
+    else hours.push({ hour, reservations: [reservation] });
+  }
+  return hours;
 }

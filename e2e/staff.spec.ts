@@ -1,14 +1,14 @@
 import { expect, test } from "@playwright/test";
 
 // The Staff flow against the demo seed at the fixed instant (Tuesday 2026-12-01, 10:00 Prague time).
-// It runs last (alphabetical order) and leaves Karolína Němcová's Reservation confirmed: the other
-// specs do not look at it. Ticket 08 extends this spec with search and pickup.
+// It runs last (alphabetical order) and leaves Karolína Němcová's Reservation picked up: the other
+// specs do not look at it.
 // The demo owner's credentials are public (README.md).
 const OWNER = { email: "majitel@bakery8.test", password: "bakery8-demo" };
 
 test.use({ locale: "cs-CZ" });
 
-test("Staff are sent to sign-in, reach the desk, confirm a Reservation and sign out", async ({ page }) => {
+test("Staff are sent to sign-in, reach the desk, confirm a Reservation, pack and hand it over, and sign out", async ({ page }) => {
   // Without a session the desk is not reachable, and sign-in brings the user back to it.
   await page.goto("/staff");
   await expect(page).toHaveURL(/\/staff\/prihlaseni\?next=%2Fstaff$/);
@@ -48,6 +48,47 @@ test("Staff are sent to sign-in, reach the desk, confirm a Reservation and sign 
   await expect(confirmed.getByTestId("status")).toHaveText("Potvrzeno");
   await expect(confirmed.getByRole("button", { name: "Potvrdit" })).toHaveCount(0);
 
+  // The packing list shows what is still to prepare, by pickup hour.
+  await page.getByRole("link", { name: "Balení" }).click();
+  await expect(page).toHaveURL(/\/staff\/baleni$/);
+  const hour = page.getByTestId("hour").filter({ hasText: "18:00–18:59" });
+  await expect(hour).toContainText("Karolína Němcová");
+  await expect(hour).toContainText("Houska, 24 ks");
+  await expect(hour).toContainText("Potvrzeno");
+
+  // At the counter, a search without diacritics finds the one Reservation; "Otevřít" opens its pickup view.
+  await page.getByRole("link", { name: "Výdej" }).click();
+  await expect(page).toHaveURL(/\/staff\/vydej$/);
+  await expect(page.getByRole("button", { name: "Skenovat QR kód" })).toBeVisible(); // the camera itself is checked by hand
+  await page.getByLabel("Kód, jméno nebo telefon").fill("nemcova");
+  await page.getByRole("button", { name: "Hledat" }).click();
+  // A name always shows the list, even with one result: only a code or a phone opens a Reservation at once.
+  await expect(page).toHaveURL(/\/staff\/vydej\?q=nemcova$/);
+  await expect(page.getByTestId("result")).toHaveCount(1);
+  await expect(page.getByTestId("result")).toContainText("Karolína Němcová");
+  await page.getByRole("link", { name: "Otevřít" }).click();
+  await expect(page).toHaveURL(/\/staff\/vydej\/\d+$/);
+  await expect(page.getByTestId("name")).toHaveText("Karolína Němcová");
+  await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
+  await expect(page.getByText("Houska, 24 ks")).toBeVisible();
+  await expect(page.getByTestId("total")).toHaveText(/^228\sKč$/);
+  await expect(page.getByTestId("payment")).toContainText("Nezaplaceno");
+  await expect(page.getByRole("link", { name: /Zavolat Karolína Němcová/ })).toHaveAttribute("href", "tel:+420700000118");
+
+  // "Vydáno": the Reservation is picked up and there is nothing left to press.
+  await page.getByRole("button", { name: "Vydáno" }).click();
+  await expect(page).toHaveURL(/\/staff\/vydej\/\d+$/);
+  await expect(page.getByTestId("status")).toHaveText("Vyzvednuto");
+  await expect(page.getByRole("button", { name: "Vydáno" })).toHaveCount(0);
+
+  // For the next Customer: a picked-up Reservation is not found any more.
+  await page.getByRole("link", { name: "Další zákazník" }).click();
+  await expect(page).toHaveURL(/\/staff\/vydej$/);
+  await page.getByLabel("Kód, jméno nebo telefon").fill("nemcova");
+  await page.getByRole("button", { name: "Hledat" }).click();
+  await expect(page).toHaveURL(/\/staff\/vydej\?q=nemcova$/);
+  await expect(page.getByTestId("nothing-found")).toBeVisible();
+
   // Signing out closes the desk again.
   await page.getByRole("button", { name: "Odhlásit" }).click();
   await expect(page).toHaveURL(/\/staff\/prihlaseni$/);
@@ -56,6 +97,8 @@ test("Staff are sent to sign-in, reach the desk, confirm a Reservation and sign 
 });
 
 test("a Staff API route answers 401 without a session", async ({ request }) => {
-  const response = await request.post("/api/staff/reservations/1/confirm", { maxRedirects: 0 });
-  expect(response.status()).toBe(401);
+  for (const action of ["confirm", "decline", "pickup"]) {
+    const response = await request.post(`/api/staff/reservations/1/${action}`, { maxRedirects: 0 });
+    expect(response.status(), action).toBe(401);
+  }
 });

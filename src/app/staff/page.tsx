@@ -1,19 +1,19 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { pickupTimeLabel } from "@/i18n/pickup";
 import { STATUS_LABEL } from "@/i18n/reservation-status";
 import { DEFAULT_LOCALE } from "@/i18n/locale";
-import { formatPrice } from "@/i18n/price";
-import { addDays, now, pragueDate } from "@/lib/clock";
+import { now, pragueDate } from "@/lib/clock";
 import { formatPhone } from "@/lib/phone";
 import { getServices } from "@/lib/services";
 import { type DeskReservation, listDay } from "@/reservations/desk";
+import { StaffDayNav } from "@/components/staff-day-nav";
+import { StaffHeader } from "@/components/staff-header";
+import { StaffItems } from "@/components/staff-items";
 import { requireStaff } from "@/staff/guard";
-import { signOut } from "@/staff/actions";
 import { deskPath, parseDay } from "@/staff/paths";
 
-// The desk shows live data and the signed-in user: never prerender or cache it.
+// The desk shows live data and the signed-in Staff member: never prerender or cache it.
 export const dynamic = "force-dynamic";
 
 // Staff only, and nothing for a search engine.
@@ -35,20 +35,11 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
   const staff = await requireStaff(deskPath(day));
 
   const t = await getTranslations("Desk");
+  const tStaff = await getTranslations("Staff");
   const tStatus = await getTranslations("Reservation");
   const reservations = await listDay(getServices().db, day, LOCALE);
   const waiting = reservations.filter((r) => r.status === "pending");
   const others = reservations.filter((r) => r.status !== "pending");
-
-  const dayLabel = new Intl.DateTimeFormat(LOCALE, {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC", // a calendar date, not an instant
-  }).format(new Date(`${day}T12:00:00Z`));
-
-  const navLink = "rounded border border-amber-800 px-3 py-2 text-amber-900 hover:bg-amber-100";
 
   // A plain function, not a component: it is called while this page renders.
   function reservationCard(r: DeskReservation) {
@@ -67,33 +58,22 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
               {" · "}
               {t(CHANNEL_LABEL[r.channel])}
               {" · "}
-              {t("code", { code: r.pickupCode })}
+              {tStaff("code", { code: r.pickupCode })}
             </span>
           </p>
         </div>
 
         <p className="mt-1 text-lg font-semibold">{r.name}</p>
         <p>
-          <a href={`tel:${r.phone}`} aria-label={t("call", { name: r.name })} className="inline-block py-1 text-lg text-amber-900 underline">
+          <a href={`tel:${r.phone}`} aria-label={tStaff("call", { name: r.name })} className="inline-block py-1 text-lg text-amber-900 underline">
             {formatPhone(r.phone)}
           </a>
         </p>
 
-        <ul className="mt-2 divide-y divide-stone-100">
-          {r.items.map((item) => (
-            <li key={item.productId} className="flex justify-between gap-2 py-1">
-              <span>
-                {item.name}, {t("pieces", { count: item.quantity })}
-              </span>
-              <span>{formatPrice(item.unitPriceMinor * item.quantity, LOCALE)}</span>
-            </li>
-          ))}
-        </ul>
-        <p className="mt-1 flex justify-between border-t border-stone-200 pt-1 font-semibold">
-          <span>{t("total")}</span>
-          <span>{formatPrice(r.totalMinor, LOCALE)}</span>
-        </p>
-        {r.note && <p className="mt-2 text-stone-700">{t("note", { note: r.note })}</p>}
+        <div className="mt-2">
+          <StaffItems reservation={r} />
+        </div>
+        {r.note && <p className="mt-2 text-stone-700">{tStaff("note", { note: r.note })}</p>}
 
         {r.status === "pending" && (
           <div className="mt-3 flex gap-3">
@@ -116,36 +96,11 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <header className="border-b border-amber-200 bg-white px-4 py-3">
-        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2">
-          <span className="text-2xl font-bold text-amber-900">Bakery8</span>
-          <form action={signOut} className="flex items-center gap-3">
-            <span className="text-stone-700">{t("signedIn", { name: staff.name })}</span>
-            <button type="submit" className="rounded border border-stone-400 px-3 py-2 hover:bg-stone-100">
-              {t("signOut")}
-            </button>
-          </form>
-        </div>
-      </header>
+      <StaffHeader name={staff.name} current="desk" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-3 text-xl capitalize" data-testid="day">
-          {dayLabel}
-        </p>
-        <nav aria-label={t("title")} className="mb-6 flex flex-wrap gap-2">
-          <Link href={deskPath(addDays(day, -1))} className={navLink}>
-            ← {t("previousDay")}
-          </Link>
-          {day !== today && (
-            <Link href={deskPath()} className={navLink}>
-              {t("today")}
-            </Link>
-          )}
-          <Link href={deskPath(addDays(day, 1))} className={navLink}>
-            {t("nextDay")} →
-          </Link>
-        </nav>
+        <StaffDayNav day={day} today={today} path={deskPath} label={t("title")} />
 
         {reservations.length === 0 && <p>{t("empty")}</p>}
 

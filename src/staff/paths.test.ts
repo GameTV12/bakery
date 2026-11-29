@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deskPath, parseDay, safeStaffPath, signInPath } from "./paths";
+import { counterPath, deskPath, packingPath, parseDay, parseReservationId, pickupViewPath, safeStaffPath, signInPath } from "./paths";
 
 describe("signInPath", () => {
   it("remembers where to come back to, encoded", () => {
@@ -19,8 +19,33 @@ describe("deskPath", () => {
   });
 });
 
+describe("counterPath", () => {
+  it("is the counter, with the search when there is one", () => {
+    expect(counterPath()).toBe("/staff/vydej");
+    expect(counterPath("")).toBe("/staff/vydej");
+    expect(counterPath("R-4821")).toBe("/staff/vydej?q=R-4821");
+  });
+
+  it("encodes the query", () => {
+    expect(counterPath("Jan Novák & syn")).toBe("/staff/vydej?q=Jan+Nov%C3%A1k+%26+syn");
+  });
+});
+
+describe("pickupViewPath", () => {
+  it("is the pickup view of one Reservation", () => {
+    expect(pickupViewPath(42)).toBe("/staff/vydej/42");
+  });
+});
+
+describe("packingPath", () => {
+  it("is the packing list, for one day or, without a day, for today", () => {
+    expect(packingPath()).toBe("/staff/baleni");
+    expect(packingPath("2026-12-01")).toBe("/staff/baleni?den=2026-12-01");
+  });
+});
+
 describe("safeStaffPath: where sign-in may send the user afterwards", () => {
-  it.each(["/staff", "/staff/", "/staff?den=2026-12-02", "/staff/prihlaseni", "/staff/pekarna?x=1&y=2"])("keeps %s", (path) => {
+  it.each(["/staff", "/staff/", "/staff?den=2026-12-02", "/staff/prihlaseni", "/staff/pekarna?x=1&y=2", "/staff/vydej?q=R-4821", "/staff/vydej/42", "/staff/baleni?den=2026-12-02"])("keeps %s", (path) => {
     expect(safeStaffPath(path)).toBe(path);
   });
 
@@ -63,4 +88,16 @@ describe("parseDay: the day of the desk", () => {
       expect(parseDay(raw, TODAY)).toBe(TODAY);
     },
   );
+});
+
+describe("parseReservationId", () => {
+  it("takes a plain number of up to 9 digits", () => {
+    expect(parseReservationId("42")).toBe(42);
+    expect(parseReservationId("0007")).toBe(7);
+    expect(parseReservationId("999999999")).toBe(999_999_999);
+  });
+
+  it.each(["", "abc", "-1", "1.5", "1e3", " 12", "12 ", "1234567890", "12abc", "0x10"])("is null for %j", (raw) => {
+    expect(parseReservationId(raw)).toBeNull();
+  });
 });

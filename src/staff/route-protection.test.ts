@@ -8,7 +8,7 @@ import { customerCookie, staffCookie } from "../../tests/support/staff";
 
 /**
  * THE list of every Staff route. Each later ticket that adds a Staff page or a Staff API route
- * (08, 09, 10, 13, 26) adds it here: one entry with the route as its file path says it (dynamic
+ * (09, 10, 13, 26) adds it here: one entry with the route as its file path says it (dynamic
  * segments in brackets) and one concrete URL. The completeness tests below fail for a route file
  * with no entry, and the other tests walk every entry through the proxy and (for API routes)
  * through the handler itself.
@@ -16,6 +16,11 @@ import { customerCookie, staffCookie } from "../../tests/support/staff";
 const STAFF_PAGES = [
   { route: "/staff", url: "/staff" },
   { route: "/staff", url: "/staff?den=2026-12-02" },
+  { route: "/staff/vydej", url: "/staff/vydej" },
+  { route: "/staff/vydej", url: "/staff/vydej?q=R-4821" },
+  { route: "/staff/vydej/[id]", url: "/staff/vydej/1" },
+  { route: "/staff/baleni", url: "/staff/baleni" },
+  { route: "/staff/baleni", url: "/staff/baleni?den=2026-12-02" },
 ];
 
 type RouteModule = Record<
@@ -43,6 +48,13 @@ const STAFF_API: {
     url: "/api/staff/reservations/1/decline",
     params: { id: "1" },
     load: () => import("@/app/api/staff/reservations/[id]/decline/route") as unknown as Promise<RouteModule>,
+  },
+  {
+    route: "/api/staff/reservations/[id]/pickup",
+    method: "POST",
+    url: "/api/staff/reservations/1/pickup",
+    params: { id: "1" },
+    load: () => import("@/app/api/staff/reservations/[id]/pickup/route") as unknown as Promise<RouteModule>,
   },
 ];
 

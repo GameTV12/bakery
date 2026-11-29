@@ -19,3 +19,7 @@
   - an unknown variable symbol stays unmatched.
 - [ ] The README describes how to plug in a real bank feed (the Fio API). It is not built.
 - [ ] The new routes are added to the Staff route-protection test.
+
+## Comments
+
+- From ticket 08: `reservations.payment_state` ("unpaid", "paid", "refunded", default "unpaid") exists and nothing sets it yet: this ticket sets it to "paid". The Staff pickup view `/staff/vydej/[id]` already shows it (unpaid: the total is paid at the counter; paid: nothing to collect; refunded), through `DeskReservation.paymentState` in `src/reservations/desk.ts`.
