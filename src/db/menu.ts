@@ -11,6 +11,8 @@ export type MenuProduct = {
   description: string;
   /** Price in Kč including VAT, in haléře. */
   priceMinor: number;
+  /** Public path of the photo, or null when the Product has none. */
+  photo: string | null;
 };
 
 export type MenuCategory = {
@@ -51,6 +53,7 @@ export async function getMenu(db: Database, locale: Locale): Promise<MenuCategor
       name: localize(product.name, locale),
       description: localize(product.description, locale),
       priceMinor: product.priceMinor,
+      photo: product.photo,
     });
   }
   return menu;

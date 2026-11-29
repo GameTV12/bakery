@@ -35,3 +35,7 @@
 - [ ] When the model throws, times out or returns invalid output:
   - the reply is exactly "AI pomocník je teď přetížený, vyberte prosím z menu";
   - the menu and cart keep working.
+
+## Comments
+
+- From ticket 04: the assistant's cards reuse `ProductPhoto` (`src/components/product-photo.tsx`), and `getMenu` already returns each Product's `photo` path. The photos are neutral placeholders until the team adds a card to Vercel; then `npm run photos` generates the real ones (see ticket 04's comments). The AI SDK (`ai`) is already installed, as a devDependency for that script: move it to `dependencies` once the app imports it.

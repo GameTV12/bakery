@@ -7,6 +7,9 @@
     "title": "Nabídka",
     "empty": "Nabídka se právě připravuje."
   },
+  "ProductPhoto": {
+    "label": "ilustrační foto"
+  },
   "LanguageSwitcher": {
     "label": "Jazyk"
   },

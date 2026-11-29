@@ -17,6 +17,21 @@ test.describe("menu", () => {
     await expect(product("Žitný chléb")).toContainText(/79\s*Kč/);
   });
 
+  test("shows a lazy-loaded photo with the illustration label on the Rohlík card", async ({ page }) => {
+    await page.goto("/");
+    const card = page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "Rohlík", exact: true }) });
+    const photo = card.getByRole("img", { name: "Rohlík", exact: true });
+    await expect(photo).toHaveAttribute("loading", "lazy");
+    await expect(card).toContainText("ilustrační foto");
+
+    await photo.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => photo.evaluate((img: HTMLImageElement) => img.naturalWidth))
+      .toBe(800);
+  });
+
   test("has the demo footer", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("contentinfo")).toHaveText(

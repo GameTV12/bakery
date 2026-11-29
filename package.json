@@ -13,7 +13,8 @@
     "test:db": "docker compose up -d --wait",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/db-migrate.mts",
-    "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.mts"
+    "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.mts",
+    "photos": "node --env-file-if-exists=.env.local --import tsx scripts/generate-photos.mts"
   },
   "dependencies": {
     "better-auth": "^1.7.29",
@@ -31,9 +32,11 @@
     "@types/pg": "^8.23.1",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "ai": "^7.0.184",
     "drizzle-kit": "^0.31.11",
     "eslint": "^9",
     "eslint-config-next": "16.4.6",
+    "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.15",
     "typescript": "^5",

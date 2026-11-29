@@ -1,5 +1,6 @@
 import { getLocale, getTranslations } from "next-intl/server";
 import { LanguageSwitcher } from "@/components/language-switcher";
+import { ProductPhoto } from "@/components/product-photo";
 import { formatPrice } from "@/i18n/price";
 import { getMenu } from "@/db/menu";
 import { getServices } from "@/lib/services";
@@ -35,15 +36,18 @@ export default async function MenuPage() {
               {category.products.map((product) => (
                 <li
                   key={product.id}
-                  className="flex items-start justify-between gap-3 rounded-lg bg-white p-4 shadow-sm"
+                  className="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm"
                 >
-                  <div>
-                    <h3 className="font-medium">{product.name}</h3>
-                    <p className="text-sm text-stone-600">{product.description}</p>
+                  {product.photo && <ProductPhoto src={product.photo} alt={product.name} />}
+                  <div className="flex flex-1 items-start justify-between gap-3 p-4">
+                    <div>
+                      <h3 className="font-medium">{product.name}</h3>
+                      <p className="text-sm text-stone-600">{product.description}</p>
+                    </div>
+                    <p className="whitespace-nowrap font-semibold">
+                      {formatPrice(product.priceMinor, locale)}
+                    </p>
                   </div>
-                  <p className="whitespace-nowrap font-semibold">
-                    {formatPrice(product.priceMinor, locale)}
-                  </p>
                 </li>
               ))}
             </ul>

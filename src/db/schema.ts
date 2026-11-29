@@ -37,6 +37,8 @@ export const products = pgTable("products", {
   /** Cakes: no Counter Stock, and a Cutoff days ahead. */
   madeToOrder: boolean("made_to_order").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
+  /** Public path of the photo, e.g. /products/rohlik.webp (see src/db/photos.ts). Null: no photo, the UI shows none. */
+  photo: text("photo"),
 });
 
 /**

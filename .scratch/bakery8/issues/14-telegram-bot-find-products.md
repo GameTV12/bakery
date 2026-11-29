@@ -18,3 +18,7 @@
 - [ ] "+" adds the Product to the cart, and a single cart message is edited in place with items, quantities and total.
 - [ ] The bot's own texts follow the Telegram language code, and the assistant replies in the language of each message.
 - [ ] When AI is unavailable, the bot offers browsing by category with buttons.
+
+## Comments
+
+- From ticket 04: the "ilustrační foto" label is HTML on the web, not part of the image file, so the Telegram caption must carry it. The photos are WebP (`/products/<slug>.webp`, 800x600): check that `sendPhoto` accepts a WebP by URL, or send a JPEG instead.

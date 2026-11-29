@@ -26,3 +26,7 @@
   - 50% of Counter Stock after the Cutoff.
 - [ ] A changed setting affects the very next availability result, with no caching. Tested by changing the after-Cutoff share from 50% to 25%.
 - [ ] The new routes are added to the Staff route-protection test.
+
+## Comments
+
+- From ticket 04: `products.photo` is nullable (the UI shows no photo when it is null) and holds the public path `/products/<slug>.webp`, built with `productPhotoPath(slug)` in `src/db/photos.ts`. A Product created in the editor may have no photo.

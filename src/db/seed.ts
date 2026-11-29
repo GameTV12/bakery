@@ -10,6 +10,7 @@ import {
   type DemoReservation,
   type DemoRun,
 } from "./demo-data";
+import { productPhotoPath } from "./photos";
 import {
   account,
   categories,
@@ -94,6 +95,7 @@ async function seedCatalog(tx: Tx): Promise<Map<string, CatalogEntry>> {
         priceMinor: p.priceMinor,
         madeToOrder: p.madeToOrder,
         sortOrder: productIndex + 1,
+        photo: productPhotoPath(p.slug),
       };
       const [saved] = await tx
         .insert(products)

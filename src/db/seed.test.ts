@@ -1,6 +1,7 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { and, count, eq } from "drizzle-orm";
+import sharp from "sharp";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { createAuth } from "@/lib/auth";
 import { pragueDate, pragueTime, resetClock, setNow } from "@/lib/clock";
@@ -108,6 +109,22 @@ describe("the demo catalog", () => {
     expect(bun?.description.cs).toMatch(/trojúhelník/i);
     expect(bun?.description.cs).toMatch(/mas/i);
     expect(bun?.description.cs).toMatch(/dír/i);
+  });
+});
+
+describe("the Product photos", () => {
+  beforeAll(() => seedAt(E2E_FIXED_NOW));
+
+  it("links every Product to its photo by slug, and the file ships with the app as an 800x600 WebP", async () => {
+    const products = await loadProducts();
+    expect(products.length).toBeGreaterThan(0);
+    for (const p of products) {
+      expect(p.photo, p.slug).toBe(`/products/${p.slug}.webp`);
+      const file = path.join(process.cwd(), "public", "products", `${p.slug}.webp`);
+      const meta = await sharp(file).metadata();
+      expect(meta.format, p.slug).toBe("webp");
+      expect([meta.width, meta.height], p.slug).toEqual([800, 600]);
+    }
   });
 });
 

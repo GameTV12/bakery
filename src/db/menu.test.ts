@@ -20,6 +20,7 @@ async function addProduct(product: {
   name: LocalizedText;
   priceMinor: number;
   sortOrder: number;
+  photo?: string;
 }) {
   await db.insert(products).values({
     ...product,
@@ -32,7 +33,7 @@ beforeAll(async () => {
   const pecivo = await addCategory("pecivo", "Pečivo", 2);
   const chleby = await addCategory("chleby", "Chleby", 1);
   await addCategory("kolace", "Koláče", 3); // no Products: must not show up
-  await addProduct({ categoryId: pecivo.id, slug: "rohlik", name: { cs: "Rohlík" }, priceMinor: 450, sortOrder: 2 });
+  await addProduct({ categoryId: pecivo.id, slug: "rohlik", name: { cs: "Rohlík" }, priceMinor: 450, sortOrder: 2, photo: "/products/rohlik.webp" });
   await addProduct({ categoryId: pecivo.id, slug: "houska", name: { cs: "Houska" }, priceMinor: 500, sortOrder: 1 });
   await addProduct({
     categoryId: chleby.id,
@@ -71,5 +72,12 @@ describe("getMenu", () => {
     const menu = await getMenu(db, "cs");
     expect(menu[0].products[0].priceMinor).toBe(7900);
     expect(typeof menu[1].products[1].priceMinor).toBe("number");
+  });
+
+  it("returns each Product's photo, and null when it has none", async () => {
+    const menu = await getMenu(db, "cs");
+    const byName = new Map(menu.flatMap((c) => c.products).map((p) => [p.name, p]));
+    expect(byName.get("Rohlík")?.photo).toBe("/products/rohlik.webp");
+    expect(byName.get("Houska")?.photo).toBeNull();
   });
 });
