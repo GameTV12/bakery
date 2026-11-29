@@ -30,3 +30,7 @@ All of it comes from the Bake Runs model (ADR 0001).
 - [ ] The design examples pass:
   - the 14:30 rohlík run with 60 Counter Stock + 8 reserved = 68;
   - 100 rohlíky after the Cutoff of a run with 120 Counter Stock are capped at 60.
+
+## Comments
+
+- From ticket 03: the Standard Schedule is the `standard_schedule` table (`weekdays` ISO 1 = Monday ... 7 = Sunday, `oven_time` "HH:mm", `cutoff_hours`, `counter_stock`), the opening hours are the single `settings` row (`opens_at`, `closes_at` "HH:mm"), and Reservation items carry their Bake Run as `bake_date` + `oven_time` (with the Product). All times are Prague wall-clock text and dates are YYYY-MM-DD strings. The seed has a small `latestRun` helper that picks the latest run at or before a pickup time: reuse it or replace it with the availability module, so there is one rule.

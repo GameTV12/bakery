@@ -1,5 +1,21 @@
-import { integer, jsonb, pgTable, text } from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from "drizzle-orm/pg-core";
 import type { LocalizedText } from "@/i18n/localized";
+
+/** Times of day are text "HH:mm" on the Prague wall clock. */
+const HH_MM = "'^([01][0-9]|2[0-3]):[0-5][0-9]$'";
 
 export const categories = pgTable("categories", {
   id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
@@ -18,5 +34,182 @@ export const products = pgTable("products", {
   description: jsonb("description").$type<LocalizedText>().notNull(),
   /** Price in Kč including VAT, in haléře (1 Kč = 100 haléřů). */
   priceMinor: integer("price_minor").notNull(),
+  /** Cakes: no Counter Stock, and a Cutoff days ahead. */
+  madeToOrder: boolean("made_to_order").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
 });
+
+/**
+ * The weekly Standard Schedule: one row per Bake Run pattern. Several rows may share a Product
+ * and an oven time with different weekdays (that is how Counter Stock varies per weekday).
+ */
+export const standardSchedule = pgTable(
+  "standard_schedule",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    /** ISO weekdays: 1 = Monday ... 7 = Sunday. */
+    weekdays: integer("weekdays").array().notNull(),
+    /** "HH:mm", Prague wall clock. */
+    ovenTime: text("oven_time").notNull(),
+    /** The Cutoff is this many elapsed hours before the oven time. */
+    cutoffHours: integer("cutoff_hours").notNull(),
+    counterStock: integer("counter_stock").notNull(),
+  },
+  (t) => [
+    check("standard_schedule_oven_time_format", sql`${t.ovenTime} ~ ${sql.raw(HH_MM)}`),
+    check("standard_schedule_cutoff_hours_positive", sql`${t.cutoffHours} > 0`),
+    check("standard_schedule_counter_stock_not_negative", sql`${t.counterStock} >= 0`),
+    check(
+      "standard_schedule_weekdays_valid",
+      sql`cardinality(${t.weekdays}) > 0 AND ${t.weekdays} <@ ARRAY[1,2,3,4,5,6,7]`,
+    ),
+  ],
+);
+
+/** A single row (id = 1). Ticket 10 adds the limits. */
+export const settings = pgTable(
+  "settings",
+  {
+    id: integer("id").primaryKey().default(1),
+    /** "HH:mm", Prague wall clock. */
+    opensAt: text("opens_at").notNull(),
+    closesAt: text("closes_at").notNull(),
+  },
+  (t) => [
+    check("settings_single_row", sql`${t.id} = 1`),
+    check("settings_opens_at_format", sql`${t.opensAt} ~ ${sql.raw(HH_MM)}`),
+    check("settings_closes_at_format", sql`${t.closesAt} ~ ${sql.raw(HH_MM)}`),
+  ],
+);
+
+/** No-show is never stored: it is derived when a pending or confirmed Reservation's pickup day has closed. */
+export const reservationStatus = pgEnum("reservation_status", [
+  "pending",
+  "confirmed",
+  "picked_up",
+  "cancelled",
+]);
+
+/** `phone` = entered by Staff. */
+export const reservationChannel = pgEnum("reservation_channel", ["web", "telegram", "phone"]);
+
+export const reservations = pgTable(
+  "reservations",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** "R-" and 4 digits, unique among open Reservations. */
+    pickupCode: text("pickup_code").notNull(),
+    status: reservationStatus("status").notNull(),
+    channel: reservationChannel("channel").notNull(),
+    customerName: text("customer_name").notNull(),
+    /** E.164, e.g. +420700000101. */
+    customerPhone: text("customer_phone").notNull(),
+    note: text("note"),
+    /** The Prague calendar date, YYYY-MM-DD. */
+    pickupDate: date("pickup_date", { mode: "string" }).notNull(),
+    /** "HH:mm", Prague wall clock. */
+    pickupTime: text("pickup_time").notNull(),
+    /** No database default: the app sets it from now() in src/lib/clock.ts, so tests can set the clock. */
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+    cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("reservations_pickup_time_format", sql`${t.pickupTime} ~ ${sql.raw(HH_MM)}`),
+    uniqueIndex("reservations_open_pickup_code_unique")
+      .on(t.pickupCode)
+      .where(sql`${t.status} IN ('pending', 'confirmed')`),
+  ],
+);
+
+export const reservationItems = pgTable(
+  "reservation_items",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    reservationId: integer("reservation_id")
+      .notNull()
+      .references(() => reservations.id, { onDelete: "cascade" }),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id),
+    quantity: integer("quantity").notNull(),
+    /** The Product's price when the Reservation was made, in haléře. */
+    unitPriceMinor: integer("unit_price_minor").notNull(),
+    /** bakeDate + ovenTime + productId identify the Bake Run the item takes from. */
+    bakeDate: date("bake_date", { mode: "string" }).notNull(),
+    ovenTime: text("oven_time").notNull(),
+  },
+  (t) => [
+    check("reservation_items_quantity_positive", sql`${t.quantity} > 0`),
+    check("reservation_items_oven_time_format", sql`${t.ovenTime} ~ ${sql.raw(HH_MM)}`),
+    uniqueIndex("reservation_items_reservation_product_unique").on(t.reservationId, t.productId),
+  ],
+);
+
+// Better Auth's core tables, as its Drizzle adapter expects them (plus our `role` column on `user`).
+
+export const user = pgTable("user", {
+  id: text("id").primaryKey(),
+  name: text("name").notNull(),
+  email: text("email").notNull().unique(),
+  emailVerified: boolean("email_verified").notNull().default(false),
+  image: text("image"),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  /** "owner" for the demo owner. Customers who sign in later have none. */
+  role: text("role"),
+});
+
+export const session = pgTable(
+  "session",
+  {
+    id: text("id").primaryKey(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    token: text("token").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+    ipAddress: text("ip_address"),
+    userAgent: text("user_agent"),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+  },
+  (t) => [index("session_user_id_idx").on(t.userId)],
+);
+
+export const account = pgTable(
+  "account",
+  {
+    id: text("id").primaryKey(),
+    accountId: text("account_id").notNull(),
+    providerId: text("provider_id").notNull(),
+    userId: text("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    accessToken: text("access_token"),
+    refreshToken: text("refresh_token"),
+    idToken: text("id_token"),
+    accessTokenExpiresAt: timestamp("access_token_expires_at", { withTimezone: true }),
+    refreshTokenExpiresAt: timestamp("refresh_token_expires_at", { withTimezone: true }),
+    scope: text("scope"),
+    password: text("password"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("account_user_id_idx").on(t.userId)],
+);
+
+export const verification = pgTable(
+  "verification",
+  {
+    id: text("id").primaryKey(),
+    identifier: text("identifier").notNull(),
+    value: text("value").notNull(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("verification_identifier_idx").on(t.identifier)],
+);

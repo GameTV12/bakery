@@ -17,3 +17,7 @@
   - from 21:00, and on later days, it shows Nevyzvednuto;
   - picked-up and cancelled Reservations never show as No-shows.
   Tested with the fake clock.
+
+## Comments
+
+- From ticket 03: Better Auth is installed and `createAuth(db)` is in `src/lib/auth.ts` (Drizzle adapter, email and password, sign-up disabled, a `role` field that cannot be set from input). This ticket adds the route handler, the secret and base URL, the sign-in page and the route protection. Build the app's one instance from `getServices().db`, so app code keeps reaching the database through the container (`docs/testing.md`). `user.role` marks Staff ("owner" for the demo owner, `majitel@bakery8.test` / `bakery8-demo`). Customers who sign in later have no role, so the Staff protection must check the role and not only that a session exists.

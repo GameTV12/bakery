@@ -33,3 +33,7 @@
 - [ ] Cancelling from the confirmation page sets Zrušeno, and the items return to Counter Stock.
 - [ ] Reserved quantities are counted in the right Bake Runs.
 - [ ] Playwright covers menu → cart → reserve → confirmation with QR → cancel.
+
+## Comments
+
+- From ticket 03: the tables `reservations` and `reservation_items`, the enums `reservation_status` (pending, confirmed, picked_up, cancelled) and `reservation_channel` (web, telegram, phone) and the partial unique index on `pickup_code` (open Reservations only) already exist. The seed makes its Pickup Codes with a simple deterministic formula, which is not the app's code generator: write that one here.

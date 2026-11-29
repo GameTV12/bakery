@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
-import { E2E_DATABASE_URL } from "./tests/support/database";
+import { E2E_DATABASE_URL, E2E_FIXED_NOW } from "./tests/support/database";
 
 const PORT = 3210;
 
@@ -39,7 +39,7 @@ export default defineConfig({
       ...Object.fromEntries(envLocalKeys().map((key) => [key, ""])),
       DATABASE_URL: E2E_DATABASE_URL,
       BAKERY_FAKES: "1",
-      BAKERY_FIXED_NOW: "2026-12-01T10:00:00+01:00",
+      BAKERY_FIXED_NOW: E2E_FIXED_NOW,
     },
   },
 });

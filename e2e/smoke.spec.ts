@@ -6,8 +6,8 @@ test.describe("menu", () => {
   test("shows the seeded categories and Products with prices", async ({ page }) => {
     await page.goto("/");
 
-    for (const category of ["Chleby", "Pečivo", "Sladké"]) {
-      await expect(page.getByRole("heading", { level: 2, name: category })).toBeVisible();
+    for (const category of ["Chleby", "Pečivo", "Sladké pečivo", "Slané pečivo", "Dorty"]) {
+      await expect(page.getByRole("heading", { level: 2, name: category, exact: true })).toBeVisible();
     }
     const product = (name: string) =>
       page

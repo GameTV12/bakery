@@ -9,6 +9,9 @@ const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://postgres:postgres
 export const VITEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? `${SERVER}/bakery_test`;
 export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? `${SERVER}/bakery_e2e`;
 
+/** The instant the e2e server and the e2e seed both treat as now (Prague time). Playwright's config and global setup share it. */
+export const E2E_FIXED_NOW = "2026-12-01T10:00:00+01:00";
+
 function databaseName(url: string): string {
   return decodeURIComponent(new URL(url).pathname.slice(1));
 }

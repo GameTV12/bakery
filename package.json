@@ -16,6 +16,7 @@
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.mts"
   },
   "dependencies": {
+    "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
     "next": "16.4.6",
     "next-intl": "^4.16.2",

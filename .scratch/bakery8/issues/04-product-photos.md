@@ -12,3 +12,7 @@
 - [ ] Photos are in a web format, sized for mobile and lazy-loaded.
 - [ ] Each photo carries a small "ilustrační foto" label.
 - [ ] Photos ship with the app, and the seed links them to their Products.
+
+## Comments
+
+- From ticket 03: add the photo column to `products` in `src/db/schema.ts` (with a migration) and link the photos by slug in the seed (`src/db/seed.ts`, catalog data in `src/db/demo-data.ts`). There are 42 Products, and slugs are ASCII kebab-case.
