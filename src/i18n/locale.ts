@@ -31,7 +31,8 @@ export function isLocale(value: unknown): value is Locale {
   return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }
 
-function toLocale(languageTag: string): Locale | undefined {
+/** The UI language of a language tag ("cs-CZ", "sk"): Slovak readers use the Czech one. Undefined for any other. */
+export function toLocale(languageTag: string): Locale | undefined {
   const primary = languageTag.split("-")[0].toLowerCase();
   if (isLocale(primary)) return primary;
   return ALIASES[primary];

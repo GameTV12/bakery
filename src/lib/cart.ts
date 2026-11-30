@@ -19,7 +19,8 @@ export function emptyCart(): CartState {
   return { carts: [] };
 }
 
-function clamp(quantity: number): number {
+/** A quantity as a cart holds it: a whole number from 1 to 100. */
+export function clampQuantity(quantity: number): number {
   return Math.min(MAX_QUANTITY, Math.max(MIN_QUANTITY, Math.trunc(quantity)));
 }
 
@@ -30,14 +31,15 @@ function withCart(state: CartState, index: number, change: (cart: Cart) => Cart)
   return { carts: carts.filter((cart) => cart.lines.length > 0) };
 }
 
-/** Adds one piece to the first cart: a new line, or one more piece on the existing line. */
-export function add(state: CartState, productId: number): CartState {
-  if (state.carts.length === 0) return { carts: [{ lines: [{ productId, quantity: MIN_QUANTITY }], pickup: null }] };
+/** Adds pieces (one by default, 1 to 100) to the first cart: a new line, or more pieces on the existing line. */
+export function add(state: CartState, productId: number, quantity = MIN_QUANTITY): CartState {
+  const pieces = clampQuantity(quantity);
+  if (state.carts.length === 0) return { carts: [{ lines: [{ productId, quantity: pieces }], pickup: null }] };
   return withCart(state, 0, (cart) => {
     const existing = cart.lines.find((l) => l.productId === productId);
     const lines = existing
-      ? cart.lines.map((l) => (l === existing ? { ...l, quantity: clamp(l.quantity + 1) } : l))
-      : [...cart.lines, { productId, quantity: MIN_QUANTITY }];
+      ? cart.lines.map((l) => (l === existing ? { ...l, quantity: clampQuantity(l.quantity + pieces) } : l))
+      : [...cart.lines, { productId, quantity: pieces }];
     return { ...cart, lines };
   });
 }
@@ -45,7 +47,7 @@ export function add(state: CartState, productId: number): CartState {
 export function setQuantity(state: CartState, cartIndex: number, productId: number, quantity: number): CartState {
   return withCart(state, cartIndex, (cart) => ({
     ...cart,
-    lines: cart.lines.map((l) => (l.productId === productId ? { ...l, quantity: clamp(quantity) } : l)),
+    lines: cart.lines.map((l) => (l.productId === productId ? { ...l, quantity: clampQuantity(quantity) } : l)),
   }));
 }
 
@@ -114,7 +116,7 @@ function parseLines(raw: unknown): CartLine[] {
     const [productId, quantity] = item;
     if (!Number.isSafeInteger(productId) || productId < 1 || !Number.isInteger(quantity)) continue;
     if (lines.some((l) => l.productId === productId)) continue;
-    lines.push({ productId, quantity: clamp(quantity) });
+    lines.push({ productId, quantity: clampQuantity(quantity) });
   }
   return lines;
 }

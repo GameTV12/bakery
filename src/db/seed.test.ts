@@ -262,18 +262,51 @@ describe("the limits", () => {
   });
 });
 
+describe("the search descriptors of the demo", () => {
+  beforeAll(() => seedAt(E2E_FIXED_NOW));
+
+  it("gives every Product 5 or more descriptors in each of the five languages, within the limits, with no duplicates", async () => {
+    const all = await loadProducts();
+    expect(all.length).toBeGreaterThanOrEqual(38);
+    for (const p of all) {
+      for (const locale of ["cs", "en", "vi", "uk", "ru"] as const) {
+        const list = p.searchDescriptors?.[locale] ?? [];
+        expect(list.length, `${p.slug} ${locale}`).toBeGreaterThanOrEqual(5);
+        expect(list.length, `${p.slug} ${locale}`).toBeLessThanOrEqual(12);
+        expect(new Set(list.map((d) => d.toLowerCase())).size, `${p.slug} ${locale} has duplicates`).toBe(list.length);
+        for (const d of list) {
+          expect(d, `${p.slug} ${locale}`).toBe(d.trim());
+          expect(d.length, `${p.slug} ${locale}: ${d}`).toBeGreaterThanOrEqual(1);
+          expect(d.length, `${p.slug} ${locale}: ${d}`).toBeLessThanOrEqual(80);
+        }
+      }
+    }
+  });
+
+  it("has the words the assistant is known by for the poppy seed cake and the triangular bun", async () => {
+    const all = await loadProducts();
+    expect(all.find((p) => p.slug === "makovy-kolac")?.searchDescriptors?.cs).toContain("koláč s mákem");
+    const bun = all.find((p) => p.slug === "ecpocmak")?.searchDescriptors;
+    expect(bun?.cs?.join(" ")).toMatch(/trojúhelník/);
+    expect(bun?.cs?.join(" ")).toMatch(/dír/);
+    expect(bun?.ru?.join(" ")).toMatch(/треугольн/);
+  });
+});
+
 describe("what the owner changed in the catalog settings", () => {
-  it("loses the days' own numbers and the search descriptors on a reseed", async () => {
+  it("loses the days' own numbers and puts the demo's search descriptors back on a reseed", async () => {
     await seedAt(E2E_FIXED_NOW);
     const [rohlik] = await db.select().from(schema.products).where(eq(schema.products.slug, "rohlik"));
+    const demoDescriptors = rohlik.searchDescriptors;
     await db.insert(schema.bakeRunOverrides).values({ productId: rohlik.id, bakeDate: "2026-12-02", ovenTime: "14:30", counterStock: 5, cutoffHours: null });
     await db.update(schema.products).set({ searchDescriptors: { cs: ["kolíček"] } }).where(eq(schema.products.id, rohlik.id));
 
     await seedAt(E2E_FIXED_NOW);
 
     expect(await db.select().from(schema.bakeRunOverrides)).toEqual([]);
-    const all = await db.select({ descriptors: schema.products.searchDescriptors }).from(schema.products);
-    expect(all.every((p) => p.descriptors === null)).toBe(true);
+    const [again] = await db.select().from(schema.products).where(eq(schema.products.slug, "rohlik"));
+    expect(again.searchDescriptors).toEqual(demoDescriptors);
+    expect(again.searchDescriptors?.cs).toContain("rohlík");
   });
 });
 

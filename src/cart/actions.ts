@@ -12,12 +12,13 @@ import { readCart, writeCart } from "./cookie";
 
 // Server actions are public POST endpoints: every field is checked before it is used.
 
+/** Adds the Product; the assistant's cards also send a `quantity` (missing or unreadable: 1). */
 export async function addToCart(formData: FormData): Promise<void> {
   const productId = integer(formData, "product");
   if (productId === null) return;
   const [found] = await getServices().db.select({ id: products.id }).from(products).where(inArray(products.id, [productId]));
   if (!found) return;
-  await writeCart(add(await readCart(), productId));
+  await writeCart(add(await readCart(), productId, integer(formData, "quantity") ?? 1));
 }
 
 export async function changeQuantity(formData: FormData): Promise<void> {

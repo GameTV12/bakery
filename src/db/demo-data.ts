@@ -1,7 +1,7 @@
 /**
  * The demo data of Bakery8, a fictional bakery in Prague: the catalog (Czech only: the owner's
- * Product editor generates the translations), the Standard Schedule and the demo Reservations.
- * src/db/seed.ts writes it to the database.
+ * Product editor generates the translations; the search descriptors are in demo-descriptors.ts), the
+ * Standard Schedule and the demo Reservations. src/db/seed.ts writes it to the database.
  */
 
 /** ISO weekdays: 1 = Monday ... 7 = Sunday. */

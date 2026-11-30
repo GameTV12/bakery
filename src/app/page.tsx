@@ -1,6 +1,8 @@
-import { getLocale, getTranslations } from "next-intl/server";
+import { NextIntlClientProvider } from "next-intl";
+import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { addToCart } from "@/cart/actions";
 import { readCart } from "@/cart/cookie";
+import { AssistantChat } from "@/components/assistant-chat";
 import { CartSection } from "@/components/cart-section";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProductPhoto } from "@/components/product-photo";
@@ -27,6 +29,9 @@ export default async function MenuPage() {
   const format = await getPickupFormatter(locale, pragueDate(at));
   const products = new Map(menu.flatMap((category) => category.products).map((p) => [p.id, p]));
   const pieces = pieceCount(cart);
+  const messages = await getMessages();
+  // Every line of every cart, with the cart's index: the assistant's cards change the cart through it.
+  const lines = cart.carts.flatMap((c, cartIndex) => c.lines.map((l) => ({ cart: cartIndex, ...l })));
 
   return (
     <>
@@ -41,6 +46,9 @@ export default async function MenuPage() {
       </header>
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+        <NextIntlClientProvider messages={{ Assistant: messages.Assistant, ProductPhoto: messages.ProductPhoto }}>
+          <AssistantChat lines={lines} />
+        </NextIntlClientProvider>
         <h1 className="mb-6 text-3xl font-bold">{t("title")}</h1>
         {menu.length === 0 && <p>{t("empty")}</p>}
         {menu.map((category) => (

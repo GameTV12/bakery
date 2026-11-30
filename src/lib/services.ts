@@ -1,3 +1,5 @@
+import { fakeAssistantAnswer } from "@/assistant/fake";
+import { ASSISTANT_ANSWER } from "@/assistant/prompt";
 import { fakeProductTexts, PRODUCT_TEXTS } from "@/catalog/texts";
 import { getDb, type Database } from "@/db/client";
 import { createContainer } from "./container";
@@ -28,7 +30,7 @@ const services = createContainer<Services>({
   fake: () => ({
     db: getDb(),
     turnstile: createFakeTurnstile(),
-    model: createFakeModel({ [PRODUCT_TEXTS]: fakeProductTexts }),
+    model: createFakeModel({ [PRODUCT_TEXTS]: fakeProductTexts, [ASSISTANT_ANSWER]: fakeAssistantAnswer }),
   }),
 });
 

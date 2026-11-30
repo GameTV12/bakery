@@ -11,6 +11,7 @@ import {
   type DemoReservation,
   type DemoRun,
 } from "./demo-data";
+import { DEMO_DESCRIPTORS } from "./demo-descriptors";
 import { productPhotoPath } from "./photos";
 import {
   account,
@@ -38,9 +39,10 @@ const HOUR = 3_600_000;
 
 /**
  * Resets the demo to a state relative to now(): all Reservations, the catalog (Czech texts only: the
- * translations and search descriptors go), the Standard Schedule with the days' own numbers, the
- * settings (opening hours, after-Cutoff share, limits) and the owner account. Safe to run any number of
- * times, but it deletes every Reservation and every catalog change that is not in the demo data.
+ * translations go, and the search descriptors are the demo's own from demo-descriptors.ts), the Standard
+ * Schedule with the days' own numbers, the settings (opening hours, after-Cutoff share, limits) and the
+ * owner account. Safe to run any number of times, but it deletes every Reservation and every catalog change
+ * that is not in the demo data.
  * Production seeds it by hand.
  */
 export async function seedDemo(db: Database): Promise<void> {
@@ -83,7 +85,7 @@ async function seedCatalog(tx: Tx): Promise<Map<string, CatalogEntry>> {
         madeToOrder: p.madeToOrder,
         sortOrder: productIndex + 1,
         photo: productPhotoPath(p.slug),
-        searchDescriptors: null,
+        searchDescriptors: DEMO_DESCRIPTORS[p.slug] ?? null,
       };
       const [saved] = await tx
         .insert(products)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { pickupDayLabel, pickupTimeLabel } from "./pickup";
+import { pickupDayLabel, pickupFormatter, pickupTimeLabel } from "./pickup";
 
 const words = { today: "dnes", tomorrow: "zítra" };
 
@@ -20,6 +20,24 @@ describe("pickupDayLabel", () => {
   it("goes by calendar dates across a month end", () => {
     expect(pickupDayLabel("2027-01-01", "2026-12-31", "cs", words)).toBe("zítra");
     expect(pickupDayLabel("2027-01-02", "2026-12-31", "cs", words)).toBe("so 2. 1.");
+  });
+});
+
+describe("pickupFormatter", () => {
+  // A stand-in for the translate function of the Pickup messages.
+  const t = (key: "today" | "tomorrow" | "at", values?: { day: string; time: string }) =>
+    key === "at" ? `${values?.day} v ${values?.time}` : key === "today" ? "dnes" : "zítra";
+  const format = pickupFormatter(t, "cs", "2026-12-01");
+
+  it("writes a pickup as day and time", () => {
+    expect(format.when({ date: "2026-12-01", time: "10:00" })).toBe("dnes v 10:00");
+    expect(format.when({ date: "2026-12-02", time: "09:00" })).toBe("zítra v 9:00");
+    expect(format.when({ date: "2026-12-05", time: "09:30" })).toBe("so 5. 12. v 9:30");
+  });
+
+  it("writes a day and a time alone", () => {
+    expect(format.day("2026-12-01")).toBe("dnes");
+    expect(format.time("09:30")).toBe("9:30");
   });
 });
 

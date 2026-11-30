@@ -1,3 +1,4 @@
+import type { Pickup } from "@/lib/availability";
 import { addDays } from "@/lib/clock";
 import type { Locale } from "./locale";
 
@@ -24,4 +25,21 @@ export function pickupDayLabel(
 /** "09:00" -> "9:00". */
 export function pickupTimeLabel(time: string): string {
   return time.replace(/^0/, "");
+}
+
+/** The translate function of the `Pickup` messages, as far as the formatter needs it. */
+type PickupTranslate = (key: "today" | "tomorrow" | "at", values?: { day: string; time: string }) => string;
+
+/**
+ * Formats pickups as "dnes v 10:00" or "so 5. 12. v 9:00", relative to the Prague date `today`. Pure: the caller
+ * brings the translate function (a Server Component gets it from getTranslations, the assistant's engine
+ * from createTranslator).
+ */
+export function pickupFormatter(t: PickupTranslate, locale: Locale, today: string) {
+  const words = { today: t("today"), tomorrow: t("tomorrow") };
+  return {
+    day: (date: string) => pickupDayLabel(date, today, locale, words),
+    time: pickupTimeLabel,
+    when: (pickup: Pickup) => t("at", { day: pickupDayLabel(pickup.date, today, locale, words), time: pickupTimeLabel(pickup.time) }),
+  };
 }

@@ -40,6 +40,20 @@ describe("add", () => {
     expect(add(stateOf(cartOf([1, 100])), 1).carts[0].lines[0].quantity).toBe(100);
   });
 
+  it("adds the given number of pieces, to a new line or an existing one", () => {
+    expect(add(emptyCart(), 1, 3)).toEqual(stateOf(cartOf([1, 3])));
+    expect(add(stateOf(cartOf([1, 2])), 1, 4)).toEqual(stateOf(cartOf([1, 6])));
+  });
+
+  it.each([
+    [0, 1],
+    [-4, 1],
+    [2.7, 2],
+    [500, 100],
+  ])("clamps %s pieces to %s", (quantity, expected) => {
+    expect(add(emptyCart(), 1, quantity).carts[0].lines[0].quantity).toBe(expected);
+  });
+
   it("does not change the state it was given", () => {
     const before = stateOf(cartOf([1, 1]));
     add(before, 1);
