@@ -46,7 +46,7 @@ describe("the language of the bot's own texts", () => {
     expect(shown(bot.telegram)[2]).toEqual({
       kind: "message",
       text: "🛒 Cart, total CZK 70\n2× Poppy seed tart – CZK 70",
-      buttons: [["− Poppy seed tart", "+ Poppy seed tart"]],
+      buttons: [["− Poppy seed tart", "+ Poppy seed tart"], ["🕒 Reserve: choose a time"]],
     });
   });
 

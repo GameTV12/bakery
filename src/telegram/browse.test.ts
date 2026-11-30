@@ -111,7 +111,7 @@ describe("browsing by category", () => {
     expect(shown(bot.telegram).at(-1)).toEqual({
       kind: "message",
       text: "🛒 Košík, celkem 35 Kč\n1× Makový koláč – 35 Kč",
-      buttons: [["− Makový koláč", "+ Makový koláč"]],
+      buttons: [["− Makový koláč", "+ Makový koláč"], ["🕒 Rezervovat: vybrat čas"]],
     });
   });
 

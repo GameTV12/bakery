@@ -19,3 +19,5 @@
 ## Comments
 
 - From ticket 14: `registerBot` (`src/telegram/setup.ts`, `npm run telegram:setup`) sets the webhook and the commands; the menu button goes there. `publicUrl` in `src/lib/public-url.ts` builds an address on the public site. The bot's cart (`telegram_chats`) and the website's (a cookie) are two carts.
+
+- From ticket 15: `NewReservation.telegramUserId` (column `reservations.telegram_user_id`) ties a Reservation to the Telegram account. The bot keeps no phone of its own: the verified phone already shared, and the name, are those of the account's latest Reservation with the channel "telegram". Only the bot's contact check (`ownPhone`) makes that number verified, so a number typed into the Mini App must not be saved under the channel "telegram".

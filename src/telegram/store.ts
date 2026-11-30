@@ -6,6 +6,7 @@ import type { Database, Queryable } from "@/db/client";
 import { telegramChats, telegramUpdates } from "@/db/schema";
 import { type CartState, keepProducts, parse, serialize } from "@/lib/cart";
 import { now } from "@/lib/clock";
+import { type CreateResult, createReservation } from "@/reservations/service";
 
 /** Telegram keeps an update for 24 hours; its numbers may restart at random after a week. Twice the first is plenty. */
 const UPDATE_KEPT_MS = 48 * 3_600_000;
@@ -113,5 +114,43 @@ export async function changeCart(
         .where(eq(telegramChats.chatId, chatId));
     }
     return { toast, replaced: messageId !== row.cartMessageId ? row.cartMessageId : null };
+  });
+}
+
+/** What `reserveCart` did: the service's answer, or why there was nothing to reserve. */
+export type Reserved =
+  | (Extract<CreateResult, { kind: "created" }> & {
+      /** The cart message that the Reservation has made useless (the caller deletes it); null: the chat had none. */
+      cartMessageId: number | null;
+    })
+  | Exclude<CreateResult, { kind: "created" }>
+  | { kind: "empty" }
+  | { kind: "no_pickup" };
+
+/**
+ * Reserves the chat's cart for the Customer who shared their contact, in one transaction that first locks the chat's
+ * row, as `changeCart` does: two contacts at the same moment make one Reservation, and the second finds the cart gone.
+ * The cart is read as it is: the lines of a Product that has left the menu are not dropped, because the Customer must
+ * never get fewer Products than the cart message showed (the service then says "invalid" and the caller shows the cart
+ * again). A Reservation that is created takes the cart and its message with it. There is no call to Telegram in here:
+ * the transaction holds the locks of the Bake Runs.
+ */
+export async function reserveCart(
+  db: Database,
+  chatId: number,
+  customer: { name: string; phone: string; telegramUserId: number },
+): Promise<Reserved> {
+  return db.transaction(async (tx) => {
+    await tx.insert(telegramChats).values({ chatId }).onConflictDoNothing();
+    const [row] = await tx.select().from(telegramChats).where(eq(telegramChats.chatId, chatId)).for("update");
+
+    const cart = parse(row.cart).carts[0];
+    if (!cart) return { kind: "empty" };
+    if (!cart.pickup) return { kind: "no_pickup" };
+
+    const result = await createReservation(tx, { channel: "telegram", note: "", lines: cart.lines, pickup: cart.pickup, ...customer });
+    if (result.kind !== "created") return result;
+    await tx.update(telegramChats).set({ cart: null, cartMessageId: null }).where(eq(telegramChats.chatId, chatId));
+    return { ...result, cartMessageId: row.cartMessageId };
   });
 }

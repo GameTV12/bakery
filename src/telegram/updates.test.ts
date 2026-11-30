@@ -7,13 +7,22 @@ const bot = setUpBot();
 const TEXT_ONLY = "Rozumím jen textu. Napište mi prosím, co byste si dali.";
 
 describe("everything else that arrives", () => {
-  it.each(["photo", "voice", "contact", "sticker"])("answers a %s message with the sentence that the bot understands text only", async (name) => {
+  it.each(["photo", "voice", "sticker"])("answers a %s message with the sentence that the bot understands text only", async (name) => {
     const model = bot.useModel(scripted(answer()));
 
     const response = await webhook(recorded(name));
 
     expect(response.status).toBe(200);
     expect(shown(bot.telegram)).toEqual([{ kind: "message", text: TEXT_ONLY, buttons: [] }]);
+    expect(model.calls).toEqual([]);
+  });
+
+  it("does not answer a shared contact with the text-only sentence: it is the end of the way to a Reservation", async () => {
+    const model = bot.useModel(scripted(answer()));
+
+    expect((await webhook(recorded("contact"))).status).toBe(200);
+
+    expect(shown(bot.telegram)).toEqual([{ kind: "message", text: "🛒 Košík je prázdný.", buttons: [] }]);
     expect(model.calls).toEqual([]);
   });
 

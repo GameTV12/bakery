@@ -11,15 +11,15 @@ import { sendProduct, showCategories, showCategory } from "./browse";
 import { editCartMessage, menuProducts } from "./cart";
 import { type Chat, openChat, textsFor } from "./chat";
 import { reason } from "./log";
+import { daysPress, pickupPress, timePress } from "./pickup";
 import { type Press, pressData, readPress } from "./press";
-import { answerPress, deleteQuietly, tellFailure } from "./send";
+import { cancelPress } from "./reservation";
+import { type Answer, answerPress, deleteQuietly, tellFailure } from "./send";
 import { changeCart, takeQuestion } from "./store";
 import type { Incoming } from "./update";
 
 type PressUpdate = Extract<Incoming, { kind: "press" }>;
 type CartPress = Extract<Press, { kind: "add" | "set" | "remove" | "less" }>;
-/** Answers the press: with a toast, or without. Gives the toast to the client once, and remembers it did. */
-type Answer = (toast?: string) => Promise<void>;
 
 /** Rejects, after telling the Customer, when the handling fails: the caller logs the reason. */
 export async function handlePress(update: PressUpdate): Promise<void> {
@@ -59,6 +59,19 @@ async function run(chat: Chat, update: PressUpdate, press: Press, answer: Answer
     case "category":
     case "product":
       await browsePress(chat, update, press, answer);
+      return;
+    case "pickup":
+      await pickupPress(chat, answer);
+      return;
+    case "days":
+    case "day":
+      await daysPress(chat, update.message?.messageId ?? null, press, answer);
+      return;
+    case "time":
+      await timePress(chat, update.message?.messageId ?? null, press, answer);
+      return;
+    case "cancel":
+      await cancelPress(chat, update.message?.messageId ?? null, press, answer);
       return;
   }
 }

@@ -14,7 +14,15 @@ export type Press =
   | { kind: "menu" }
   | { kind: "category"; categoryId: number }
   | { kind: "product"; productId: number }
-  | { kind: "option"; index: number };
+  | { kind: "option"; index: number }
+  /** The cart message's button: the days that the cart can be picked up on. */
+  | { kind: "pickup" }
+  /** Back to the days, from the times of one day or from a chosen time. */
+  | { kind: "days" }
+  | { kind: "day"; date: string }
+  /** `time` is "HH:mm". */
+  | { kind: "time"; date: string; time: string }
+  | { kind: "cancel"; accessToken: string };
 
 /** What the bot writes into its buttons. */
 export const pressData = {
@@ -26,6 +34,13 @@ export const pressData = {
   category: (categoryId: number) => `category:${categoryId}`,
   product: (productId: number) => `product:${productId}`,
   option: (index: number) => `option:${index}`,
+  pickup: "pickup",
+  days: "days",
+  day: (date: string) => `day:${date}`,
+  /** "time:2026-12-05:0900" (the time without its colon, which is the separator). */
+  time: (date: string, time: string) => `time:${date}:${time.replace(":", "")}`,
+  /** "cancel:" and a lowercase uuid: 43 bytes. */
+  cancel: (accessToken: string) => `cancel:${accessToken}`,
 };
 
 /** The highest id a Product or a category has: a 32-bit identity. */
@@ -41,6 +56,13 @@ function plainId(part: string): number | null {
   const value = plainNumber(part);
   return value !== null && value >= 1 && value <= ID_MAX ? value : null;
 }
+
+/** A date as the bot writes it: it looks like one, but "2026-99-99" is let through: the availability rules say no to it. */
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+/** A time without its colon: "0900", "2045". */
+const TIME = /^([01]\d|2[0-3])[0-5]\d$/;
+/** An access token: a lowercase uuid, as Postgres writes it. */
+const TOKEN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Reads the data of a pressed button; null for anything the bot did not write. */
 export function readPress(data: string | null): Press | null {
@@ -72,7 +94,17 @@ export function readPress(data: string | null): Press | null {
       return index === null ? null : { kind: "option", index };
     }
     case "menu":
-      return parts.length === 0 ? { kind: "menu" } : null;
+    case "pickup":
+    case "days":
+      return parts.length === 0 ? { kind: name } : null;
+    case "day":
+      return parts.length === 1 && DATE.test(parts[0]) ? { kind: "day", date: parts[0] } : null;
+    case "time":
+      return parts.length === 2 && DATE.test(parts[0]) && TIME.test(parts[1])
+        ? { kind: "time", date: parts[0], time: `${parts[1].slice(0, 2)}:${parts[1].slice(2)}` }
+        : null;
+    case "cancel":
+      return parts.length === 1 && TOKEN.test(parts[0]) ? { kind: "cancel", accessToken: parts[0] } : null;
     default:
       return null;
   }

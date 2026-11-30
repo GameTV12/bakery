@@ -160,6 +160,82 @@ describe("the real Telegram client", () => {
     });
   });
 
+  it("sends the keyboards of a reply: a contact button and the removal of the keyboard", async () => {
+    const fetchFn = ok({ message_id: 1 });
+    const client = createTelegram({ token: TOKEN }, fetchFn);
+    const contact = { keyboard: [[{ text: "Sdílet", request_contact: true as const }]], resize_keyboard: true, one_time_keyboard: true };
+
+    await client.sendMessage({ chat_id: 1, text: "a", reply_markup: contact });
+    await client.sendMessage({ chat_id: 1, text: "b", reply_markup: { remove_keyboard: true } });
+
+    expect(fetchFn.mock.calls.map((call) => JSON.parse((call as unknown as Call)[1].body as string).reply_markup)).toEqual([contact, { remove_keyboard: true }]);
+  });
+
+  describe("a photo that is uploaded", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const params = {
+      chat_id: 1001,
+      photo: png,
+      caption: "Rezervace R-4821 \ud83d",
+      reply_markup: { inline_keyboard: [[{ text: "Zrušit", callback_data: "cancel:x" }]] },
+    };
+
+    it("goes as multipart/form-data: every parameter a field, the keyboard as JSON, the file as qr.png, and no content-type header of our own", async () => {
+      const fetchFn = ok({ message_id: 5 });
+
+      const sent = await createTelegram({ token: TOKEN }, fetchFn).sendPhoto(params);
+
+      expect(sent).toEqual({ message_id: 5 });
+      const [url, init] = firstCall(fetchFn);
+      expect(url).toBe(`https://api.telegram.org/bot${TOKEN}/sendPhoto`);
+      expect(new Headers(init.headers).has("content-type")).toBe(false);
+      const form = init.body as FormData;
+      expect(form).toBeInstanceOf(FormData);
+      expect([...form.keys()].sort()).toEqual(["caption", "chat_id", "photo", "reply_markup"]);
+      expect(form.get("chat_id")).toBe("1001");
+      expect(form.get("caption")).toBe("Rezervace R-4821 �");
+      expect(JSON.parse(form.get("reply_markup") as string)).toEqual(params.reply_markup);
+      const file = form.get("photo") as File;
+      expect([file.name, file.type]).toEqual(["qr.png", "image/png"]);
+      expect(new Uint8Array(await file.arrayBuffer())).toEqual(png);
+    });
+
+    it("leaves out a parameter that is not there", async () => {
+      const fetchFn = ok({ message_id: 5 });
+
+      await createTelegram({ token: TOKEN }, fetchFn).sendPhoto({ chat_id: 1, photo: png });
+
+      expect([...(firstCall(fetchFn)[1].body as FormData).keys()].sort()).toEqual(["chat_id", "photo"]);
+    });
+
+    it("is sent whole again after a 429", async () => {
+      const bodies: FormData[] = [];
+      const fetchFn = vi.fn(async (_url: unknown, init?: RequestInit) => {
+        bodies.push(init?.body as FormData);
+        return bodies.length === 1
+          ? Response.json({ ok: false, error_code: 429, description: "Too Many Requests: retry after 1", parameters: { retry_after: 1 } }, { status: 429 })
+          : Response.json({ ok: true, result: { message_id: 6 } });
+      });
+
+      const sent = await createTelegram({ token: TOKEN }, fetchFn, async () => {}).sendPhoto(params);
+
+      expect(sent).toEqual({ message_id: 6 });
+      expect(bodies).toHaveLength(2);
+      for (const form of bodies) expect(new Uint8Array(await (form.get("photo") as File).arrayBuffer())).toEqual(png);
+    });
+
+    it("rejects with the Bot API's own error, and never with the token", async () => {
+      const echo = answer({ ok: false, error_code: 400, description: `Bad Request: IMAGE_PROCESS_FAILED bot${TOKEN}` }, 400);
+
+      const error = (await createTelegram({ token: TOKEN }, echo)
+        .sendPhoto(params)
+        .catch((e: unknown) => e)) as TelegramError;
+
+      expect(error).toMatchObject({ name: "TelegramError", method: "sendPhoto", code: 400 });
+      expect(error.description).toBe("Bad Request: IMAGE_PROCESS_FAILED bot<token>");
+    });
+  });
+
   it("never puts the token in an error: not for a network error that names the URL, not for a description that does", async () => {
     const down = vi.fn(async (url: unknown) => {
       throw new TypeError(`fetch failed: ${String(url)}`);

@@ -1,13 +1,16 @@
 /** The calls the bot makes to Telegram, with what to do when one is refused. */
 
-import { type InlineKeyboard, type Telegram, TelegramError } from "@/lib/telegram";
+import { type InlineKeyboard, type ReplyMarkup, type Telegram, TelegramError } from "@/lib/telegram";
 import type { Chat } from "./chat";
 import { TOAST_MAX, shorten } from "./limits";
 import { reason } from "./log";
 
+/** Answers the press: with a toast, or without. Gives the toast to the client once, and remembers it did. */
+export type Answer = (toast?: string) => Promise<void>;
+
 /** A message with the text shown as it is: no markup is ever parsed. */
-export async function send(chat: Chat, text: string, keyboard?: InlineKeyboard): Promise<number> {
-  const { message_id } = await chat.telegram.sendMessage({ chat_id: chat.chatId, text, reply_markup: keyboard });
+export async function send(chat: Chat, text: string, markup?: ReplyMarkup): Promise<number> {
+  const { message_id } = await chat.telegram.sendMessage({ chat_id: chat.chatId, text, reply_markup: markup });
   return message_id;
 }
 
@@ -43,11 +46,17 @@ export async function deleteQuietly(chat: Chat, messageId: number): Promise<void
   try {
     await chat.telegram.deleteMessage({ chat_id: chat.chatId, message_id: messageId });
   } catch {
-    try {
-      await chat.telegram.editMessageReplyMarkup({ chat_id: chat.chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } });
-    } catch {
-      // The old message stays in the chat's history; nothing else depends on it.
-    }
+    // The old message stays in the chat's history when its buttons cannot be taken away either; nothing depends on it.
+    await removeButtons(chat, messageId);
+  }
+}
+
+/** Takes the buttons off a message. Best effort: a message that is gone, or has none, changes nothing. */
+export async function removeButtons(chat: Chat, messageId: number): Promise<void> {
+  try {
+    await chat.telegram.editMessageReplyMarkup({ chat_id: chat.chatId, message_id: messageId, reply_markup: { inline_keyboard: [] } });
+  } catch {
+    // The message keeps its buttons; pressing one again is answered by the service.
   }
 }
 

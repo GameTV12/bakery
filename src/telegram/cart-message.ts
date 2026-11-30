@@ -9,12 +9,13 @@ import { buttonText, KEYBOARD_BUTTONS_MAX, TEXT_MAX } from "./limits";
 import { pressData } from "./press";
 import type { BotTexts } from "./texts";
 
-/** A line has two buttons. */
-const LINES_WITH_BUTTONS_MAX = KEYBOARD_BUTTONS_MAX / 2;
+/** A line has two buttons, and the button that chooses the time is the last one. */
+const LINES_WITH_BUTTONS_MAX = Math.floor((KEYBOARD_BUTTONS_MAX - 1) / 2);
 
 /**
- * The cart as a message. The total is in the first line, so a cart that is too long and has to be cut never loses it.
- * Buttons belong to the lines that are shown, at most 100 of them. An empty cart is a sentence without buttons.
+ * The cart as a message. The total is in the first line and the chosen pickup (if there is one) in the second, so a
+ * cart that is too long and has to be cut never loses them. Buttons belong to the lines that are shown, and with the
+ * last button, the one that chooses the time, there are at most 100 of them. An empty cart is a sentence without buttons.
  */
 export function cartView(
   texts: BotTexts,
@@ -27,7 +28,9 @@ export function cartView(
   if (lines.length === 0) return { text: texts.cartEmpty };
 
   const total = lines.reduce((sum, { product, quantity }) => sum + product.priceMinor * quantity, 0);
+  const pickup = cart.carts[0]?.pickup;
   let text = texts.cart(formatPrice(total, locale));
+  if (pickup) text += `\n${texts.pickup(pickup)}`;
   const shown: typeof lines = [];
   for (const line of lines) {
     const row = texts.cartLine(line.quantity, line.product.name, formatPrice(line.product.priceMinor * line.quantity, locale));
@@ -42,10 +45,13 @@ export function cartView(
   return {
     text,
     keyboard: {
-      inline_keyboard: shown.slice(0, LINES_WITH_BUTTONS_MAX).map(({ product }) => [
-        { text: buttonText(texts.less(product.name)), callback_data: pressData.less(product.id) },
-        { text: buttonText(texts.more(product.name)), callback_data: pressData.add(product.id, 1) },
-      ]),
+      inline_keyboard: [
+        ...shown.slice(0, LINES_WITH_BUTTONS_MAX).map(({ product }) => [
+          { text: buttonText(texts.less(product.name)), callback_data: pressData.less(product.id) },
+          { text: buttonText(texts.more(product.name)), callback_data: pressData.add(product.id, 1) },
+        ]),
+        [{ text: buttonText(texts.pickupButton), callback_data: pressData.pickup }],
+      ],
     },
   };
 }

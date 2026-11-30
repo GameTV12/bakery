@@ -66,7 +66,7 @@ describe('"+" and the cart message', () => {
     expect(response.status).toBe(200);
     expect(toasts(bot.telegram)).toEqual(["V košíku: 2× Makový koláč"]);
     expect(cartShown()).toEqual([
-      { kind: "message", text: "🛒 Košík, celkem 70 Kč\n2× Makový koláč – 70 Kč", buttons: [["− Makový koláč", "+ Makový koláč"]] },
+      { kind: "message", text: "🛒 Košík, celkem 70 Kč\n2× Makový koláč – 70 Kč", buttons: [["− Makový koláč", "+ Makový koláč"], ["🕒 Rezervovat: vybrat čas"]] },
     ]);
   });
 
@@ -79,11 +79,11 @@ describe('"+" and the cart message', () => {
 
     expect(callsOf(bot.telegram, "editMessageText").map((c) => c.params.message_id)).toEqual([cartMessage]);
     expect(cartShown()).toEqual([
-      { kind: "message", text: "🛒 Košík, celkem 70 Kč\n2× Makový koláč – 70 Kč", buttons: [["− Makový koláč", "+ Makový koláč"]] },
+      { kind: "message", text: "🛒 Košík, celkem 70 Kč\n2× Makový koláč – 70 Kč", buttons: [["− Makový koláč", "+ Makový koláč"], ["🕒 Rezervovat: vybrat čas"]] },
       {
         kind: "edit",
         text: "🛒 Košík, celkem 83,50 Kč\n2× Makový koláč – 70 Kč\n3× Rohlík – 13,50 Kč",
-        buttons: [["− Makový koláč", "+ Makový koláč"], ["− Rohlík", "+ Rohlík"]],
+        buttons: [["− Makový koláč", "+ Makový koláč"], ["− Rohlík", "+ Rohlík"], ["🕒 Rezervovat: vybrat čas"]],
       },
     ]);
     expect(toasts(bot.telegram)).toEqual(["V košíku: 2× Makový koláč", "V košíku: 3× Rohlík"]);
@@ -344,19 +344,20 @@ describe("a cart of 60 Products", () => {
     expect(text.length).toBeLessThanOrEqual(4096);
     expect(text.split("\n")[0]).toBe("🛒 Košík, celkem 5 940 Kč");
     expect(text.endsWith("…")).toBe(true);
-    // A line has two buttons, and only the lines that are shown have them.
+    // A line has two buttons, and only the lines that are shown have them; the last button chooses the time.
     expect(buttons.length).toBeGreaterThan(20);
-    expect(buttons.length).toBe(2 * (text.split("\n").length - 2));
+    expect(buttons.length).toBe(2 * (text.split("\n").length - 2) + 1);
     expect(buttons.every((b) => b.text.length <= 64)).toBe(true);
     expect(bot.telegram.calls.filter((c) => c.refusal)).toEqual([]);
   });
 
-  it("gives at most 100 buttons when the names are short and all 60 lines fit into the text", async () => {
+  it("gives at most 100 buttons, the last one for the time, when the names are short and all 60 lines fit into the text", async () => {
     const { text, buttons } = await sixtyInTheCart((n) => `P${n}`);
 
     expect(text.split("\n")).toHaveLength(61);
-    expect(buttons).toHaveLength(100);
-    expect(buttons.at(-1)?.text).toBe("+ P50");
+    expect(buttons).toHaveLength(99);
+    expect(buttons.at(-2)?.text).toBe("+ P49");
+    expect(buttons.at(-1)?.text).toBe("🕒 Rezervovat: vybrat čas");
     expect(bot.telegram.calls.filter((c) => c.refusal)).toEqual([]);
   });
 });
@@ -433,7 +434,7 @@ describe("a press that Telegram delivers twice", () => {
 
     expect(toasts(bot.telegram)).toEqual(["V košíku: 2× Makový koláč"]);
     expect(cartShown()).toEqual([
-      { kind: "message", text: "🛒 Košík, celkem 70 Kč\n2× Makový koláč – 70 Kč", buttons: [["− Makový koláč", "+ Makový koláč"]] },
+      { kind: "message", text: "🛒 Košík, celkem 70 Kč\n2× Makový koláč – 70 Kč", buttons: [["− Makový koláč", "+ Makový koláč"], ["🕒 Rezervovat: vybrat čas"]] },
     ]);
   });
 });
@@ -506,7 +507,7 @@ describe("the cart message that the Customer cannot see any more", () => {
     expect(shown(bot.telegram).slice(-3).map((s) => [s.text.slice(0, 5), s.buttons.length])).toEqual([
       ["Dobrý", 0],
       ["Vyber", 3],
-      ["🛒 Ko", 1],
+      ["🛒 Ko", 2],
     ]);
     expect(bot.telegram.calls.slice(before).map((c) => c.method)).toEqual(["sendMessage", "sendMessage", "sendMessage", "deleteMessage"]);
     expect(callsOf(bot.telegram, "deleteMessage")[0].params.message_id).toBe(old);

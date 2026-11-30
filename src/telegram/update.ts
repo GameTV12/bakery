@@ -10,7 +10,7 @@ import { z } from "zod";
 const id = z.number().int().safe();
 const text = z.string().optional().catch(undefined);
 
-const from = z.object({ id, is_bot: z.boolean(), language_code: text });
+const from = z.object({ id, is_bot: z.boolean(), language_code: text, first_name: text, last_name: text });
 const button = z.object({ text: z.string(), callback_data: z.string().optional().catch(undefined) });
 const keyboard = z.object({ inline_keyboard: z.array(z.array(button)) });
 
@@ -42,8 +42,25 @@ type PressedMessage = { messageId: number; text: string | undefined; buttons: { 
 export type Incoming =
   /** A text message. */
   | { kind: "text"; updateId: number; chatId: number; language: string | undefined; text: string }
-  /** A message without text (a photo, a voice message, a contact ...). */
+  /** A message without text (a photo, a voice message, a sticker ...). */
   | { kind: "other"; updateId: number; chatId: number; language: string | undefined }
+  /**
+   * A shared contact: who sent it, and what the contact says. `phone` and `contactUserId` are null when the contact has
+   * none (or not in the right type), `forwarded` is true when the message has any `forward_` key (today's
+   * `forward_origin` and the legacy fields alike).
+   */
+  | {
+      kind: "contact";
+      updateId: number;
+      chatId: number;
+      language: string | undefined;
+      senderId: number;
+      firstName: string | undefined;
+      lastName: string | undefined;
+      phone: string | null;
+      contactUserId: number | null;
+      forwarded: boolean;
+    }
   /** A press of an inline button. `chatId` and `message` are null when Telegram sent no message with it. */
   | {
       kind: "press";
@@ -65,7 +82,6 @@ const CONTENT_KEYS = [
   "document",
   "sticker",
   "animation",
-  "contact",
   "location",
   "venue",
   "poll",
@@ -88,6 +104,19 @@ export function parseUpdate(body: unknown): Incoming | null {
     const base = { updateId, chatId: found.data.chat.id, language: found.data.from.language_code };
     if (typeof found.data.text === "string") return { kind: "text", ...base, text: found.data.text };
     const raw = parsed.data.message as Record<string, unknown>;
+    if ("contact" in raw) {
+      const contact = z.object({ phone_number: z.string().optional().catch(undefined), user_id: id.optional().catch(undefined) }).safeParse(raw.contact);
+      return {
+        kind: "contact",
+        ...base,
+        senderId: found.data.from.id,
+        firstName: found.data.from.first_name,
+        lastName: found.data.from.last_name,
+        phone: (contact.success ? contact.data.phone_number : undefined) ?? null,
+        contactUserId: (contact.success ? contact.data.user_id : undefined) ?? null,
+        forwarded: Object.keys(raw).some((key) => key.startsWith("forward_")),
+      };
+    }
     return CONTENT_KEYS.some((key) => key in raw) ? { kind: "other", ...base } : null;
   }
 

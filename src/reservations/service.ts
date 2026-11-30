@@ -1,6 +1,6 @@
 /**
- * The Reservation service: the one place that creates, reads and cancels Reservations. The website
- * and Staff phone entry call it today; Telegram (ticket 15) will call the same functions.
+ * The Reservation service: the one place that creates, reads and cancels Reservations. The website,
+ * Staff phone entry and the Telegram bot (inside the transaction that takes the bot's cart) call it.
  */
 
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -32,6 +32,8 @@ const CODE_ATTEMPTS = 20;
 
 export type NewReservation = {
   channel: Channel;
+  /** The Telegram account of a Reservation from the bot; not for the other channels. */
+  telegramUserId?: number;
   name: string;
   /** As typed: it is normalised to E.164 here. */
   phone: string;
@@ -78,7 +80,7 @@ function isPickupShape({ date, time }: Pickup): boolean {
  * the last pieces of a run take turns.
  */
 export async function createReservation(
-  db: Database,
+  db: Pick<Database, "select" | "transaction">,
   input: NewReservation,
   options: CreateOptions = {},
 ): Promise<CreateResult> {
@@ -141,6 +143,7 @@ export async function createReservation(
     const created = await insertWithFreshCode(tx, generate, {
       status: decision,
       channel: input.channel,
+      telegramUserId: input.telegramUserId ?? null,
       customerName: name,
       customerPhone: phone,
       note: note === "" ? null : note,

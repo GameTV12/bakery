@@ -57,6 +57,80 @@ describe("the fake Bot API client", () => {
     await refused(createFakeTelegram().sendPhoto(params), description);
   });
 
+  describe("a photo that is uploaded", () => {
+    const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 1, 2, 3]);
+    const jpeg = new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]);
+    const sized = (size: number) => {
+      const bytes = new Uint8Array(size);
+      bytes.set(png);
+      return bytes;
+    };
+
+    it("is recorded with its bytes as they are, and takes a PNG or a JPEG of up to 10 MB", async () => {
+      const fake = createFakeTelegram();
+
+      await fake.sendPhoto({ chat_id: 1, photo: png, caption: "c" });
+      await fake.sendPhoto({ chat_id: 1, photo: jpeg });
+      await fake.sendPhoto({ chat_id: 1, photo: sized(10 * 1024 * 1024) });
+
+      expect(fake.calls).toHaveLength(3);
+      expect(fake.calls[0].params.photo).toBeInstanceOf(Uint8Array);
+      expect(fake.calls[0].params.photo).toEqual(png);
+      expect(fake.calls[0].params.caption).toBe("c");
+    });
+
+    it.each([
+      ["bytes that are no image", new Uint8Array([1, 2, 3, 4, 5, 6, 7, 8, 9]), /IMAGE_PROCESS_FAILED/],
+      ["no bytes at all", new Uint8Array(), /IMAGE_PROCESS_FAILED/],
+      ["a GIF", new Uint8Array([0x47, 0x49, 0x46, 0x38, 0x39, 0x61, 0, 0, 0]), /IMAGE_PROCESS_FAILED/],
+      ["a file over 10 MB", sized(10 * 1024 * 1024 + 1), /file is too big/],
+    ])("refuses %s", async (_name, photo, description) => {
+      await refused(createFakeTelegram().sendPhoto({ chat_id: 1, photo }), description);
+    });
+
+    it("checks its caption and its keyboard like a photo at an address", async () => {
+      const fake = createFakeTelegram();
+
+      await refused(fake.sendPhoto({ chat_id: 1, photo: png, caption: "x".repeat(1025) }), /caption is too long/);
+      await refused(fake.sendPhoto({ chat_id: 1, photo: png, reply_markup: keyboard(button("a", "x".repeat(65))) }), /BUTTON_DATA_INVALID/);
+    });
+  });
+
+  describe("a reply keyboard", () => {
+    const share = (text = "Sdílet") => ({ keyboard: [[{ text, request_contact: true as const }]], resize_keyboard: true, one_time_keyboard: true });
+
+    it.each([
+      ["a button without text", share("")],
+      ["no rows", { keyboard: [] }],
+      ["an empty row", { keyboard: [[]] }],
+    ])("refuses %s like the server", async (_name, markup) => {
+      await refused(createFakeTelegram().sendMessage({ chat_id: 1, text: "a", reply_markup: markup }), /keyboard|text is empty/);
+    });
+
+    it("takes a contact button, and the removal of the keyboard", async () => {
+      const fake = createFakeTelegram();
+
+      await fake.sendMessage({ chat_id: 1, text: "a", reply_markup: share() });
+      await fake.sendMessage({ chat_id: 1, text: "b", reply_markup: { remove_keyboard: true } });
+
+      expect(fake.calls[0].params.reply_markup).toEqual(share());
+      expect(fake.calls.map((c) => c.refusal)).toEqual([undefined, undefined]);
+    });
+
+    it("cannot be edited afterwards, like Telegram: the message that carries it, also one that removed a keyboard, stays as it is", async () => {
+      const fake = createFakeTelegram();
+      const asked = await fake.sendMessage({ chat_id: 1, text: "a", reply_markup: share() });
+      const removed = await fake.sendMessage({ chat_id: 1, text: "b", reply_markup: { remove_keyboard: true } });
+      const plain = await fake.sendMessage({ chat_id: 1, text: "c" });
+
+      await refused(fake.editMessageText({ chat_id: 1, message_id: asked.message_id, text: "x" }), /message can't be edited/);
+      await refused(fake.editMessageText({ chat_id: 1, message_id: removed.message_id, text: "x" }), /message can't be edited/);
+      await refused(fake.editMessageReplyMarkup({ chat_id: 1, message_id: asked.message_id, reply_markup: { inline_keyboard: [] } }), /message can't be edited/);
+      await fake.editMessageText({ chat_id: 1, message_id: plain.message_id, text: "x" });
+      expect(fake.calls.filter((c) => c.refusal === "state")).toHaveLength(3);
+    });
+  });
+
   it("refuses editing a message it never sent, one that is gone, a photo, and a change to what is there; and takes a real change", async () => {
     const fake = createFakeTelegram();
     const { message_id } = await fake.sendMessage({ chat_id: 1, text: "a", reply_markup: keyboard(button("x", "y")) });
@@ -133,6 +207,17 @@ describe("the fake Bot API client", () => {
     await fake.sendMessage({ chat_id: 1, text: "a" });
 
     expect(fake.calls).toHaveLength(2);
+  });
+
+  it("lets the given number of calls of the method through before it refuses one", async () => {
+    const fake = createFakeTelegram();
+    fake.failNext("sendMessage", new TelegramError("sendMessage", 500, "Internal"), 1);
+
+    await fake.sendMessage({ chat_id: 1, text: "a" });
+    await expect(fake.sendMessage({ chat_id: 1, text: "b" })).rejects.toMatchObject({ code: 500 });
+    await fake.sendMessage({ chat_id: 1, text: "c" });
+
+    expect(fake.calls.map((c) => c.refusal)).toEqual([undefined, "forced", undefined]);
   });
 
   it("holds the next call of a method open after recording it, until it is released", async () => {

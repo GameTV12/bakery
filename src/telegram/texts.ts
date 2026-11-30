@@ -11,13 +11,15 @@ import type { Locale } from "@/i18n/locale";
 import { pickupFormatter } from "@/i18n/pickup";
 import type { Pickup } from "@/lib/availability";
 import { BOOKABLE_DAYS } from "@/lib/availability";
+import { BAKERY_PHONE } from "@/lib/bakery";
+import type { ContactKeyboard } from "@/lib/telegram";
 
 export function botTexts(locale: Locale, today: string) {
   const messages = sharedMessages(locale);
   const t = createTranslator({ locale, messages, namespace: "Telegram" });
   const tPickup = createTranslator({ locale, messages, namespace: "Pickup" });
   const tPhoto = createTranslator({ locale, messages, namespace: "ProductPhoto" });
-  const { when } = pickupFormatter(tPickup, locale, today);
+  const { when, day, time } = pickupFormatter(tPickup, locale, today);
 
   return {
     /** The greeting of /start: what the bot does, a request not to write personal data, and the demo notice. */
@@ -54,6 +56,39 @@ export function botTexts(locale: Locale, today: string) {
     commandStart: t("commandStart"),
     commandMenu: t("commandMenu"),
     commandCart: t("commandCart"),
+    pickupButton: t("pickupButton"),
+    /** "Vyzvednutí: dnes v 10:00". */
+    pickup: (pickup: Pickup) => t("pickup", { when: when(pickup) }),
+    pickDay: t("pickDay"),
+    pickTime: (date: string) => t("pickTime", { day: day(date) }),
+    /** The label of a day button ("dnes", "zítra", "so 5. 12."). */
+    dayLabel: day,
+    /** The label of a time button ("9:00"). */
+    timeLabel: time,
+    otherDay: t("otherDay"),
+    changeTime: t("changeTime"),
+    noPickup: t("noPickup", { days: BOOKABLE_DAYS }),
+    timeGone: t("timeGone"),
+    askPhone: t("askPhone"),
+    /** The reply keyboard that shares the sender's own phone number. */
+    shareKeyboard: {
+      keyboard: [[{ text: t("sharePhone"), request_contact: true }]],
+      resize_keyboard: true,
+      one_time_keyboard: true,
+    } satisfies ContactKeyboard,
+    ownNumberOnly: t("ownNumberOnly"),
+    reserved: (code: string) => t("reserved", { code }),
+    reservedPending: (code: string) => t("reservedPending", { code }),
+    reservation: (code: string) => t("reservation", { code }),
+    total: (total: string) => t("total", { total }),
+    showCode: t("showCode"),
+    cancel: t("cancel"),
+    cancelled: (code: string) => t("cancelled", { code }),
+    cannotCancel: t("cannotCancel"),
+    raced: t("raced"),
+    callUs: t("callUs", { phone: BAKERY_PHONE }),
+    badPhone: t("badPhone"),
+    offerChanged: t("offerChanged"),
   };
 }
 

@@ -5,7 +5,7 @@ import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import { POST } from "../../src/app/api/telegram/webhook/route";
 import { eq, sql } from "drizzle-orm";
 import { getDb, type Database } from "../../src/db/client";
-import { categories, products, rateLimitHits, standardSchedule, telegramChats, telegramUpdates } from "../../src/db/schema";
+import { categories, products, rateLimitHits, reservations, standardSchedule, telegramChats, telegramUpdates } from "../../src/db/schema";
 import { resetClock, setNow } from "../../src/lib/clock";
 import type { FakeModel } from "../../src/lib/model";
 import { overrideServices, resetServices } from "../../src/lib/services";
@@ -74,6 +74,17 @@ export function recordedFrom(name: string, who: Person, edit?: (update: Update) 
   });
 }
 
+/**
+ * The person shares a contact: the recorded one is their own, with the number +420602123456 (the sender's id is the
+ * contact's `user_id`). `edit` changes the update, say to make the contact someone else's or a forwarded one.
+ */
+export function shareContact(who: Person = jana, edit?: (update: Update) => void): Update {
+  return recordedFrom("contact", who, (u) => {
+    u.message.contact.user_id = who.id;
+    edit?.(u);
+  });
+}
+
 /** What `webhook` fed in this test: the chats, the messages that presses came from, and the ids of the presses. */
 const fed = { chats: new Set<number>(), messages: new Set<string>(), callbacks: new Set<string>() };
 
@@ -128,7 +139,8 @@ export function plain(text: string): string {
   return text.replace(/[  ]/g, " ");
 }
 
-type Markup = { inline_keyboard: { text: string; callback_data: string }[][] } | undefined;
+/** An inline keyboard; a message with a reply keyboard or its removal has none. */
+type Markup = { inline_keyboard?: { text: string; callback_data: string }[][] } | undefined;
 
 const KINDS = { sendMessage: "message", sendPhoto: "photo", editMessageText: "edit" } as const;
 
@@ -156,6 +168,14 @@ export function callsOf(fake: FakeTelegram, method: FakeCall["method"]): FakeCal
   return fake.calls.filter((call) => call.method === method);
 }
 
+/** The messages that were sent with a reply keyboard (the contact button) or with its removal. */
+export function replyMarkups(fake: FakeTelegram): { text: string; markup: unknown }[] {
+  return fake.calls
+    .filter((call) => call.method === "sendMessage")
+    .map((call) => ({ text: plain(String(call.params.text)), markup: call.params.reply_markup }))
+    .filter(({ markup }) => markup !== undefined && !("inline_keyboard" in (markup as object)));
+}
+
 /** The ids of the messages `sendMessage` and `sendPhoto` sent. */
 export function sentIds(fake: FakeTelegram): number[] {
   return fake.calls.flatMap((c) => (c.messageId === undefined ? [] : [c.messageId]));
@@ -173,7 +193,7 @@ export function pressOf(
 ): Update {
   const candidates = fake.calls.flatMap((call) => {
     const markup = (call.params as { reply_markup?: Markup }).reply_markup;
-    const button = markup?.inline_keyboard.flat().find((b) => plain(b.text) === buttonText);
+    const button = markup?.inline_keyboard?.flat().find((b) => plain(b.text) === buttonText);
     if (!button) return [];
     const messageId = call.messageId ?? (call.params.message_id as number);
     const p = call.params as { text?: string; caption?: string };
@@ -205,6 +225,11 @@ export function pressWithData(data: string, who: Person = jana): Update {
     u.callback_query.id = `q${u.update_id}`;
     u.callback_query.data = data;
   });
+}
+
+/** The person puts pieces of a Product into the cart (the same press as a "+" button of a card). */
+export function addToCart(productId: number, quantity: number, who: Person = jana): Promise<Response> {
+  return webhook(pressWithData(`add:${productId}:${quantity}`, who));
 }
 
 /** Lets the event loop run until `done()` is true (a held call being recorded, say). */
@@ -336,6 +361,8 @@ export function setUpBot({ menu = true }: { menu?: boolean } = {}): { telegram: 
     await getDb().delete(telegramChats);
     await getDb().delete(telegramUpdates);
     await getDb().delete(rateLimitHits);
+    // Every test starts with no Reservations (their items go with them).
+    await getDb().delete(reservations);
     setNow(BOT_NOW);
     vi.stubEnv("TELEGRAM_WEBHOOK_SECRET", WEBHOOK_SECRET);
     vi.stubEnv("PRODUCTION_URL", PUBLIC_URL);
@@ -398,7 +425,7 @@ export async function removeProduct(db: Database, slug: string): Promise<void> {
 }
 
 /** Runs `fn` while a table of the bot is not there (renamed, then put back), so that the database fails for real. */
-export async function withoutTable<T>(db: Database, table: "telegram_chats", fn: () => Promise<T>): Promise<T> {
+export async function withoutTable<T>(db: Database, table: "telegram_chats" | "reservations", fn: () => Promise<T>): Promise<T> {
   await db.execute(sql.raw(`ALTER TABLE ${table} RENAME TO ${table}_away`));
   try {
     return await fn();

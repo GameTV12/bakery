@@ -1,0 +1,1 @@
+ALTER TABLE "reservations" ADD COLUMN "telegram_user_id" bigint;

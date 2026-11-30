@@ -1,20 +1,38 @@
 /**
  * The Telegram Bot API: only the methods the bot needs, with the Bot API's own parameter names. The real client
- * posts JSON to api.telegram.org; the fake one (`telegram-fake.ts`) serves tests and Playwright. Both reject with a
+ * posts JSON (or a form, for a photo that is uploaded) to api.telegram.org; the fake one (`telegram-fake.ts`) serves tests and Playwright. Both reject with a
  * `TelegramError` when Telegram refuses.
  *
  * The bot's token is part of every URL, so neither the URL nor the token may ever be in an error message or a log.
  */
 
 export type InlineButton = { text: string; callback_data: string };
-/** Inline keyboards with callback buttons are the only keyboards the bot uses. One array is one row. */
+/** An inline keyboard with callback buttons, under the message it belongs to. One array is one row. */
 export type InlineKeyboard = { inline_keyboard: InlineButton[][] };
+/** A reply keyboard with one kind of button: the one that shares the sender's own phone number as a contact message. */
+export type ContactKeyboard = {
+  keyboard: { text: string; request_contact: true }[][];
+  resize_keyboard?: boolean;
+  /** The clients hide the keyboard after one press. */
+  one_time_keyboard?: boolean;
+};
+/** Takes a reply keyboard away. A message that was sent with any reply markup of this kind can no longer be edited. */
+export type RemoveKeyboard = { remove_keyboard: true };
+/** What a new message may carry under it. */
+export type ReplyMarkup = InlineKeyboard | ContactKeyboard | RemoveKeyboard;
 
 export type Telegram = {
   /** 1 to 4096 characters. */
-  sendMessage(params: { chat_id: number; text: string; reply_markup?: InlineKeyboard }): Promise<{ message_id: number }>;
-  /** `photo` is a public URL (a JPEG: the docs name no image format for it), the caption has 0 to 1024 characters. */
-  sendPhoto(params: { chat_id: number; photo: string; caption?: string; reply_markup?: InlineKeyboard }): Promise<{ message_id: number }>;
+  sendMessage(params: {
+    chat_id: number;
+    text: string;
+    reply_markup?: ReplyMarkup;
+  }): Promise<{ message_id: number }>;
+  /**
+   * `photo` is a public URL (a JPEG: the docs name no image format for it) or the bytes of a PNG or JPEG of at most 10 MB,
+   * which go up as a file (multipart/form-data). The caption has 0 to 1024 characters.
+   */
+  sendPhoto(params: { chat_id: number; photo: string | Uint8Array; caption?: string; reply_markup?: InlineKeyboard }): Promise<{ message_id: number }>;
   /** Without `reply_markup` the keyboard goes; an empty `inline_keyboard` says so too. */
   editMessageText(params: { chat_id: number; message_id: number; text: string; reply_markup?: InlineKeyboard }): Promise<unknown>;
   /** Changes only the keyboard of a message; an empty `inline_keyboard` takes the buttons away. */
@@ -52,6 +70,21 @@ const TIMEOUT_MS = 10_000;
 /** A 429 that asks for a longer wait than this is not waited for: the call rejects. */
 const RETRY_AFTER_MAX_S = 10;
 
+/** The name that a photo's bytes are uploaded under. */
+const UPLOAD_NAME = "qr.png";
+
+/** The parameters as a form: every parameter a field, a keyboard as JSON, the bytes as a PNG file. Built for each attempt. */
+function formOf(params: object): FormData {
+  const form = new FormData();
+  for (const [key, value] of Object.entries(params)) {
+    if (value === undefined) continue;
+    if (value instanceof Uint8Array) form.append(key, new Blob([new Uint8Array(value)], { type: "image/png" }), UPLOAD_NAME);
+    else if (typeof value === "object") form.append(key, JSON.stringify(value, wellFormed));
+    else form.append(key, String(wellFormed(key, value)));
+  }
+  return form;
+}
+
 /** Telegram refuses a whole message that has a lone surrogate in it, and the assistant's limits can cut an emoji in two. */
 export function wellFormed(_key: string, value: unknown): unknown {
   return typeof value === "string" ? value.toWellFormed() : value;
@@ -71,14 +104,16 @@ export function createTelegram(
   async function call(method: TelegramMethod, params: object): Promise<unknown> {
     if (!token) throw new TelegramError(method, 0, "no bot token");
     const hide = (text: string) => text.replaceAll(token, "<token>");
+    const upload = Object.values(params).some((value) => value instanceof Uint8Array);
 
     for (let attempt = 0; ; attempt++) {
       let response: Response;
       try {
         response = await fetchFn(`${API}/bot${token}/${method}`, {
           method: "POST",
-          headers: { "content-type": "application/json" },
-          body: JSON.stringify(params, wellFormed),
+          // An upload has no content-type of ours: fetch sets it with the boundary of the form.
+          headers: upload ? undefined : { "content-type": "application/json" },
+          body: upload ? formOf(params) : JSON.stringify(params, wellFormed),
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       } catch (error) {
