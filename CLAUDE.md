@@ -17,7 +17,8 @@ Single-context: one `GLOSSARY.md` + `docs/adr/` at the repo root, created lazily
 ## Workflow
 
 - Test-driven development: for every ticket, write the failing tests first, then the code that makes them pass (see the `tdd` skill).
-- Implement each ticket in its own subagent on Sonnet with high effort, to save tokens.
+- Plan in the main session, on the model the user is writing in: read the ticket, decide the design, write the brief, check the result.
+- All code is written by the `coder` subagent (`.claude/agents/coder.md`, Sonnet 5.5, high effort), to save tokens. `/implement` always sends the coding there, and so do fixes after a review. Start a new `coder` with a short brief instead of resuming one with a long context.
 - Commit each finished ticket straight to `main`, so the next ticket's session starts from its code.
 
 @AGENTS.md
