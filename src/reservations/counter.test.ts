@@ -143,6 +143,7 @@ describe("the results", () => {
         channel: "web",
         name: "Karolína Němcová",
         phone: "+420700000118",
+        phoneVerifiedBy: null,
         note: "Bez sezamu",
         pickupDate: DAY,
         pickupTime: "18:30",

@@ -68,6 +68,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
           <a href={`tel:${r.phone}`} aria-label={tStaff("call", { name: r.name })} className="inline-block py-1 text-lg text-amber-900 underline">
             {formatPhone(r.phone)}
           </a>
+          {r.phoneVerifiedBy === "staff" && <span className="ml-2 text-sm text-stone-600">{t("phoneVerified")}</span>}
         </p>
 
         <div className="mt-2">

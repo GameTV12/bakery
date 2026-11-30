@@ -5,6 +5,7 @@ export const SIGN_IN_PATH = "/staff/prihlaseni";
 const DESK_PATH = "/staff";
 
 const COUNTER_PATH = "/staff/vydej";
+const PHONE_PATH = "/staff/telefon";
 const PACKING_PATH = "/staff/baleni";
 const PLAN_PATH = "/staff/peceni";
 const OVERVIEW_PATH = "/staff/prehled";
@@ -31,6 +32,11 @@ export function counterPath(query?: string): string {
 /** The pickup view of one Reservation: its items, total and the "Vydáno" button. */
 export function pickupViewPath(id: number): string {
   return `${COUNTER_PATH}/${id}`;
+}
+
+/** Phone entry: Staff type in a Reservation during a call. `createdId` is the Reservation that was just created, shown on top. */
+export function phoneEntryPath(createdId?: number): string {
+  return createdId === undefined ? PHONE_PATH : `${PHONE_PATH}?hotovo=${createdId}`;
 }
 
 /** The packing list, for one day (`YYYY-MM-DD`) or, without a day, for today. */

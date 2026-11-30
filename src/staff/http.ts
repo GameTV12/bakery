@@ -6,7 +6,7 @@ import { deskPath, parseId } from "./paths";
 import { getStaffMember } from "./session";
 
 /** The one answer of every Staff API route without a Staff session. */
-export const unauthorized = () => NextResponse.json({ error: "unauthorized" }, { status: 401 });
+export const unauthorized = () => NextResponse.json({ error: "unauthorized" } as const, { status: 401 });
 
 /**
  * A Staff form button that changes a Reservation: checks the session (the proxy is not the only

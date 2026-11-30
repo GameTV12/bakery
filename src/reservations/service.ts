@@ -1,6 +1,6 @@
 /**
  * The Reservation service: the one place that creates, reads and cancels Reservations. The website
- * calls it today; Staff phone entry (ticket 13) and Telegram (ticket 15) call the same functions.
+ * and Staff phone entry call it today; Telegram (ticket 15) will call the same functions.
  */
 
 import { and, eq, inArray, sql } from "drizzle-orm";
@@ -15,6 +15,7 @@ import { MAX_QUANTITY } from "@/lib/cart";
 import { now } from "@/lib/clock";
 import { normalizePhone } from "@/lib/phone";
 import { loadSettings } from "@/settings/service";
+import { enteredByStaff } from "./channel";
 import { NAME_MAX, NOTE_MAX } from "./fields";
 import { decideByLimits, totalMinor } from "./limits";
 import { generatePickupCode } from "./pickup-code";
@@ -54,12 +55,25 @@ export type CreateOptions = {
   pickupCode?: () => string;
 };
 
-const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
-const TIME_FORMAT = /^\d{2}:\d{2}$/;
+const DATE_FORMAT = /^(?!0000)\d{4}-\d{2}-\d{2}$/;
+const TIME_FORMAT = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+/**
+ * A pickup that can be talked about at all: a calendar date that exists and a time from 00:00 to 23:59. Whether the
+ * bakery can serve it is the availability rules' to say. Anything else would make the lock or `pragueInstant` throw.
+ */
+function isPickupShape({ date, time }: Pickup): boolean {
+  if (!DATE_FORMAT.test(date) || !TIME_FORMAT.test(time)) return false;
+  // A day that is not in its month ("02-30") would roll over to the next one, and a month of 99 is not a date at all.
+  const parsed = new Date(`${date}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === date;
+}
 
 /**
  * Creates a Reservation. Prices come from the Products, never from the caller. The limits decide
- * between confirmed, pending and "call us". The run's quantity is checked and the Reservation is
+ * between confirmed, pending and "call us", except for a Reservation that Staff enter (the channel
+ * "phone"): it is always confirmed, also above the largest limit. Validation, the availability and the
+ * lock apply to every channel. The run's quantity is checked and the Reservation is
  * inserted in one transaction that first locks every (Product, bake date), so two Reservations for
  * the last pieces of a run take turns.
  */
@@ -84,7 +98,7 @@ export async function createReservation(
   ) {
     invalid.push("lines");
   }
-  if (!DATE_FORMAT.test(input.pickup.date) || !TIME_FORMAT.test(input.pickup.time)) invalid.push("pickup");
+  if (!isPickupShape(input.pickup)) invalid.push("pickup");
 
   const found = invalid.includes("lines")
     ? []
@@ -101,7 +115,7 @@ export async function createReservation(
   const generate = options.pickupCode ?? generatePickupCode;
   return db.transaction(async (tx): Promise<CreateResult> => {
     // The limits are read inside the transaction, so a change the owner has just saved applies at once.
-    const decision = decideByLimits(priced, await loadSettings(tx));
+    const decision = enteredByStaff(input.channel) ? "confirmed" : decideByLimits(priced, await loadSettings(tx));
     if (decision === "call_us") return { kind: "call_us" };
 
     // The lock comes before the availability is read, so a Reservation that waits for it sees the winner's pieces.

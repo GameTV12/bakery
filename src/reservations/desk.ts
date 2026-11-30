@@ -11,6 +11,7 @@ import { products, reservationItems, reservations } from "@/db/schema";
 import { localize } from "@/i18n/localized";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import { now } from "@/lib/clock";
+import { type PhoneVerifiedBy, phoneVerifiedBy } from "./channel";
 import { totalMinor } from "./limits";
 import type { Channel, PaymentState, ReservationStatus } from "./service";
 import { isNoShow, isOpen } from "./status";
@@ -26,6 +27,8 @@ export type DeskReservation = {
   name: string;
   /** E.164, for a tel: link. */
   phone: string;
+  /** "staff" when Staff entered the Reservation after a call (ADR 0002), null when the number is not verified by Staff. */
+  phoneVerifiedBy: PhoneVerifiedBy;
   note: string | null;
   /** The Prague calendar date, "YYYY-MM-DD". */
   pickupDate: string;
@@ -79,6 +82,7 @@ export async function loadDeskReservations(
       channel: row.channel,
       name: row.customerName,
       phone: row.customerPhone,
+      phoneVerifiedBy: phoneVerifiedBy(row.channel),
       note: row.note,
       pickupDate: row.pickupDate,
       pickupTime: row.pickupTime,

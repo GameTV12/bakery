@@ -2,10 +2,11 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
-import type { ChatAnswer, ChatCard } from "@/app/api/assistant/route";
+import type { ChatAnswer, ChatCard } from "@/assistant/chat";
 import type { Conversation } from "@/assistant/conversation";
 import { MESSAGE_MAX } from "@/assistant/fields";
-import { AssistantCard, type CartLineInfo } from "./assistant-card";
+import type { Cart } from "@/lib/cart";
+import { AssistantCard, type CardActions, type CartLineInfo } from "./assistant-card";
 
 type Reply = Extract<ChatAnswer, { kind: string }>;
 
@@ -16,14 +17,30 @@ type LogEntry =
   | { id: number; role: "error"; text: string };
 
 /**
- * The assistant on the menu page. The conversation state lives here, in the browser's memory, and travels
- * with every message to POST /api/assistant (a reload starts a new chat; the cart stays, it is a cookie).
- * The chat never changes the cart itself: only the forms on the cards do, through the cart's server actions.
+ * The assistant chat of the menu page and of the Staff phone entry screen. The conversation state lives here, in the
+ * browser's memory, and travels with every message to `endpoint` (a reload starts a new chat; the cart stays).
+ * The chat never changes the cart itself: only the forms on the cards do, through `actions`. The website's chat
+ * sends `{ message, conversation }`; phone entry also sends its `draft` (the lines and pickup being typed in),
+ * which is the cart the answer is checked against there. Its texts come from the `Assistant` messages of the
+ * provider above it, so the Staff screen can say "reservation" where the website says "cart".
  * A network error, an answer that cannot be read and the server's "overloaded" answer show the overloaded text;
- * too many messages (429) have a text of their own. In every case the typed text goes back into the input, and
- * the menu and the cart keep working.
+ * too many messages (429) and a session that has run out (401, Staff only) have a text of their own. In every case the
+ * typed text goes back into the input, unless something else has been typed there meanwhile, and the menu and the
+ * cart keep working.
  */
-export function AssistantChat({ lines }: { lines: CartLineInfo[] }) {
+export function AssistantChat({
+  endpoint,
+  actions,
+  lines,
+  draft,
+}: {
+  /** Where a message goes: POST /api/assistant or POST /api/staff/assistant. */
+  endpoint: string;
+  actions: CardActions;
+  lines: CartLineInfo[];
+  /** Sent with every message when there is one (phone entry only). */
+  draft?: Cart;
+}) {
   const t = useTranslations("Assistant");
   const inputId = useId();
   const [log, setLog] = useState<LogEntry[]>([]);
@@ -52,13 +69,14 @@ export function AssistantChat({ lines }: { lines: CartLineInfo[] }) {
 
     let failure: string | null = null;
     try {
-      const response = await fetch("/api/assistant", {
+      const response = await fetch(endpoint, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: trimmed, conversation: conversation.current }),
+        body: JSON.stringify({ message: trimmed, conversation: conversation.current, ...(draft ? { draft } : {}) }),
       });
       const answer: ChatAnswer | null = await response.json().catch(() => null);
-      if (response.status === 429) failure = t("rateLimited");
+      if (response.status === 401) failure = t("unauthorized");
+      else if (response.status === 429) failure = t("rateLimited");
       else if (!response.ok || !answer || "error" in answer || answer.kind === "overloaded") failure = t("overloaded");
       else {
         conversation.current = answer.conversation;
@@ -71,9 +89,10 @@ export function AssistantChat({ lines }: { lines: CartLineInfo[] }) {
     if (failure !== null) {
       const errorText = failure;
       const errorId = nextId.current++;
-      // The message did not arrive: take it out of the log and give the Customer's text back.
+      // The message did not arrive: take it out of the log and give the Customer's text back, unless the input
+      // holds something else by now.
       setLog((current) => [...current.filter((entry) => entry.id !== customerId), { id: errorId, role: "error", text: errorText }]);
-      setText(trimmed);
+      setText((typed) => (typed === "" ? trimmed : typed));
     }
     setPending(false);
   }
@@ -109,6 +128,7 @@ export function AssistantChat({ lines }: { lines: CartLineInfo[] }) {
               <AssistantMessage
                 reply={entry.reply}
                 lines={lines}
+                actions={actions}
                 newest={entry.id === lastAssistantId}
                 pending={pending}
                 onChoose={send}
@@ -154,6 +174,7 @@ export function AssistantChat({ lines }: { lines: CartLineInfo[] }) {
 function AssistantMessage(props: {
   reply: Reply;
   lines: CartLineInfo[];
+  actions: CardActions;
   newest: boolean;
   pending: boolean;
   onChoose: (option: string) => void;
@@ -177,11 +198,15 @@ function AssistantMessage(props: {
         </p>
       ))}
       {reply.cards.length > 0 && (
-        <ul className="grid gap-3 sm:grid-cols-2">
-          {reply.cards.map((card, index) => (
-            <AssistantCard key={`${card.productId}-${index}`} card={card} line={lineOf(card)} />
-          ))}
-        </ul>
+        // Two columns only when the chat itself is wide: from 34.5rem, which is what it is on a 640 px screen (the
+        // website's chat has always had two columns from there). On the Staff screen it is a half-width column.
+        <div className="@container">
+          <ul className="grid gap-3 @min-[34.5rem]:grid-cols-2">
+            {reply.cards.map((card, index) => (
+              <AssistantCard key={`${card.productId}-${index}`} card={card} line={lineOf(card)} actions={props.actions} />
+            ))}
+          </ul>
+        </div>
       )}
       {props.newest && reply.question && (
         <div className="space-y-2">

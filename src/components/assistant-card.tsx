@@ -1,13 +1,23 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ChatCard } from "@/app/api/assistant/route";
-import { addToCart, changeQuantity, removeLine } from "@/cart/actions";
+import type { ChatCard } from "@/assistant/chat";
 import { MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart";
 import { ProductPhoto } from "./product-photo";
 
 /** A Product of a cart, as the chat knows it: which cart has it and how many pieces. */
 export type CartLineInfo = { cart: number; productId: number; quantity: number };
+
+/**
+ * What a card's buttons do, each as the `action` of a form: "add" gets the fields `product` and `quantity`, "set" also
+ * `cart`, "remove" `cart` and `product`. The website passes the cart's server actions, phone entry functions that change
+ * the draft in the browser.
+ */
+export type CardActions = {
+  add: (form: FormData) => void | Promise<void>;
+  set: (form: FormData) => void | Promise<void>;
+  remove: (form: FormData) => void | Promise<void>;
+};
 
 const BUTTON = "rounded bg-amber-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-900";
 
@@ -29,11 +39,11 @@ function QuantityInput({ value }: { value: number }) {
 
 /**
  * One card of the assistant: the Product and the phrase it answers, with the form that is the only way the
- * chat changes the cart. "+" adds the quantity, "set" changes the line that is in the cart and "remove"
+ * chat changes the cart (or, on the Staff screen, the Reservation being typed in). "+" adds the quantity, "set" changes the line that is in the cart and "remove"
  * takes it out. The last two have no button when the line is gone (the Customer removed it meanwhile).
  * Compact on purpose: the photo is a narrow column on the left, so a card is not taller than a phone's screen.
  */
-export function AssistantCard({ card, line }: { card: ChatCard; line: CartLineInfo | undefined }) {
+export function AssistantCard({ card, line, actions }: { card: ChatCard; line: CartLineInfo | undefined; actions: CardActions }) {
   const t = useTranslations("Assistant");
 
   return (
@@ -52,7 +62,7 @@ export function AssistantCard({ card, line }: { card: ChatCard; line: CartLineIn
         <p className="break-words text-sm font-medium text-amber-900">{t("answers", { phrase: card.phrase })}</p>
         {line && <p className="text-sm text-stone-700">{t("inCart", { count: line.quantity })}</p>}
         {card.action === "add" && (
-          <form action={addToCart} className="flex items-center gap-2">
+          <form action={actions.add} className="flex items-center gap-2">
             <input type="hidden" name="product" value={card.productId} />
             <QuantityInput value={card.quantity} />
             <button type="submit" aria-label={t("add", { name: card.name })} className={BUTTON}>
@@ -61,7 +71,7 @@ export function AssistantCard({ card, line }: { card: ChatCard; line: CartLineIn
           </form>
         )}
         {card.action === "set" && line && (
-          <form action={changeQuantity} className="flex items-center gap-2">
+          <form action={actions.set} className="flex items-center gap-2">
             <input type="hidden" name="cart" value={line.cart} />
             <input type="hidden" name="product" value={card.productId} />
             <QuantityInput value={card.quantity} />
@@ -71,7 +81,7 @@ export function AssistantCard({ card, line }: { card: ChatCard; line: CartLineIn
           </form>
         )}
         {card.action === "remove" && line && (
-          <form action={removeLine}>
+          <form action={actions.remove}>
             <input type="hidden" name="cart" value={line.cart} />
             <input type="hidden" name="product" value={card.productId} />
             <button type="submit" className="rounded border border-red-800 px-3 py-1.5 text-sm font-semibold text-red-900 hover:bg-red-50">

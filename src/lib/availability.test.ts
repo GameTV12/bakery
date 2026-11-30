@@ -3,6 +3,7 @@ import {
   type AvailabilityInput,
   type CartLine,
   earliestPickup,
+  fittingTimes,
   isBookable,
   isPickupTime,
   type Pickup,
@@ -418,6 +419,56 @@ describe("earliestPickup", () => {
       date: "2026-10-26",
       time: "09:00",
     });
+  });
+});
+
+describe("fittingTimes", () => {
+  // The 06:00 run has Counter Stock 120 and its Cutoff 12 h before; the 14:30 run has 60 and a 2 h Cutoff.
+  const schedule = [
+    entry({ ovenTime: "06:00", cutoffHours: 12, counterStock: 120 }),
+    entry({ ovenTime: "14:30" }),
+    entry({ productId: 3, ovenTime: "08:00", cutoffHours: 72, counterStock: 0 }),
+  ];
+  const line = (productId: number, quantity = 1): CartLine => ({ productId, quantity });
+  const NOW = "2026-12-01T10:00:00+01:00";
+  const fitting = (lines: CartLine[], date: string, now = NOW) => fittingTimes(inputAt(now, { schedule }), lines, date);
+
+  it("is every time that is still ahead today when nothing needs to fit", () => {
+    const times = fitting([], "2026-12-01");
+    expect(times).toHaveLength(44);
+    expect(times.slice(0, 2)).toEqual(["10:00", "10:15"]);
+    expect(times.at(-1)).toBe("20:45");
+  });
+
+  it("is the whole day for a day whose Cutoffs are ahead", () => {
+    const times = fitting([line(ROHLIK, 100)], "2026-12-02");
+    expect(times).toHaveLength(48);
+    expect(times[0]).toBe("09:00");
+    expect(times.at(-1)).toBe("20:45");
+  });
+
+  it("is the times from the run that takes the quantity: 100 rohlíky at 10:00 today are ready from 14:30", () => {
+    // The 06:00 run is past its Cutoff and has 60 left; the 14:30 run still takes any quantity.
+    const times = fitting([line(ROHLIK, 100)], "2026-12-01");
+    expect(times).toHaveLength(26);
+    expect(times[0]).toBe("14:30");
+    expect(times.at(-1)).toBe("20:45");
+  });
+
+  it("is only the times where every line fits", () => {
+    // 100 rohlíky need the 14:30 run, and the second Product has one run only, at 16:00.
+    const input = inputAt(NOW, { schedule: [...schedule, entry({ productId: HOUSKA, ovenTime: "16:00", cutoffHours: 1 })] });
+    const times = fittingTimes(input, [line(ROHLIK, 100), line(HOUSKA, 1)], "2026-12-01");
+    expect(times[0]).toBe("16:00");
+    expect(times).toHaveLength(20);
+  });
+
+  it("is empty for a day when no time works, a past day, a day beyond 14 days and a Product nobody bakes", () => {
+    expect(fitting([line(3)], "2026-12-01")).toEqual([]); // the cake needs 3 days
+    expect(fitting([line(HOUSKA)], "2026-12-02")).toEqual([]);
+    expect(fitting([], "2026-11-30")).toEqual([]);
+    expect(fitting([], "2026-12-15")).toEqual([]);
+    expect(fitting([], "tomorrow")).toEqual([]);
   });
 });
 

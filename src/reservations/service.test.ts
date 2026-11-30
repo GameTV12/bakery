@@ -3,8 +3,10 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getDb } from "@/db/client";
 import { categories, products, reservationItems, reservations, settings, standardSchedule } from "@/db/schema";
+import { bakePlan } from "@/bake-plan/service";
 import { type Pickup, runFor } from "@/lib/availability";
 import { resetClock, setNow } from "@/lib/clock";
+import { listDay } from "./desk";
 import { cancelReservation, createReservation, getReservation, type NewReservation } from "./service";
 
 const db = getDb();
@@ -130,6 +132,71 @@ describe("Guest limits", () => {
   });
 });
 
+describe("Reservations entered by Staff", () => {
+  const line = (productId: number, quantity: number) => ({ productId, quantity });
+  const byStaff = (overrides: Partial<NewReservation> = {}) => request({ channel: "phone", ...overrides });
+
+  // Staff skip the limits (spec: Trust and limits), also above the 2,500 Kč where a Guest is sent to the phone.
+  it.each([
+    { label: "5,000 Kč (20 x 250 Kč)", lines: () => [line(at250Kc, 20)] },
+    { label: "501 Kč", lines: () => [line(at100Kc, 5), line(at1Kc, 1)] },
+    { label: "11 pieces of one Product", lines: () => [line(at1Kc, 11)] },
+  ])("creates $label as confirmed, never pending", async ({ lines }) => {
+    const result = await created(byStaff({ lines: lines() }));
+    expect(result.status).toBe("confirmed");
+
+    const reservation = await getReservation(db, result.accessToken);
+    expect(reservation?.status).toBe("confirmed");
+  });
+
+  it("creates 5,000 Kč with the channel phone, and its number is verified by Staff", async () => {
+    const result = await created(byStaff({ lines: [line(at250Kc, 20)] }));
+
+    const [row] = await listDay(db, PICKUP.date);
+    expect(row).toMatchObject({
+      id: result.id,
+      status: "confirmed",
+      channel: "phone",
+      phone: "+420777123456",
+      phoneVerifiedBy: "staff",
+      totalMinor: 500_000,
+    });
+  });
+
+  it("does not verify the same number when a Guest types it on the website", async () => {
+    await created(byStaff());
+    await created(request({ lines: [line(at1Kc, 1)] }));
+
+    const rows = await listDay(db, PICKUP.date);
+    expect(rows.map((r) => [r.channel, r.phoneVerifiedBy])).toEqual([
+      ["phone", "staff"],
+      ["web", null],
+    ]);
+  });
+
+  it("appears on the desk and in the Bake Plan of its pickup day", async () => {
+    const result = await created(byStaff({ lines: [line(at250Kc, 20)] }));
+
+    expect((await listDay(db, PICKUP.date)).map((r) => r.id)).toEqual([result.id]);
+    const run = (await bakePlan(db, PICKUP.date)).runs.find((r) => r.productId === at250Kc && r.ovenTime === "06:00");
+    expect(run).toMatchObject({ reserved: 20, counter: 1000, total: 1020 });
+  });
+
+  it("still checks the availability: the pieces that are left, and the next time and Product that fit", async () => {
+    // The 06:00 run is past its Cutoff: Reservations may take 5 pieces of "scarce".
+    const pickup = { date: "2026-12-01", time: "12:00" };
+
+    const result = await createReservation(db, byStaff({ lines: [line(scarce, 6)], pickup }));
+
+    expect(result).toEqual({ kind: "unavailable", next: { date: "2026-12-01", time: "14:30" }, productIds: [scarce] });
+    expect(await reserved()).toEqual([]);
+  });
+
+  it("still validates: a phone number that is not one is invalid", async () => {
+    expect(await createReservation(db, byStaff({ phone: "123" }))).toEqual({ kind: "invalid", fields: ["phone"] });
+  });
+});
+
 describe("validation", () => {
   it.each([
     ["an empty name", { name: "   " }, ["name"]],
@@ -140,6 +207,11 @@ describe("validation", () => {
     ["the same Product twice", { lines: [{ productId: 1, quantity: 1 }, { productId: 1, quantity: 2 }] }, ["lines"]],
     ["a Product that does not exist", { lines: [{ productId: 99_999, quantity: 1 }] }, ["lines"]],
     ["a pickup that is not a date and time", { pickup: { date: "tomorrow", time: "noon" } }, ["pickup"]],
+    ["an hour that does not exist", { pickup: { date: "2026-12-02", time: "99:99" } }, ["pickup"]],
+    ["the time 24:00", { pickup: { date: "2026-12-02", time: "24:00" } }, ["pickup"]],
+    ["a minute of 60", { pickup: { date: "2026-12-02", time: "12:60" } }, ["pickup"]],
+    ["a month that does not exist", { pickup: { date: "9999-99-99", time: "12:00" } }, ["pickup"]],
+    ["a day that is not in its month", { pickup: { date: "2026-02-30", time: "12:00" } }, ["pickup"]],
     ["several problems at once", { name: "", phone: "1" }, ["name", "phone"]],
   ] as const)("rejects %s and creates nothing", async (_label, change, fields) => {
     const result = await createReservation(db, request(change as Partial<NewReservation>));

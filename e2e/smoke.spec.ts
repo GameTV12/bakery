@@ -86,6 +86,26 @@ test.describe("cart", () => {
     await expect(second).toHaveCount(0);
     await expect(page.getByRole("region", { name: "Košík", exact: true })).toContainText("Rohlík");
   });
+
+  test("the time select remembers the time that was asked for while the day is looked at", async ({ page }) => {
+    await page.goto("/");
+    await page
+      .getByRole("listitem")
+      .filter({ has: page.getByRole("heading", { name: "Rohlík", exact: true }) })
+      .getByRole("button", { name: "Přidat do košíku" })
+      .click();
+    const cart = page.getByRole("region", { name: "Košík", exact: true });
+    const day = cart.locator('select[name="date"]');
+    const time = cart.locator('select[name="time"]');
+
+    // 9:30 tomorrow has passed today, so today shows its first time (10:00); back to tomorrow it is 9:30 again.
+    await day.selectOption({ label: "zítra" });
+    await time.selectOption("09:30");
+    await day.selectOption({ label: "dnes" });
+    await expect(time).toHaveValue("10:00");
+    await day.selectOption({ label: "zítra" });
+    await expect(time).toHaveValue("09:30");
+  });
 });
 
 test.describe("language from the browser", () => {
@@ -176,6 +196,36 @@ test.describe("assistant", () => {
 
     // Nothing is wider than the phone's screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  });
+
+  test("shows the cards in two columns from a 640 px screen, as the website's chat always did", async ({ page }) => {
+    await page.setViewportSize({ width: 640, height: 900 });
+    const card = (name: string) => ({
+      productId: 1,
+      name,
+      description: "Popis výrobku.",
+      price: "35 Kč",
+      photo: null,
+      phrase: "koláč",
+      quantity: 1,
+      action: "add",
+    });
+    const answer = {
+      kind: "answer",
+      reply: "Tady jsou koláče.",
+      notes: [],
+      cards: [card("Makový koláč"), card("Tvarohový koláč")],
+      question: null,
+      conversation: { requests: [], messages: [], lastCards: [], failedAttempts: 0 },
+    };
+    await page.route("**/api/assistant", (route) => route.fulfill({ json: answer }));
+    await page.goto("/");
+    const chat = await say(page, "koláč");
+
+    const first = await chat.getByRole("listitem").nth(0).boundingBox();
+    const second = await chat.getByRole("listitem").nth(1).boundingBox();
+    expect(second!.y).toBe(first!.y); // side by side
+    expect(second!.x).toBeGreaterThan(first!.x);
   });
 
   test("answers a command to add 500 koláčů with cards and leaves the cart empty", async ({ page }) => {

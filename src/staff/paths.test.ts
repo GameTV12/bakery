@@ -9,6 +9,7 @@ import {
   packingPath,
   parseDay,
   parseId,
+  phoneEntryPath,
   pickupViewPath,
   planPath,
   planPrintPath,
@@ -76,6 +77,14 @@ describe("counterPath", () => {
 
   it("encodes the query", () => {
     expect(counterPath("Jan Novák & syn")).toBe("/staff/vydej?q=Jan+Nov%C3%A1k+%26+syn");
+  });
+});
+
+describe("phoneEntryPath", () => {
+  it("is the phone entry screen, with the Reservation that was just created when there is one", () => {
+    expect(phoneEntryPath()).toBe("/staff/telefon");
+    expect(phoneEntryPath(42)).toBe("/staff/telefon?hotovo=42");
+    expect(safeStaffPath(phoneEntryPath(42))).toBe("/staff/telefon?hotovo=42");
   });
 });
 

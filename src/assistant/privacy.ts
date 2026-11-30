@@ -77,6 +77,20 @@ const NAME = new RegExp(
   "giu",
 );
 
+/** The Czech and Slovak titles that Staff put before a surname ("pro paní Novákovou"), in the cases people use. */
+const TITLES = [
+  "pan", "pana", "panu", "panem", "pane", "pán", "pána", "pánovi",
+  "paní", "pani",
+  "slečna", "slečny", "slečně", "slečnu", "slečnou",
+];
+/** A word in any case, written out letter by letter: the flag `i` would also make `\p{Lu}` match a lower-case letter. */
+const anyCase = (word: string) => [...word].map((c) => (c === c.toUpperCase() ? c : `[${c}${c.toUpperCase()}]`)).join("");
+// A title, then one to three capitalised words: "paní chce 5 rohlíků" has none, so it stays as it is.
+const TITLED_NAME = new RegExp(
+  `(?<!${LETTER})(${TITLES.map(anyCase).join("|")})((?:\\s+\\p{Lu}[\\p{L}\\p{M}'’-]*){1,3})(?![\\p{L}\\p{M}])`,
+  "gu",
+);
+
 /** Words that start the rest of the sentence after a name: "jmenuju se jana a chci rohlík". */
 const SENTENCE_STARTERS = new Set(
   (
@@ -103,11 +117,19 @@ function maskNames(text: string): string {
   });
 }
 
+/** The name after a title: "pro paní Novákovou 5 rohlíků" gives "pro paní [name] 5 rohlíků". */
+function maskTitledNames(text: string): string {
+  return text.replace(TITLED_NAME, (_match, title: string) => `${title} [name]`);
+}
+
 /**
- * Hides phone numbers, e-mail addresses and names in a text. A name is hidden only after an introduction
+ * Hides phone numbers, e-mail addresses and names in a text. A name is hidden after an introduction
  * ("jmenuji se", "my name is", "меня зовут" ...): the first two words after it in any case (the second unless
- * it starts the rest of the sentence), the next ones while they are capitalised. This is best effort. A name
- * without an introduction cannot be told from a Product, and the chat asks the Customer not to write one.
+ * it starts the rest of the sentence), the next ones while they are capitalised. Staff on the phone write the
+ * caller's name after a Czech or Slovak title ("pro paní Novákovou"): one to three capitalised words after
+ * "pan", "paní", "slečna" in their cases are hidden too, and only capitalised ones, because "paní chce 5 rohlíků"
+ * has no name in it. This is best effort: a lower-case surname is not hidden, and a name without an introduction
+ * or a title cannot be told from a Product. The chats ask the user not to write one.
  * Idempotent: masking a masked text changes nothing.
  */
 export function maskPersonalData(text: string): string {
@@ -115,7 +137,7 @@ export function maskPersonalData(text: string): string {
   // Repeat until nothing changes, so that two introductions that stand close together are both masked.
   for (let previous = ""; previous !== masked; ) {
     previous = masked;
-    masked = maskNames(masked);
+    masked = maskTitledNames(maskNames(masked));
   }
   return masked;
 }

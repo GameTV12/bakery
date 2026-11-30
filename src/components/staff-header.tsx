@@ -1,18 +1,19 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/staff/actions";
-import { counterPath, deskPath, overviewPath, packingPath, planPath, settingsPath } from "@/staff/paths";
+import { counterPath, deskPath, overviewPath, packingPath, phoneEntryPath, planPath, settingsPath } from "@/staff/paths";
 
-type Section = "desk" | "counter" | "packing" | "plan" | "overview" | "settings";
+type Section = "desk" | "phone" | "counter" | "packing" | "plan" | "overview" | "settings";
 
 /**
- * The header of every Staff page: where to go (the desk, the pickup counter, the packing list, the Bake
+ * The header of every Staff page: where to go (the desk, phone entry, the pickup counter, the packing list, the Bake
  * Plan, the overview, the settings) and the sign-out button. `current` marks the section the page belongs to.
  */
 export async function StaffHeader({ name, current }: { name: string; current: Section }) {
   const t = await getTranslations("StaffHeader");
   const links: { section: Section; href: string; label: string }[] = [
     { section: "desk", href: deskPath(), label: t("desk") },
+    { section: "phone", href: phoneEntryPath(), label: t("phone") },
     { section: "counter", href: counterPath(), label: t("counter") },
     { section: "packing", href: packingPath(), label: t("packing") },
     { section: "plan", href: planPath(), label: t("plan") },

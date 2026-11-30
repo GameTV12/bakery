@@ -1,6 +1,6 @@
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import { addToCart } from "@/cart/actions";
+import { addToCart, changeQuantity, removeLine } from "@/cart/actions";
 import { readCart } from "@/cart/cookie";
 import { AssistantChat } from "@/components/assistant-chat";
 import { CartSection } from "@/components/cart-section";
@@ -47,7 +47,7 @@ export default async function MenuPage() {
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <NextIntlClientProvider messages={{ Assistant: messages.Assistant, ProductPhoto: messages.ProductPhoto }}>
-          <AssistantChat lines={lines} />
+          <AssistantChat endpoint="/api/assistant" actions={{ add: addToCart, set: changeQuantity, remove: removeLine }} lines={lines} />
         </NextIntlClientProvider>
         <h1 className="mb-6 text-3xl font-bold">{t("title")}</h1>
         {menu.length === 0 && <p>{t("empty")}</p>}

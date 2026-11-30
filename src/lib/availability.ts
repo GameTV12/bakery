@@ -216,6 +216,18 @@ export function earliestPickup(input: AvailabilityInput, lines: CartLine[], from
   return null;
 }
 
+/**
+ * The times of one day at which every line can be reserved: the slot is bookable and each line's run has room for
+ * its quantity. Without lines every bookable time of the day. Empty for a day that cannot be booked. Phone entry
+ * uses it to mark the times that do not fit.
+ */
+export function fittingTimes(input: AvailabilityInput, lines: CartLine[], date: string): string[] {
+  return pickupTimes(input).filter((time) => {
+    const pickup = { date, time };
+    return isBookable(input, pickup) && linesFit(input, lines, pickup);
+  });
+}
+
 export type LinePlan = {
   productId: number;
   quantity: number;

@@ -107,7 +107,9 @@ export function CheckoutForm(props: {
   const { labels } = props;
   const field = "mt-1 rounded border border-stone-300 bg-white px-2 py-1.5";
   return (
-    <form onSubmit={submit} className="mt-4 border-t border-stone-200 pt-4">
+    // A form that is submitted before the page has loaded would be sent by the browser as a GET, and the Customer's name
+    // and phone would land in the address and in the server log. As a POST they are in the body, and the page just renders.
+    <form method="post" onSubmit={submit} className="mt-4 border-t border-stone-200 pt-4">
       <fieldset className="space-y-3">
         <legend className="mb-2 font-semibold text-amber-900">{labels.contact}</legend>
         <input type="hidden" name="cart" value={props.cartIndex} />

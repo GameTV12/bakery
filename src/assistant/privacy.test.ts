@@ -157,6 +157,55 @@ describe("maskPersonalData: a name after an introduction", () => {
   });
 });
 
+describe("maskPersonalData: a name after a title", () => {
+  it.each([
+    ["pro paní Novákovou 5 rohlíků", "pro paní [name] 5 rohlíků"],
+    ["rezervace pro pana Nováka", "rezervace pro pana [name]"],
+    ["Pan Svoboda chce 3 koláče", "Pan [name] chce 3 koláče"],
+    ["pro slečnu Dvořákovou", "pro slečnu [name]"],
+    ["Slečna Eva Marková přijde ve tři", "Slečna [name] přijde ve tři"],
+    ["pro paní Jana Novotná-Svobodová, 5 rohlíků", "pro paní [name], 5 rohlíků"],
+    ["paní NOVÁKOVÁ", "paní [name]"],
+    ["PANÍ Nováková", "PANÍ [name]"],
+    ["pro pani Novakovou", "pro pani [name]"],
+    ["panu Novákovi", "panu [name]"],
+    ["s panem Novákem", "s panem [name]"],
+    ["pane Nováku, 5 rohlíků", "pane [name], 5 rohlíků"],
+    ["pán Novák", "pán [name]"],
+    ["od pána Nováka", "od pána [name]"],
+    ["pánovi Novákovi", "pánovi [name]"],
+    ["slečny Novákové", "slečny [name]"],
+    ["slečně Novákové", "slečně [name]"],
+    ["se slečnou Novákovou", "se slečnou [name]"],
+    ["pro pana Novák a paní Svobodová", "pro pana [name] a paní [name]"],
+  ])("masks %j", (text, masked) => {
+    expect(maskPersonalData(text)).toBe(masked);
+  });
+
+  it("masks one to three capitalised words after the title and no more", () => {
+    expect(maskPersonalData("pan Jan Karel Novák Starý")).toBe("pan [name] Starý");
+  });
+
+  it.each([
+    "paní chce 5 rohlíků",
+    "pan chce rohlík",
+    "pro paní z vedlejšího domu",
+    "panini s mozzarellou",
+    "Panini Caprese",
+    "pani",
+    "paní",
+    "Špagety panini 3 ks",
+  ])("leaves %j alone", (text) => {
+    expect(maskPersonalData(text)).toBe(text);
+  });
+
+  it("is idempotent", () => {
+    const once = maskPersonalData("pro paní Novákovou, 5 rohlíků");
+    expect(once).toBe("pro paní [name], 5 rohlíků");
+    expect(maskPersonalData(once)).toBe(once);
+  });
+});
+
 describe("maskPersonalData: everything together", () => {
   it("masks a message with a name, a phone and an e-mail", () => {
     expect(maskPersonalData("Jmenuji se Jana Nováková, tel. +420 777 123 456, jana@example.com, chci 2 rohlíky")).toBe(

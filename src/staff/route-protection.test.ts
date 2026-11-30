@@ -8,8 +8,8 @@ import { config, proxy } from "@/proxy";
 import { customerCookie, staffCookie } from "../../tests/support/staff";
 
 /**
- * THE list of every Staff route. Each later ticket that adds a Staff page or a Staff API route
- * (13, 26) adds it here: one entry with the route as its file path says it (dynamic
+ * THE list of every Staff route. Each later ticket that adds a Staff page or a Staff API route (the baker account,
+ * ticket 26, may) adds it here: one entry with the route as its file path says it (dynamic
  * segments in brackets) and one concrete URL. The completeness tests below fail for a route file
  * with no entry, and the other tests walk every entry through the proxy and (for API routes)
  * through the handler itself.
@@ -20,6 +20,8 @@ const STAFF_PAGES = [
   { route: "/staff/vydej", url: "/staff/vydej" },
   { route: "/staff/vydej", url: "/staff/vydej?q=R-4821" },
   { route: "/staff/vydej/[id]", url: "/staff/vydej/1" },
+  { route: "/staff/telefon", url: "/staff/telefon" },
+  { route: "/staff/telefon", url: "/staff/telefon?hotovo=1" },
   { route: "/staff/baleni", url: "/staff/baleni" },
   { route: "/staff/baleni", url: "/staff/baleni?den=2026-12-02" },
   { route: "/staff/peceni", url: "/staff/peceni" },
@@ -49,6 +51,27 @@ const STAFF_API: {
   params: Record<string, string>;
   load: () => Promise<RouteModule>;
 }[] = [
+  {
+    route: "/api/staff/assistant",
+    method: "POST",
+    url: "/api/staff/assistant",
+    params: {},
+    load: () => import("@/app/api/staff/assistant/route") as unknown as Promise<RouteModule>,
+  },
+  {
+    route: "/api/staff/phone-entry/plan",
+    method: "POST",
+    url: "/api/staff/phone-entry/plan",
+    params: {},
+    load: () => import("@/app/api/staff/phone-entry/plan/route") as unknown as Promise<RouteModule>,
+  },
+  {
+    route: "/api/staff/reservations",
+    method: "POST",
+    url: "/api/staff/reservations",
+    params: {},
+    load: () => import("@/app/api/staff/reservations/route") as unknown as Promise<RouteModule>,
+  },
   {
     route: "/api/staff/reservations/[id]/confirm",
     method: "POST",

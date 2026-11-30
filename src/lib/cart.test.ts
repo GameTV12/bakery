@@ -7,10 +7,12 @@ import {
   emptyCart,
   keepProducts,
   parse,
+  parseCart,
   pieceCount,
   remove,
   removeCart,
   serialize,
+  serializeCart,
   setQuantity,
   split,
 } from "./cart";
@@ -209,5 +211,36 @@ describe("serialize and parse", () => {
   it("keeps at most 10 carts", () => {
     const raw = JSON.stringify({ c: Array.from({ length: 15 }, (_, i) => ({ l: [[i + 1, 1]], p: null })) });
     expect(parse(raw).carts).toHaveLength(10);
+  });
+});
+
+describe("serializeCart and parseCart: one cart, as the cookie packs it", () => {
+  it("round-trips a cart with a chosen pickup, and keeps the pickup of a cart without lines", () => {
+    const cart = { ...cartOf([1, 2], [2, 1]), pickup: { date: "2026-12-05", time: "09:00" } };
+    expect(parseCart(serializeCart(cart))).toEqual(cart);
+    const noLines: Cart = { lines: [], pickup: { date: "2026-12-05", time: "09:00" } };
+    expect(parseCart(serializeCart(noLines))).toEqual(noLines);
+  });
+
+  it("packs the cart the way the cookie packs one cart", () => {
+    const cart = { ...cartOf([1, 2]), pickup: { date: "2026-12-05", time: "09:00" } };
+    expect(serializeCart(cart)).toBe('{"l":[[1,2]],"p":["2026-12-05","09:00"]}');
+    expect(serializeCart(cartOf([4, 1]))).toBe('{"l":[[4,1]],"p":null}');
+  });
+
+  it.each([
+    ["nothing", null],
+    ["an empty value", ""],
+    ["text that is not JSON", "{oops"],
+    ["null", "null"],
+    ["a list", "[]"],
+    ["lines that are not a list", '{"l":"x","p":null}'],
+  ])("gives an empty cart for %s", (_name, raw) => {
+    expect(parseCart(raw)).toEqual({ lines: [], pickup: null });
+  });
+
+  it("drops invalid lines, clamps quantities and drops a pickup that is not a date and a time", () => {
+    const raw = '{"l":[[1,500],[1,2],[0,1],["3",1],[4,1.5],[5,-4],"junk"],"p":["zítra","09:00"]}';
+    expect(parseCart(raw)).toEqual({ lines: [line(1, 100), line(5, 1)], pickup: null });
   });
 });

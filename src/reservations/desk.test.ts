@@ -56,6 +56,7 @@ describe("the day's list", () => {
       channel: "telegram",
       name: "Karolína Němcová",
       phone: "+420700000118",
+      phoneVerifiedBy: null,
       note: "Bez sezamu",
       pickupDate: DAY,
       pickupTime: "18:30",
@@ -65,6 +66,18 @@ describe("the day's list", () => {
       ],
       totalMinor: 24 * 450 + 2 * 2500,
     });
+  });
+
+  it("says which Reservations were entered by Staff after a call: their number is verified, a website number is not", async () => {
+    await insert({ channel: "phone", pickupTime: "10:00" });
+    await insert({ channel: "web", pickupTime: "11:00" });
+
+    const rows = await listDay(db, DAY);
+
+    expect(rows.map((r) => [r.channel, r.phoneVerifiedBy])).toEqual([
+      ["phone", "staff"],
+      ["web", null],
+    ]);
   });
 
   it("names the Products in the asked language", async () => {

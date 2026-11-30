@@ -7,7 +7,12 @@ export function formText(form: FormData, name: string): string {
 }
 
 /** A whole number written in plain digits (up to 9, spaces around it allowed), or null. */
-export function formInteger(form: FormData, name: string): number | null {
-  const value = formText(form, name).trim();
+export function parseInteger(text: string): number | null {
+  const value = text.trim();
   return /^\d{1,9}$/.test(value) ? Number(value) : null;
+}
+
+/** A form field that holds a whole number (see `parseInteger`), or null. */
+export function formInteger(form: FormData, name: string): number | null {
+  return parseInteger(formText(form, name));
 }

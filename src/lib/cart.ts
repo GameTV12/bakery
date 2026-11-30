@@ -99,13 +99,21 @@ export function pieceCount(state: CartState): number {
 // The cookie holds {"c":[{"l":[[productId, quantity], ...],"p":["YYYY-MM-DD","HH:mm"] | null}]}.
 // It is short on purpose: a cookie is limited to about 4 KB.
 
+/** One cart as the cookie packs it. */
+function pack(cart: Cart) {
+  return {
+    l: cart.lines.map((l) => [l.productId, l.quantity]),
+    p: cart.pickup ? [cart.pickup.date, cart.pickup.time] : null,
+  };
+}
+
 export function serialize(state: CartState): string {
-  return JSON.stringify({
-    c: state.carts.map((cart) => ({
-      l: cart.lines.map((l) => [l.productId, l.quantity]),
-      p: cart.pickup ? [cart.pickup.date, cart.pickup.time] : null,
-    })),
-  });
+  return JSON.stringify({ c: state.carts.map(pack) });
+}
+
+/** One cart as text, packed the way the cookie packs each of its carts (Staff phone entry keeps its draft this way). */
+export function serializeCart(cart: Cart): string {
+  return JSON.stringify(pack(cart));
 }
 
 function parseLines(raw: unknown): CartLine[] {
@@ -119,6 +127,12 @@ function parseLines(raw: unknown): CartLine[] {
     lines.push({ productId, quantity: clampQuantity(quantity) });
   }
   return lines;
+}
+
+/** One packed cart, read without trusting it: invalid lines and a pickup that is not a date and a time are dropped. */
+function unpack(raw: unknown): Cart {
+  const packed = (raw ?? {}) as { l?: unknown; p?: unknown };
+  return { lines: parseLines(packed.l), pickup: parsePickup(packed.p) };
 }
 
 function parsePickup(raw: unknown): Pickup | null {
@@ -143,7 +157,20 @@ export function parse(raw: string | null | undefined): CartState {
   return {
     carts: carts
       .slice(0, MAX_CARTS)
-      .map((cart): Cart => ({ lines: parseLines(cart?.l), pickup: parsePickup(cart?.p) }))
+      .map(unpack)
       .filter((cart) => cart.lines.length > 0),
   };
+}
+
+/**
+ * Reads the text of `serializeCart`. Unlike a cookie, it is one cart that may have no lines, and then it keeps its
+ * pickup. Anything that cannot be read gives an empty cart.
+ */
+export function parseCart(raw: string | null | undefined): Cart {
+  if (!raw) return { lines: [], pickup: null };
+  try {
+    return unpack(JSON.parse(raw));
+  } catch {
+    return { lines: [], pickup: null };
+  }
 }

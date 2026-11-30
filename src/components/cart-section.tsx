@@ -4,15 +4,8 @@ import type { MenuProduct } from "@/db/menu";
 import type { Locale } from "@/i18n/locale";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { formatPrice } from "@/i18n/price";
-import {
-  type AvailabilityInput,
-  BOOKABLE_DAYS,
-  bookableDates,
-  isBookable,
-  type LinePlan,
-  pickupTimes,
-  planCart,
-} from "@/lib/availability";
+import { lineWarning, pickupOptions } from "@/i18n/pickup-options";
+import { type AvailabilityInput, BOOKABLE_DAYS, planCart } from "@/lib/availability";
 import { type CartState, MAX_QUANTITY } from "@/lib/cart";
 import { pragueDate } from "@/lib/clock";
 import { BAKERY_PHONE } from "@/lib/bakery";
@@ -92,21 +85,7 @@ export async function CartSection({ state, input, products, locale, turnstile }:
   const today = pragueDate(input.now);
   const format = await getPickupFormatter(locale, today);
 
-  const days = bookableDates(input).map((date) => ({ value: date, label: format.day(date) }));
-  const times = pickupTimes(input).map((time) => ({ value: time, label: format.time(time) }));
-  const todayTimes = times.filter((option) => isBookable(input, { date: today, time: option.value }));
-
-  /** Why a line does not fit at the cart's pickup, and when it would. */
-  const warning = (line: LinePlan): string | null => {
-    if (line.ok) return null;
-    const available = line.run?.available ?? 0;
-    if (available > 0) {
-      return line.next
-        ? t("onlyNext", { count: available, when: format.when(line.next) })
-        : t("only", { count: available });
-    }
-    return line.next ? t("cannot", { when: format.when(line.next) }) : t("cannotSoon", { days: BOOKABLE_DAYS });
-  };
+  const options = pickupOptions(input, format);
 
   return (
     <div id="kosik" className="mt-10 scroll-mt-4 space-y-4">
@@ -129,7 +108,7 @@ export async function CartSection({ state, input, products, locale, turnstile }:
               {plan.lines.map((line) => {
                 const product = products.get(line.productId);
                 if (!product) return null;
-                const message = warning(line);
+                const message = lineWarning(line, t, format.when);
                 return (
                   <li key={line.productId} className="py-2">
                     <div className="flex flex-wrap items-center justify-between gap-2">
@@ -185,10 +164,7 @@ export async function CartSection({ state, input, products, locale, turnstile }:
                   // A new key when the pickup moves, so the selects start from it again.
                   key={`${pickup.date} ${pickup.time}`}
                   cartIndex={cartIndex}
-                  days={days}
-                  times={times}
-                  today={today}
-                  todayTimes={todayTimes}
+                  options={options}
                   date={pickup.date}
                   time={pickup.time}
                   labels={{ day: t("day"), time: t("time"), submit: t("changeTime") }}
