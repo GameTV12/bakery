@@ -23,6 +23,19 @@ export type ScheduleEntry = {
   counterStock: number;
 };
 
+/**
+ * The numbers of one Bake Run on one day when they differ from the Standard Schedule: a Counter Stock the
+ * owner set for that day, or the numbers a run was fixed with when its entry changed after the Cutoff.
+ */
+export type RunOverride = {
+  productId: number;
+  bakeDate: string;
+  ovenTime: string;
+  counterStock: number;
+  /** Null: the Standard Schedule's Cutoff. */
+  cutoffHours: number | null;
+};
+
 /** An item of a Reservation that is not cancelled: it takes from one Bake Run. */
 export type ReservedItem = {
   productId: number;
@@ -37,6 +50,8 @@ export type OpeningHours = { opensAt: string; closesAt: string };
 export type AvailabilityInput = OpeningHours & {
   schedule: ScheduleEntry[];
   reserved: ReservedItem[];
+  /** The days' own numbers, from today on. */
+  overrides: RunOverride[];
   /** The share of Counter Stock that Reservations may take after the Cutoff, in percent. */
   afterCutoffSharePercent: number;
   now: Date;
@@ -100,6 +115,27 @@ export function servingRun<T extends { weekdays: number[]; ovenTime: string }>(
   return latest;
 }
 
+/** The entry with the numbers of that day: its own Counter Stock and Cutoff when the day has them, otherwise the entry itself. */
+export function runOfDay<T extends ScheduleEntry>(entry: T, date: string, overrides: RunOverride[]): T {
+  const own = overrides.find(
+    (o) => o.productId === entry.productId && o.bakeDate === date && o.ovenTime === entry.ovenTime,
+  );
+  if (!own) return entry;
+  return { ...entry, counterStock: own.counterStock, cutoffHours: own.cutoffHours ?? entry.cutoffHours };
+}
+
+/**
+ * The Bake Runs of a day, in the order of `schedule`: one per Product and oven time (the entry
+ * `servingRun` picks for a pickup at that oven time, so the last row wins), with that day's own
+ * numbers. The Bake Plan uses it; the availability rules pick the same run for a pickup with
+ * `servingRun` and give it the day's numbers with `runOfDay`, so the two cannot disagree.
+ */
+export function runsOn<T extends ScheduleEntry>(schedule: T[], date: string, overrides: RunOverride[]): T[] {
+  return schedule
+    .filter((e) => servingRun(schedule.filter((other) => other.productId === e.productId), date, e.ovenTime) === e)
+    .map((e) => runOfDay(e, date, overrides));
+}
+
 /** The state of the Bake Run that serves a pickup, as seen at `input.now`. */
 export type RunState = {
   productId: number;
@@ -122,8 +158,9 @@ export function cutoffAt(date: string, ovenTime: string, cutoffHours: number): D
 /** The Bake Run that serves this pickup for a Product, or null when it has none. */
 export function runFor(input: AvailabilityInput, productId: number, pickup: Pickup): RunState | null {
   const entries = input.schedule.filter((e) => e.productId === productId);
-  const run = servingRun(entries, pickup.date, pickup.time);
-  if (!run) return null;
+  const serving = servingRun(entries, pickup.date, pickup.time);
+  if (!serving) return null;
+  const run = runOfDay(serving, pickup.date, input.overrides);
 
   const cutoff = cutoffAt(pickup.date, run.ovenTime, run.cutoffHours);
   let reservedBeforeCutoff = 0;

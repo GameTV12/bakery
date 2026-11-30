@@ -2,6 +2,10 @@ export const LOCALES = ["cs", "en", "vi", "uk", "ru"] as const;
 export type Locale = (typeof LOCALES)[number];
 
 export const DEFAULT_LOCALE: Locale = "cs";
+
+/** The languages a Product's texts are translated into: every language but the Czech source. */
+export const TRANSLATED_LOCALES = ["en", "vi", "uk", "ru"] as const;
+export type TranslatedLocale = (typeof TRANSLATED_LOCALES)[number];
 export const LOCALE_COOKIE = "bakery8-locale";
 
 /**

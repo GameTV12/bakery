@@ -3,6 +3,8 @@ import { Pool } from "pg";
 import * as schema from "./schema";
 
 export type Database = NodePgDatabase<typeof schema>;
+/** A database or a transaction: a read that runs on either. */
+export type Queryable = Pick<Database, "select">;
 /** The transaction a `db.transaction(...)` callback gets. */
 export type Tx = Parameters<Parameters<Database["transaction"]>[0]>[0];
 

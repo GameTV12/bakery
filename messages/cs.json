@@ -96,7 +96,8 @@
     "plan": "Plán pečení",
     "overview": "Přehled",
     "signedIn": "Účet: {name}",
-    "signOut": "Odhlásit"
+    "signOut": "Odhlásit",
+    "settings": "Nastavení"
   },
   "Staff": {
     "pieces": "{count} ks",
@@ -208,5 +209,143 @@
   },
   "Footer": {
     "demo": "Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje."
+  },
+  "Settings": {
+    "menu": "Nastavení",
+    "products": "Výrobky",
+    "schedule": "Standardní rozvrh",
+    "day": "Pult na jeden den",
+    "limits": "Limity",
+    "save": "Uložit",
+    "saving": "Ukládám…",
+    "saved": "Uloženo.",
+    "notFound": "Tahle položka už neexistuje. Načtěte stránku znovu."
+  },
+  "Products": {
+    "title": "Výrobky",
+    "hint": "Píšete česky. Ostatní jazyky doplní při uložení AI a můžete je upravit.",
+    "add": "Přidat výrobek",
+    "edit": "Upravit",
+    "editProduct": "Upravit výrobek {name}",
+    "madeToOrder": "Na zakázku",
+    "missing": "Chybí překlady: {languages}",
+    "noRuns": "Bez várek, nejde rezervovat",
+    "empty": "V této kategorii zatím nic není."
+  },
+  "ProductEditor": {
+    "newTitle": "Nový výrobek",
+    "back": "Zpět na výrobky",
+    "name": "Název česky",
+    "description": "Krátký popis česky",
+    "category": "Kategorie",
+    "price": "Cena v Kč včetně DPH",
+    "photo": "Fotka",
+    "noPhoto": "Bez fotky",
+    "madeToOrder": "Na zakázku (nic na pult)",
+    "translateHint": "Při uložení AI text přeloží. Může to trvat až půl minuty.",
+    "saving": "Ukládám a překládám…",
+    "errors": {
+      "name": "Zadejte název, nejvýše {max} znaků.",
+      "description": "Zadejte krátký popis, nejvýše {max} znaků.",
+      "category": "Vyberte kategorii.",
+      "price": "Zadejte cenu v Kč, například 4,50.",
+      "photo": "Vyberte fotku ze seznamu.",
+      "madeToOrder": "Výrobek na zakázku nemá nic na pult. Nejdřív nastavte u všech jeho várek (i u jednotlivých dnů) 0 ks na pult."
+    },
+    "translations": "Překlady",
+    "translationName": "Název",
+    "translationDescription": "Krátký popis",
+    "missing": "Chybí překlad",
+    "missingHint": "Některé překlady chybí a zákazníci místo nich vidí češtinu. Uložte výrobek znovu, nebo je doplňte ručně.",
+    "saveTranslations": "Uložit překlady",
+    "translationTooLong": "{language}: název může mít nejvýše {nameMax} a popis {descriptionMax} znaků.",
+    "runs": "Várky",
+    "editRuns": "Upravit várky",
+    "noRuns": "Výrobek zatím nemá žádnou várku, takže ho nejde rezervovat.",
+    "stale": "Český text se mezitím změnil. Načtěte stránku znovu."
+  },
+  "Schedule": {
+    "title": "Standardní rozvrh",
+    "hint": "Várky, které se pečou každý týden. Číslo pro jediný den změníte v části Pult na jeden den.",
+    "none": "Žádná várka",
+    "edit": "Upravit várky",
+    "editProduct": "Upravit várky: {name}",
+    "daily": "denně",
+    "run": "{time} · {days} · uzávěrka {hours} h předem · na pult {count} ks",
+    "runMadeToOrder": "{time} · {days} · uzávěrka {hours} h předem"
+  },
+  "RunEditor": {
+    "back": "Zpět na rozvrh",
+    "hint": "Várka po uzávěrce je konečná: jiný počet nebo jiná uzávěrka platí až od první várky, která uzávěrku ještě neměla. Odebrání várky, jejího dne nebo změna času platí hned.",
+    "takeOver": "Pro jeden čas má výrobek v jeden den jen jednu várku. Když vyberete den, který už má jiná várka ve stejný čas, přejde pod tuto várku.",
+    "runTitle": "Várka {time}",
+    "addTitle": "Přidat várku",
+    "ovenTime": "Čas z pece",
+    "weekdays": "Dny",
+    "cutoffHours": "Uzávěrka (hodin předem)",
+    "counterStock": "Na pult (ks)",
+    "add": "Přidat várku",
+    "adding": "Přidávám…",
+    "remove": "Odebrat várku",
+    "removing": "Odebírám…",
+    "errors": {
+      "ovenTime": "Zadejte čas z pece, například 6:00.",
+      "weekdays": "Vyberte alespoň jeden den.",
+      "cutoffHours": "Uzávěrka je 1 až {max} hodin předem.",
+      "counterStock": "Na pult zadejte 0 až {max} kusů.",
+      "madeToOrder": "Výrobek na zakázku nemá nic na pult: zadejte 0.",
+      "reserved": "Z této várky už jsou rezervace (najdete je v Přehledu), proto ji nejde odebrat ani přesunout na jiný čas či den. Aby další nepřibývaly, nastavte uzávěrku {max} h a na pult 0; po posledním vyzvednutí půjde odebrat."
+    }
+  },
+  "DayStock": {
+    "title": "Pult na jeden den",
+    "hint": "Kolik kusů se tento den upeče na pult. Ostatní dny zůstávají podle standardního rozvrhu.",
+    "lockedHint": "Várky po uzávěrce (🔒) měňte jen podle toho, co se opravdu upeklo.",
+    "navigation": "Den",
+    "date": "Den",
+    "show": "Zobrazit",
+    "empty": "Na tento den nejsou naplánované žádné várky na pult.",
+    "run": "{name} {time}",
+    "cutoff": "Uzávěrka {when}",
+    "standard": "Standardně {count} ks",
+    "own": "Jen tento den",
+    "stock": "Na pult (ks)",
+    "stockOf": ": {name} {time}",
+    "reset": "Zpět na standard",
+    "resetting": "Vracím…",
+    "final": "Várka je po uzávěrce, na standard už se nevrací. Opravte počet kusů.",
+    "locked": "🔒 Po uzávěrce",
+    "errors": {
+      "counterStock": "Na pult zadejte 0 až {max} kusů.",
+      "day": "Změnit jde jen dnešek a další dny, nejvýše rok dopředu.",
+      "madeToOrder": "Výrobek na zakázku nemá nic na pult: zadejte 0."
+    }
+  },
+  "Limits": {
+    "title": "Limity",
+    "hint": "Změna platí hned od další rezervace.",
+    "newCustomerGroup": "Nový zákazník a host",
+    "newTotal": "Nový zákazník: nejvýše Kč",
+    "newPieces": "Nový zákazník: nejvýše kusů jednoho výrobku",
+    "regularGroup": "Stálý zákazník",
+    "regularTotal": "Stálý zákazník: nejvýše Kč",
+    "noShowGroup": "Nevyzvednuté rezervace",
+    "noShowLimit": "Kolik nevyzvednutých rezervací stačí, aby se další musely potvrzovat",
+    "noShowDays": "Za posledních kolik dní",
+    "prepaidGroup": "Zaplaceno předem",
+    "prepaidTotal": "Zaplaceno předem: nejvýše Kč",
+    "prepaidNote": "Nad tuto částku musí zákazník zavolat.",
+    "afterCutoffGroup": "Po uzávěrce",
+    "afterCutoffShare": "Kolik procent pultu smí vzít rezervace",
+    "errors": {
+      "newCustomerTotalMinor": "Nový zákazník: zadejte částku v Kč od {min} do {max}.",
+      "newCustomerPiecesPerProduct": "Nový zákazník: zadejte počet kusů od {min} do {max}.",
+      "regularTotalMinor": "Stálý zákazník: zadejte částku v Kč od {min} do {max}.",
+      "noShowLimit": "Zadejte počet nevyzvednutých rezervací od {min} do {max}.",
+      "noShowDays": "Zadejte počet dní od {min} do {max}.",
+      "prepaidTotalMinor": "Zaplaceno předem: zadejte částku v Kč od {min} do {max}.",
+      "afterCutoffSharePercent": "Zadejte procenta od {min} do {max}.",
+      "order": "Limity musí jít po sobě: nový zákazník nejvýše tolik co stálý a stálý nejvýše tolik co zaplaceno předem."
+    }
   }
 }

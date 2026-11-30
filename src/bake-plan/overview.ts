@@ -13,6 +13,7 @@ import { BOOKABLE_DAYS } from "@/lib/availability";
 import { loadDeskReservations } from "@/reservations/desk";
 import { decideByLimits } from "@/reservations/limits";
 import type { ReservationStatus } from "@/reservations/service";
+import { loadSettings } from "@/settings/service";
 
 export type OverviewReservation = {
   id: number;
@@ -27,7 +28,7 @@ export type OverviewReservation = {
   items: { name: string; quantity: number; madeToOrder: boolean }[];
   /** Some item's Product is made to order. */
   madeToOrder: boolean;
-  /** The Guest limits (500 Kč, 10 pieces of one Product) would not have confirmed it at once. */
+  /** The limits for new Customers in the settings (500 Kč and 10 pieces of one Product by default) would not have confirmed it at once. */
   big: boolean;
 };
 
@@ -72,6 +73,7 @@ export async function overview(
   // The desk's view builder gives the items (names already in the asked language), the derived
   // status and the prices; it keeps the order of the rows.
   const views = await loadDeskReservations(db, rows, locale);
+  const limits = await loadSettings(db);
 
   // Menu order and the made-to-order flag of every Product that appears.
   const productIds = [...new Set(views.flatMap((v) => v.items.map((i) => i.productId)))];
@@ -104,7 +106,7 @@ export async function overview(
       status: view.status as OverviewReservation["status"],
       items,
       madeToOrder: items.some((i) => i.madeToOrder),
-      big: decideByLimits(view.items) !== "confirmed",
+      big: decideByLimits(view.items, limits) !== "confirmed",
     });
 
     for (const item of view.items) {

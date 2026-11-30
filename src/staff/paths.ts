@@ -8,6 +8,7 @@ const COUNTER_PATH = "/staff/vydej";
 const PACKING_PATH = "/staff/baleni";
 const PLAN_PATH = "/staff/peceni";
 const OVERVIEW_PATH = "/staff/prehled";
+const SETTINGS_PATH = "/staff/nastaveni";
 
 /** The sign-in page, remembering where to come back to (`next`), optionally with the wrong-credentials flag. */
 export function signInPath(next: string, error = false): string {
@@ -52,6 +53,36 @@ export function overviewPath(onlyNew = false): string {
   return onlyNew ? `${OVERVIEW_PATH}?nove=1` : OVERVIEW_PATH;
 }
 
+/** The owner's settings: the list of Products. */
+export function settingsPath(): string {
+  return SETTINGS_PATH;
+}
+
+/** The form for a new Product. */
+export function newProductPath(): string {
+  return `${SETTINGS_PATH}/vyrobky/novy`;
+}
+
+/** The editor of one Product. */
+export function productPath(id: number): string {
+  return `${SETTINGS_PATH}/vyrobky/${id}`;
+}
+
+/** The Standard Schedule: every Product's runs, or the editor of one Product's runs. */
+export function schedulePath(productId?: number): string {
+  return productId === undefined ? `${SETTINGS_PATH}/rozvrh` : `${SETTINGS_PATH}/rozvrh/${productId}`;
+}
+
+/** The Counter Stock of one day (`YYYY-MM-DD`) or, without a day, of today. */
+export function dayStockPath(day?: string): string {
+  return day ? `${SETTINGS_PATH}/den?den=${day}` : `${SETTINGS_PATH}/den`;
+}
+
+/** The limits of Reservations and the after-Cutoff share. */
+export function limitsPath(): string {
+  return `${SETTINGS_PATH}/limity`;
+}
+
 /**
  * Where sign-in may send the user afterwards (the `next` parameter). Only a path inside the Staff
  * area passes: never another site, never `//host`, never a backslash trick. Anything else is the desk.
@@ -75,7 +106,7 @@ export function parseDay(raw: unknown, today: string): string {
   return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : today;
 }
 
-/** The id of a Reservation in a URL: a plain number of up to 9 digits, otherwise null. */
-export function parseReservationId(raw: string): number | null {
+/** An id (of a Reservation or a Product) in a URL: a plain number of up to 9 digits, otherwise null. */
+export function parseId(raw: string): number | null {
   return /^\d{1,9}$/.test(raw) ? Number(raw) : null;
 }

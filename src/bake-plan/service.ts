@@ -8,6 +8,7 @@
  */
 
 import { asc, eq } from "drizzle-orm";
+import { loadRunOverrides } from "@/db/availability";
 import type { Database } from "@/db/client";
 import { MENU_ORDER } from "@/db/menu";
 import { categories, products, reservationItems, reservations, standardSchedule } from "@/db/schema";
@@ -73,8 +74,9 @@ export async function bakePlan(db: Database, date: string, { locale = DEFAULT_LO
     cancelledAt: r.status === "cancelled" ? (r.cancelledAt ?? r.reservedAt) : null,
   }));
 
+  const overrides = await loadRunOverrides(db, date, date);
   const names = new Map(schedule.map((e) => [e.productId, localize(e.name, locale)]));
-  const plan: DayPlan = planDay({ date, now: now(), schedule, items, since });
+  const plan: DayPlan = planDay({ date, now: now(), schedule, overrides, items, since });
   return {
     date,
     runs: plan.runs.map((run) => ({ ...run, name: names.get(run.productId) ?? "" })),

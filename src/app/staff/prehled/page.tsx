@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { overview } from "@/bake-plan/overview";
 import { StaffHeader } from "@/components/staff-header";
+import { BADGE } from "@/components/staff-look";
 import { instantLabel } from "@/i18n/instant";
 import { DEFAULT_LOCALE } from "@/i18n/locale";
 import { pickupTimeLabel } from "@/i18n/pickup";
@@ -21,8 +22,6 @@ export const metadata: Metadata = { title: "Bakery8 – přehled", robots: { ind
 
 // The Staff screens are Czech whatever language the browser asks for (the proxy marks the request, `resolveLocale` answers cs).
 const LOCALE = DEFAULT_LOCALE;
-
-const BADGE = "rounded bg-amber-900 px-2 py-0.5 text-sm font-semibold text-white";
 
 export default async function OverviewPage({ searchParams }: { searchParams: Promise<{ nove?: string | string[] }> }) {
   const onlyNew = (await searchParams).nove === "1";

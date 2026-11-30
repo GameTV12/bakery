@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { createTranslator } from "next-intl";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { bakePlanVisits, reservations, standardSchedule, user } from "@/db/schema";
+import { bakePlanVisits, bakeRunOverrides, reservations, standardSchedule, user } from "@/db/schema";
 import { now, resetClock, setNow } from "@/lib/clock";
 import cs from "../../messages/cs.json";
 import { type Catalog, insertCatalog, insertReservation, type NewRow } from "../../tests/support/reservation-rows";
@@ -28,6 +28,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(reservations);
   await db.delete(standardSchedule);
+  await db.delete(bakeRunOverrides);
   await db.delete(bakePlanVisits);
   setNow(`${DAY}T10:00:00+01:00`);
 });
@@ -137,6 +138,48 @@ describe("a run's numbers", () => {
     setNow("2026-12-05T10:00:00+01:00");
 
     expect(await run("14:30")).toMatchObject({ total: 68, counter: 60, reserved: 8, locked: true });
+  });
+});
+
+describe("a day's own numbers", () => {
+  const ownNumbers = (ovenTime: string, counterStock: number, cutoffHours: number | null = null, bakeDate = DAY) =>
+    db.insert(bakeRunOverrides).values({ productId: rohlik, bakeDate, ovenTime, counterStock, cutoffHours });
+
+  it("changes that day's counter and total, and no other day's", async () => {
+    await schedule(rohlik, "14:30", 60);
+    await reserve({ ovenTime: "14:30", items: [[rohlik, 8, 450]], at: "09:00" });
+    await ownNumbers("14:30", 40);
+
+    expect(await run("14:30")).toMatchObject({ total: 48, counter: 40, reserved: 8 });
+    expect(await run("14:30", rohlik, "2026-12-08")).toMatchObject({ total: 60, counter: 60, reserved: 0 });
+  });
+
+  it("leaves another oven time of the Product alone", async () => {
+    await schedule(rohlik, "06:00", 100);
+    await schedule(rohlik, "14:30", 60);
+    await ownNumbers("14:30", 40);
+
+    expect(await run("06:00")).toMatchObject({ total: 100 });
+  });
+
+  it("leaves out a run set to 0 when nothing is reserved", async () => {
+    await schedule(rohlik, "14:30", 60);
+    await ownNumbers("14:30", 0);
+
+    expect((await bakePlan(db, DAY)).runs).toEqual([]);
+  });
+
+  it("decides the lock by the day's own Cutoff: with 1 hour it is 13:30, so 13:00 is still before it", async () => {
+    await schedule(rohlik, "14:30", 60); // Cutoff 2 h: 12:30
+    await ownNumbers("14:30", 100, 1);
+    await reserve({ ovenTime: "14:30", items: [[rohlik, 8, 450]], at: "12:45" });
+    setNow(`${DAY}T13:00:00+01:00`);
+
+    expect(await run("14:30")).toMatchObject({
+      locked: false,
+      total: 108, // 12:45 is before the day's own Cutoff
+      cutoffAt: new Date(`${DAY}T13:30:00+01:00`),
+    });
   });
 });
 

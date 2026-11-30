@@ -1,7 +1,7 @@
 /**
- * The demo data of Bakery8, a fictional bakery in Prague: the catalog (Czech only, translations
- * come in ticket 21), the Standard Schedule and the demo Reservations. src/db/seed.ts writes it
- * to the database.
+ * The demo data of Bakery8, a fictional bakery in Prague: the catalog (Czech only: the owner's
+ * Product editor generates the translations), the Standard Schedule and the demo Reservations.
+ * src/db/seed.ts writes it to the database.
  */
 
 /** ISO weekdays: 1 = Monday ... 7 = Sunday. */
@@ -215,8 +215,21 @@ export const DEMO_CATALOG: DemoCategory[] = [
   },
 ];
 
-/** The settings row of the demo: opening hours, and the share of Counter Stock Reservations may take after a Cutoff. */
-export const DEMO_SETTINGS = { opensAt: "09:00", closesAt: "21:00", afterCutoffSharePercent: 50 };
+/**
+ * The settings row of the demo: opening hours, the share of Counter Stock Reservations may take after a
+ * Cutoff, and the limits (in haléře). They are literals, so a reseed puts back what the owner changed.
+ */
+export const DEMO_SETTINGS = {
+  opensAt: "09:00",
+  closesAt: "21:00",
+  afterCutoffSharePercent: 50,
+  newCustomerTotalMinor: 50_000, // 500 Kč
+  newCustomerPiecesPerProduct: 10,
+  regularTotalMinor: 100_000, // 1,000 Kč
+  noShowLimit: 2,
+  noShowDays: 90,
+  prepaidTotalMinor: 250_000, // 2,500 Kč
+};
 
 export type DemoReservation = {
   /** Pickup day relative to today in Prague: -3 ... +7. */

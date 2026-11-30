@@ -2,6 +2,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { CART_COOKIE, CART_COOKIE_OPTIONS, cartFromCookieValue } from "@/cart/cookie";
 import type { Pickup } from "@/lib/availability";
 import { removeCart, serialize } from "@/lib/cart";
+import { formText as text } from "@/lib/form-data";
 import { CHECKOUT_LIMIT, clientIp, rateLimit } from "@/lib/rate-limit";
 import { getServices } from "@/lib/services";
 import { createReservation, type InvalidField } from "@/reservations/service";
@@ -18,11 +19,6 @@ function answer(body: CheckoutAnswer, status = 200): NextResponse<CheckoutAnswer
 }
 
 // A Route Handler is a public endpoint: every field is checked before it is used.
-
-function text(form: FormData, name: string): string {
-  const value = form.get(name);
-  return typeof value === "string" ? value : "";
-}
 
 /**
  * Web checkout of one cart. The order is fixed: the rate limit (429), then Turnstile (403), then the

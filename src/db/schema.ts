@@ -14,7 +14,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { LocalizedText } from "@/i18n/localized";
+import type { LocalizedList, LocalizedText } from "@/i18n/localized";
 
 /** Times of day are text "HH:mm" on the Prague wall clock. */
 const HH_MM = "'^([01][0-9]|2[0-3]):[0-5][0-9]$'";
@@ -41,6 +41,8 @@ export const products = pgTable("products", {
   sortOrder: integer("sort_order").notNull().default(0),
   /** Public path of the photo, e.g. /products/rohlik.webp (see src/db/photos.ts). Null: no photo, the UI shows none. */
   photo: text("photo"),
+  /** Short phrases per language that a Customer who does not know the name might search for. Null: none generated yet. */
+  searchDescriptors: jsonb("search_descriptors").$type<LocalizedList>(),
 });
 
 /**
@@ -73,7 +75,10 @@ export const standardSchedule = pgTable(
   ],
 );
 
-/** A single row (id = 1). Ticket 10 adds the limits. */
+/**
+ * A single row (id = 1): the opening hours, the after-Cutoff share and the limits of Reservations
+ * (spec: Trust and limits). All totals are in haléře.
+ */
 export const settings = pgTable(
   "settings",
   {
@@ -83,6 +88,18 @@ export const settings = pgTable(
     closesAt: text("closes_at").notNull(),
     /** After a Bake Run's Cutoff, Reservations may take at most this share of its Counter Stock (percent, rounded down). */
     afterCutoffSharePercent: integer("after_cutoff_share_percent").notNull().default(50),
+    /** New Customers and every Guest may reserve up to this total without paying. */
+    newCustomerTotalMinor: integer("new_customer_total_minor").notNull().default(50_000),
+    /** ... and up to this many pieces of one Product. */
+    newCustomerPiecesPerProduct: integer("new_customer_pieces_per_product").notNull().default(10),
+    /** Regulars may reserve up to this total without paying (used from ticket 17). */
+    regularTotalMinor: integer("regular_total_minor").notNull().default(100_000),
+    /** This many No-shows ... */
+    noShowLimit: integer("no_show_limit").notNull().default(2),
+    /** ... in this many days make every new Reservation wait for Staff (used from ticket 17). */
+    noShowDays: integer("no_show_days").notNull().default(90),
+    /** The most that can be paid in advance (ticket 18); above it the Customer is sent to the phone. */
+    prepaidTotalMinor: integer("prepaid_total_minor").notNull().default(250_000),
   },
   (t) => [
     check("settings_single_row", sql`${t.id} = 1`),
@@ -92,6 +109,39 @@ export const settings = pgTable(
       "settings_after_cutoff_share_valid",
       sql`${t.afterCutoffSharePercent} >= 0 AND ${t.afterCutoffSharePercent} <= 100`,
     ),
+    check(
+      "settings_limits_ordered",
+      sql`0 <= ${t.newCustomerTotalMinor} AND ${t.newCustomerTotalMinor} <= ${t.regularTotalMinor} AND ${t.regularTotalMinor} <= ${t.prepaidTotalMinor}`,
+    ),
+    check("settings_new_customer_pieces_positive", sql`${t.newCustomerPiecesPerProduct} > 0`),
+    check("settings_no_show_limit_positive", sql`${t.noShowLimit} > 0`),
+    check("settings_no_show_days_positive", sql`${t.noShowDays} > 0`),
+  ],
+);
+
+/**
+ * The numbers of one Bake Run on one day when they differ from the Standard Schedule: a Counter Stock the
+ * owner set for that day, or the numbers a run was fixed with when its Standard Schedule entry changed
+ * after the Cutoff. A null `cutoffHours` is the Standard Schedule's.
+ */
+export const bakeRunOverrides = pgTable(
+  "bake_run_overrides",
+  {
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    /** The Prague calendar date of the run, YYYY-MM-DD. */
+    bakeDate: date("bake_date", { mode: "string" }).notNull(),
+    /** "HH:mm", Prague wall clock. */
+    ovenTime: text("oven_time").notNull(),
+    counterStock: integer("counter_stock").notNull(),
+    cutoffHours: integer("cutoff_hours"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.bakeDate, t.ovenTime] }),
+    check("bake_run_overrides_oven_time_format", sql`${t.ovenTime} ~ ${sql.raw(HH_MM)}`),
+    check("bake_run_overrides_counter_stock_not_negative", sql`${t.counterStock} >= 0`),
+    check("bake_run_overrides_cutoff_hours_positive", sql`${t.cutoffHours} IS NULL OR ${t.cutoffHours} > 0`),
   ],
 );
 

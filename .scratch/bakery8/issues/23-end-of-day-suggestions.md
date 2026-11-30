@@ -16,3 +16,5 @@
 ## Comments
 
 - From ticket 09: a Bake Run is identified by (Product, date, oven time); the plan's numbers (total, counter, reserved, locked) for a day come from `planDay` in `src/bake-plan/plan.ts` (pure) and `bakePlan(db, date)` in `src/bake-plan/service.ts`. A late cancellation does not shrink a run: its pieces go to the counter, so `counter` is the number to compare with what sold at the counter. A past day's plan still works.
+
+- From ticket 10: one day's Counter Stock is `setDayStock(db, { productId, date, ovenTime, counterStock })` in `src/schedule/service.ts` (stored in `bake_run_overrides`, read by availability and by the Bake Plan through `runOfDay` / `runsOn` in `src/lib/availability.ts`), so "make 30 fewer tomorrow" is one call. It applies at once, also after the Cutoff. `updateRun` is the edit of a Standard Schedule entry; it follows the final-run rule: a run that is past its Cutoff on a bookable day keeps its numbers (written as that day's own numbers) when the entry changes. Use `dayRuns(db, date)` to read a day's runs with `standard`, `counterStock` and `overridden`; made-to-order Products have no Counter Stock and are not in it.

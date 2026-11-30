@@ -11,21 +11,21 @@
 
 **Tests first:** service tests with the fake model. If ticket 11 hasn't added the fake model to the dependency container yet, add it here.
 
-- [ ] Product editor fields: Czech name, short description, category, price, photo and the made-to-order flag.
-- [ ] Saving a Product generates its translations and search descriptors through the injected model client.
+- [x] Product editor fields: Czech name, short description, category, price, photo and the made-to-order flag.
+- [x] Saving a Product generates its translations and search descriptors through the injected model client.
   - With the fake model, a save stores 4 translations and 5 descriptor sets.
   - When the model fails, the save still succeeds and the translations are marked missing.
-- [ ] The owner can edit the translations.
-- [ ] Standard Schedule editor: add and remove Bake Runs per Product, with oven time, weekdays, Cutoff (hours before) and Counter Stock.
-- [ ] Counter Stock can be changed for one specific day.
-- [ ] Limits editor, with these defaults:
+- [x] The owner can edit the translations.
+- [x] Standard Schedule editor: add and remove Bake Runs per Product, with oven time, weekdays, Cutoff (hours before) and Counter Stock.
+- [x] Counter Stock can be changed for one specific day.
+- [x] Limits editor, with these defaults:
   - 500 Kč and 10 pieces per Product for new Customers;
   - 1,000 Kč for Regulars;
   - 2 No-shows in 90 days before confirmation is required;
   - 2,500 Kč when paid in advance;
   - 50% of Counter Stock after the Cutoff.
-- [ ] A changed setting affects the very next availability result, with no caching. Tested by changing the after-Cutoff share from 50% to 25%.
-- [ ] The new routes are added to the Staff route-protection test.
+- [x] A changed setting affects the very next availability result, with no caching. Tested by changing the after-Cutoff share from 50% to 25%.
+- [x] The new routes are added to the Staff route-protection test.
 
 ## Comments
 
@@ -38,3 +38,34 @@
 - From ticket 07: the settings screens are Staff routes: put pages under `src/app/staff/` and API routes under `src/app/api/staff/`, call `requireStaff` (pages, server actions) or `getStaffMember` (route handlers) yourself, and add each route to `src/staff/route-protection.test.ts`. The role check is `STAFF_ROLES` in `src/staff/session.ts` (today "owner"); if only the owner may change settings, check `user.role === "owner"` in addition. A server action does Staff work from any path, so it needs its own check.
 
 - From ticket 09: the Bake Plan does not use `loadAvailabilityInput` (it drops cancelled items and days before today, which the plan needs), so it has its own loader in `src/bake-plan/service.ts` that reads `standard_schedule` directly. Per-day Counter Stock overrides must reach that loader too, not only `loadAvailabilityInput`, or the plan and the availability rules would disagree. Removing a Bake Run (a Standard Schedule row or an override) that still holds Reservations would drop them from the plan, because a plan run exists only where the schedule has an entry for that Product and oven time: refuse it, or move the Reservations first.
+
+- From ticket 10 (built on 2026-11-30):
+  - Built, all boxes ticked. The owner has a new "Nastavení" link in the Staff header (`/staff/nastaveni`) with four parts: **Výrobky** (the list by category with the badges "Na zakázku", "Chybí překlady: EN, VI" and "Bez várek, nejde rezervovat", and the editor: Czech name, short description, category, price in Kč, photo, made to order; saving stores the Czech data first and then the model translates it, the translations are editable below), **Standardní rozvrh** (`/staff/nastaveni/rozvrh`, and `/rozvrh/<id>` to add, change and remove the runs of one Product), **Pult na jeden den** (`/staff/nastaveni/den?den=YYYY-MM-DD`: the Counter Stock of one run on one day, "Jen tento den", "Zpět na standard") and **Limity** (`/staff/nastaveni/limity`). A saved change is in the very next availability result and Reservation: nothing is cached.
+  - Where things are:
+    - `src/settings/service.ts`: `Settings`, `DEFAULT_SETTINGS`, `loadSettings(db)`, `saveLimits(db, input)`; ranges in `src/settings/fields.ts` (`LIMIT_RANGES`). The six limits are columns of `settings` (migration `drizzle/0007_owner_settings.sql`, with CHECKs). `src/reservations/limits.ts`: `Limits`, `DEFAULT_LIMITS`, `decideByLimits(lines, limits)`. `loadAvailabilityInput`, `loadClosesAt`, `createReservation` (inside its transaction) and `overview()` read the settings through `loadSettings`.
+    - Table `bake_run_overrides` (product, date, oven time, Counter Stock, nullable Cutoff hours): one day's own numbers. `runOfDay` and `runsOn` in `src/lib/availability.ts` give a day's runs with them; `runFor` and `planDay` both use them, so the Bake Plan and the availability agree. `loadRunOverrides` is in `src/db/availability.ts`.
+    - `src/schedule/service.ts`: `addRun`, `updateRun`, `removeRun`, `productSchedule`, `listSchedule`, `dayRuns`, `setDayStock`, `clearDayStock`; limits in `src/schedule/fields.ts`. `src/db/locks.ts`: `lockBakeRuns`, the advisory locks that `createReservation` and every schedule edit take before they read.
+    - `src/catalog/service.ts`: `createProduct`, `updateProduct`, `saveTranslations`, `getProduct`, `listCatalog`; `src/catalog/texts.ts` (`generateProductTexts`, `fakeProductTexts`, the instructions for the model), `photos.ts` (`PHOTO_CHOICES`), `fields.ts`. `products.search_descriptors` is new.
+    - `src/lib/model.ts`: the model client and its fake; the container entry `model` in `src/lib/services.ts`. `.env.example` has the optional `AI_MODEL` as a comment.
+    - Actions: `src/catalog/actions.ts`, `src/schedule/actions.ts`, `src/settings/actions.ts` (answers are `FormResult` codes, `src/staff/form-result.ts`); `src/components/action-form.tsx` is the one client form; `settings-nav.tsx`, `product-form.tsx`, `translations-form.tsx`, `run-line.tsx`, `staff-look.ts` (shared class names); pages under `src/app/staff/nastaveni/`; `src/lib/form-data.ts`, `src/lib/money.ts` (`parseKc`, `formatKc`), `src/i18n/weekday.ts`; messages `Settings`, `Products`, `ProductEditor`, `Schedule`, `RunEditor`, `DayStock`, `Limits`.
+    - Tests: `src/settings/service.test.ts`, `src/schedule/service.test.ts`, `src/catalog/service.test.ts`, `src/lib/model.test.ts`, `src/staff/settings-actions.test.ts`, the new rows of `availability.test.ts`, `bake-plan/service.test.ts` and `seed.test.ts`, the pages in `src/staff/route-protection.test.ts`, and the last test of `e2e/staff.spec.ts`.
+  - Interface for later tickets:
+    - `loadSettings(db)` for the limits (17, 18); `generateProductTexts`, `getServices().model` and `createFakeModel` (11, 21); `setDayStock` and `updateRun` (23). See the comments of those tickets.
+  - Choices:
+    - A Product has at most one run at an oven time on a weekday. Saving a run takes its weekdays over from the other runs at the same oven time (an entry left without weekdays goes), so the owner gives Saturday its own Counter Stock by adding a Saturday run. A change that would leave a Reservation without its Bake Run (removing a run, another oven time, dropping a weekday of a day that has one) is refused with "reserved"; the owner sets the Cutoff to the longest and the Counter Stock to 0 to stop new Reservations, and removes it after the last pickup.
+    - A run past its Cutoff is final. An edit of the Standard Schedule never changes a run that is already past its Cutoff on a bookable day: that day keeps its Counter Stock and Cutoff (stored as the day's own), because the glossary says a Bake Run's quantity is fixed after its Cutoff and the owner edits in the evening, when tomorrow's morning runs are already final. "Zpět na standard" is refused for such a run ("final"), but the owner can still correct its Counter Stock by hand: it is a correction of what was really baked.
+    - A translations form is made from the Czech text of the Product (two hidden fields). When another save has changed that text since, the form is refused as "stale" and writes nothing, because an old translation could name the wrong allergen. A name and a description are one line: every line break, with the spaces around it, becomes one space before anything else (a browser sends CRLF), so a pasted line break breaks nothing and does not make the Czech text look changed.
+    - Removing a run, dropping its weekday or moving its oven time takes effect at once, also on a day that is past its Cutoff, because only a run that nobody reserved from can go. A changed Counter Stock or Cutoff does not reach such a day.
+    - Saving a Product stores the Czech data first and then waits for the model (at most 30 s, with no transaction open). The save succeeds whatever the model does: a failing model leaves the translations missing (they show as "Chybí překlad" and the customers see Czech) and the next save tries again. Changed Czech text drops all translations and descriptors in the same write, because an old translation could name the wrong allergen. Only what is missing is generated, so a price-only save calls no model and keeps the owner's edits.
+    - The new-Customer and Regular limits, the No-show rule and the prepaid ceiling are stored and edited here; only the new-Customer limits and the prepaid ceiling ("call us") are used by `createReservation` so far. The Regular's ceiling and the No-show rule are for ticket 17.
+    - The forms keep what the owner typed after an error (the client form sends the data itself, so React does not empty the form) and show the stored values after a save (the fields remount with a key made of them). Every action is a public POST endpoint: it calls `requireStaff` first and checks every field.
+    - The model is `openai/gpt-4.1-mini` through the Vercel AI Gateway; `AI_MODEL` overrides it. The Czech text is sent only as a user message, never inside the instructions.
+  - Not done:
+    - The role check: every Staff role may use the settings today (ticket 26 adds the baker, who must be refused).
+    - Categories cannot be added, renamed or reordered, and a Product cannot be deleted or moved up and down inside its category (it goes to the end of its category). The photo is one of the photos that ship with the app; there is no upload.
+    - Opening hours are not editable yet (they are in `settings`, but no form).
+    - The Bake Plan of a past day follows the current Standard Schedule (only today and the next 13 days keep their numbers when an entry changes).
+    - A run that Customers keep reserving cannot be removed at once: the way out is the one in the error text (Cutoff 336 h, the longest, and Counter Stock 0: that closes every bookable day; then remove it after the last pickup). There is no "stop taking Reservations" switch.
+    - The badge "Jen tento den" does not say whether the owner set the number or the final-run rule kept it.
+    - A Product whose descriptors the model never returns for some language asks the model again on every save.
+    - The real model has not been called: the Vercel team has no card yet, so the Gateway answers 403 and a save in production leaves the translations missing until there is one (or `AI_GATEWAY_API_KEY` is set). The quality of the translations is for ticket 12's eval.

@@ -50,6 +50,13 @@
       "when": 1795990664305,
       "tag": "0006_bake_plan_visits",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1795995568872,
+      "tag": "0007_owner_settings",
+      "breakpoints": true
     }
   ]
 }

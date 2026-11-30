@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "./client";
-import { DEFAULT_SETTINGS, loadAvailabilityInput } from "./availability";
-import { categories, products, reservationItems, reservations, settings, standardSchedule } from "./schema";
+import { loadAvailabilityInput } from "./availability";
+import { bakeRunOverrides, categories, products, reservationItems, reservations, settings, standardSchedule } from "./schema";
 
 const db = getDb();
 const NOW = new Date("2026-12-01T10:00:00+01:00");
@@ -52,6 +52,7 @@ beforeAll(async () => {
 beforeEach(async () => {
   await db.delete(reservations);
   await db.delete(settings);
+  await db.delete(bakeRunOverrides);
 });
 
 describe("loadAvailabilityInput", () => {
@@ -84,8 +85,7 @@ describe("loadAvailabilityInput", () => {
 
   it("falls back to the default settings when there is no settings row", async () => {
     const input = await loadAvailabilityInput(db, NOW);
-    expect(DEFAULT_SETTINGS).toEqual({ opensAt: "09:00", closesAt: "21:00", afterCutoffSharePercent: 50 });
-    expect(input).toMatchObject(DEFAULT_SETTINGS);
+    expect(input).toMatchObject({ opensAt: "09:00", closesAt: "21:00", afterCutoffSharePercent: 50 });
   });
 
   it("the share defaults to 50 in the database too", async () => {
@@ -139,6 +139,21 @@ describe("loadAvailabilityInput", () => {
     await addReservation("confirmed", "2026-11-29T09:00:00+01:00", [item("2026-12-01", 2)]);
     const { reserved } = await loadAvailabilityInput(db, new Date("2026-11-30T23:30:00Z"));
     expect(reserved.map((r) => r.quantity)).toEqual([2]);
+  });
+
+  it("reads the days' own numbers from today on, and leaves out yesterday's", async () => {
+    const own = { productId: rohlik, ovenTime: "14:30", counterStock: 40 };
+    await db.insert(bakeRunOverrides).values([
+      { ...own, bakeDate: "2026-11-30", cutoffHours: null },
+      { ...own, bakeDate: "2026-12-01", cutoffHours: null },
+      { ...own, bakeDate: "2026-12-05", counterStock: 25, cutoffHours: 1 },
+    ]);
+
+    const { overrides } = await loadAvailabilityInput(db, NOW);
+
+    expect(overrides).toHaveLength(2);
+    expect(overrides).toContainEqual({ productId: rohlik, bakeDate: "2026-12-01", ovenTime: "14:30", counterStock: 40, cutoffHours: null });
+    expect(overrides).toContainEqual({ productId: rohlik, bakeDate: "2026-12-05", ovenTime: "14:30", counterStock: 25, cutoffHours: 1 });
   });
 
   it("can run inside a transaction", async () => {

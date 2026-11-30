@@ -7,3 +7,6 @@ export type LocalizedText = { cs: string } & Partial<Record<Exclude<Locale, "cs"
 export function localize(text: LocalizedText, locale: Locale): string {
   return text[locale] || text.cs;
 }
+
+/** A list of texts per language, such as the search descriptors of a Product. A language may have none. */
+export type LocalizedList = Partial<Record<Locale, string[]>>;

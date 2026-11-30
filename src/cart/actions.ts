@@ -6,20 +6,11 @@ import { products } from "@/db/schema";
 import { isBookable, planCart } from "@/lib/availability";
 import { add, choosePickup, remove, setQuantity, split } from "@/lib/cart";
 import { now } from "@/lib/clock";
+import { formInteger as integer, formText as text } from "@/lib/form-data";
 import { getServices } from "@/lib/services";
 import { readCart, writeCart } from "./cookie";
 
 // Server actions are public POST endpoints: every field is checked before it is used.
-
-function integer(formData: FormData, name: string): number | null {
-  const value = formData.get(name);
-  return typeof value === "string" && /^\d{1,9}$/.test(value) ? Number(value) : null;
-}
-
-function text(formData: FormData, name: string): string {
-  const value = formData.get(name);
-  return typeof value === "string" ? value : "";
-}
 
 export async function addToCart(formData: FormData): Promise<void> {
   const productId = integer(formData, "product");

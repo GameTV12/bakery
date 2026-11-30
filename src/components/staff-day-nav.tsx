@@ -8,19 +8,21 @@ const NAV_LINK = "rounded border border-amber-800 px-3 py-2 text-amber-900 hover
 /**
  * The day of a Staff screen that works by day (the desk, the packing list): the day in words and the
  * previous / today / next links. `path` builds the screen's own URL for a day (`deskPath`,
- * `packingPath`); without a day it is today's.
+ * `packingPath`); without a day it is today's. With `noPast` there is no link to the day before today.
  */
 export async function StaffDayNav({
   day,
   today,
   path,
   label,
+  noPast = false,
 }: {
   day: string;
   today: string;
   path: (day?: string) => string;
   /** The aria-label of the links. */
   label: string;
+  noPast?: boolean;
 }) {
   const t = await getTranslations("Staff");
   return (
@@ -29,9 +31,11 @@ export async function StaffDayNav({
         {longDateLabel(day)}
       </p>
       <nav aria-label={label} className="mb-6 flex flex-wrap gap-2">
-        <Link href={path(addDays(day, -1))} className={NAV_LINK}>
-          ← {t("previousDay")}
-        </Link>
+        {!(noPast && day === today) && (
+          <Link href={path(addDays(day, -1))} className={NAV_LINK}>
+            ← {t("previousDay")}
+          </Link>
+        )}
         {day !== today && (
           <Link href={path()} className={NAV_LINK}>
             {t("today")}

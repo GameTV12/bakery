@@ -6,6 +6,7 @@
 import { and, eq, inArray, sql } from "drizzle-orm";
 import { loadAvailabilityInput, loadClosesAt } from "@/db/availability";
 import type { Database, Tx } from "@/db/client";
+import { lockBakeRuns } from "@/db/locks";
 import { products, reservationItems, reservations } from "@/db/schema";
 import { localize } from "@/i18n/localized";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
@@ -13,6 +14,7 @@ import { type CartLine, earliestPickup, isBookable, type Pickup, runFor } from "
 import { MAX_QUANTITY } from "@/lib/cart";
 import { now } from "@/lib/clock";
 import { normalizePhone } from "@/lib/phone";
+import { loadSettings } from "@/settings/service";
 import { NAME_MAX, NOTE_MAX } from "./fields";
 import { decideByLimits, totalMinor } from "./limits";
 import { generatePickupCode } from "./pickup-code";
@@ -55,11 +57,6 @@ export type CreateOptions = {
 const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_FORMAT = /^\d{2}:\d{2}$/;
 
-/** The lock key of a bake date: 2026-12-01 -> 20261201. */
-function dateKey(date: string): number {
-  return Number(date.replaceAll("-", ""));
-}
-
 /**
  * Creates a Reservation. Prices come from the Products, never from the caller. The limits decide
  * between confirmed, pending and "call us". The run's quantity is checked and the Reservation is
@@ -100,16 +97,15 @@ export async function createReservation(
   if (invalid.length > 0 || phone === null) return { kind: "invalid", fields: invalid };
 
   const priced = input.lines.map((l) => ({ ...l, unitPriceMinor: prices.get(l.productId)! }));
-  const decision = decideByLimits(priced);
-  if (decision === "call_us") return { kind: "call_us" };
 
   const generate = options.pickupCode ?? generatePickupCode;
   return db.transaction(async (tx): Promise<CreateResult> => {
+    // The limits are read inside the transaction, so a change the owner has just saved applies at once.
+    const decision = decideByLimits(priced, await loadSettings(tx));
+    if (decision === "call_us") return { kind: "call_us" };
+
     // The lock comes before the availability is read, so a Reservation that waits for it sees the winner's pieces.
-    const key = dateKey(input.pickup.date);
-    for (const productId of [...productIds].sort((a, b) => a - b)) {
-      await tx.execute(sql`SELECT pg_advisory_xact_lock(${productId}, ${key})`);
-    }
+    await lockBakeRuns(tx, productIds, [input.pickup.date]);
 
     const at = now();
     const availability = await loadAvailabilityInput(tx, at);

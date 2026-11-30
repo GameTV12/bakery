@@ -9,7 +9,7 @@ import { customerCookie, staffCookie } from "../../tests/support/staff";
 
 /**
  * THE list of every Staff route. Each later ticket that adds a Staff page or a Staff API route
- * (09, 10, 13, 26) adds it here: one entry with the route as its file path says it (dynamic
+ * (13, 26) adds it here: one entry with the route as its file path says it (dynamic
  * segments in brackets) and one concrete URL. The completeness tests below fail for a route file
  * with no entry, and the other tests walk every entry through the proxy and (for API routes)
  * through the handler itself.
@@ -27,6 +27,14 @@ const STAFF_PAGES = [
   { route: "/staff/peceni/tisk", url: "/staff/peceni/tisk?den=2026-12-02" },
   { route: "/staff/prehled", url: "/staff/prehled" },
   { route: "/staff/prehled", url: "/staff/prehled?nove=1" },
+  { route: "/staff/nastaveni", url: "/staff/nastaveni" },
+  { route: "/staff/nastaveni/vyrobky/novy", url: "/staff/nastaveni/vyrobky/novy" },
+  { route: "/staff/nastaveni/vyrobky/[id]", url: "/staff/nastaveni/vyrobky/1" },
+  { route: "/staff/nastaveni/rozvrh", url: "/staff/nastaveni/rozvrh" },
+  { route: "/staff/nastaveni/rozvrh/[id]", url: "/staff/nastaveni/rozvrh/1" },
+  { route: "/staff/nastaveni/den", url: "/staff/nastaveni/den" },
+  { route: "/staff/nastaveni/den", url: "/staff/nastaveni/den?den=2026-12-02" },
+  { route: "/staff/nastaveni/limity", url: "/staff/nastaveni/limity" },
 ];
 
 type RouteModule = Record<

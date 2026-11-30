@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import type { Database } from "@/db/client";
 import { getServices } from "@/lib/services";
 import type { StatusChange } from "@/reservations/service";
-import { deskPath, parseReservationId } from "./paths";
+import { deskPath, parseId } from "./paths";
 import { getStaffMember } from "./session";
 
 /** The one answer of every Staff API route without a Staff session. */
@@ -22,7 +22,7 @@ export async function reservationAction(
 ): Promise<Response> {
   if (!(await getStaffMember(request.headers))) return unauthorized();
   const { id } = await params;
-  const reservationId = parseReservationId(id);
+  const reservationId = parseId(id);
   const result: StatusChange = reservationId === null ? { kind: "not_found" } : await change(getServices().db, reservationId);
   if (reservationId === null || result.kind === "not_found") {
     return NextResponse.json({ error: "not_found" }, { status: 404 });

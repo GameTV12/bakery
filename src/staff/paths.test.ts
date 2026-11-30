@@ -1,5 +1,23 @@
 import { describe, expect, it } from "vitest";
-import { counterPath, deskPath, overviewPath, packingPath, parseDay, planPath, planPrintPath, parseReservationId, pickupViewPath, safeStaffPath, signInPath } from "./paths";
+import {
+  counterPath,
+  dayStockPath,
+  deskPath,
+  limitsPath,
+  newProductPath,
+  overviewPath,
+  packingPath,
+  parseDay,
+  parseId,
+  pickupViewPath,
+  planPath,
+  planPrintPath,
+  productPath,
+  safeStaffPath,
+  schedulePath,
+  settingsPath,
+  signInPath,
+} from "./paths";
 
 describe("signInPath", () => {
   it("remembers where to come back to, encoded", () => {
@@ -27,6 +45,25 @@ describe("the Bake Plan paths", () => {
     expect(planPrintPath("2026-12-01")).toBe("/staff/peceni/tisk?den=2026-12-01");
     expect(overviewPath()).toBe("/staff/prehled");
     expect(overviewPath(true)).toBe("/staff/prehled?nove=1");
+  });
+});
+
+describe("the settings paths", () => {
+  it("are the list of Products, the Product editor, the schedule, the day and the limits", () => {
+    expect(settingsPath()).toBe("/staff/nastaveni");
+    expect(newProductPath()).toBe("/staff/nastaveni/vyrobky/novy");
+    expect(productPath(7)).toBe("/staff/nastaveni/vyrobky/7");
+    expect(schedulePath()).toBe("/staff/nastaveni/rozvrh");
+    expect(schedulePath(7)).toBe("/staff/nastaveni/rozvrh/7");
+    expect(dayStockPath()).toBe("/staff/nastaveni/den");
+    expect(dayStockPath("2026-12-02")).toBe("/staff/nastaveni/den?den=2026-12-02");
+    expect(limitsPath()).toBe("/staff/nastaveni/limity");
+  });
+
+  it("stay inside the Staff area, so sign-in may send the owner back to them", () => {
+    for (const path of [settingsPath(), newProductPath(), productPath(7), schedulePath(7), dayStockPath("2026-12-02"), limitsPath()]) {
+      expect(safeStaffPath(path)).toBe(path);
+    }
   });
 });
 
@@ -101,14 +138,14 @@ describe("parseDay: the day of the desk", () => {
   );
 });
 
-describe("parseReservationId", () => {
+describe("parseId", () => {
   it("takes a plain number of up to 9 digits", () => {
-    expect(parseReservationId("42")).toBe(42);
-    expect(parseReservationId("0007")).toBe(7);
-    expect(parseReservationId("999999999")).toBe(999_999_999);
+    expect(parseId("42")).toBe(42);
+    expect(parseId("0007")).toBe(7);
+    expect(parseId("999999999")).toBe(999_999_999);
   });
 
   it.each(["", "abc", "-1", "1.5", "1e3", " 12", "12 ", "1234567890", "12abc", "0x10"])("is null for %j", (raw) => {
-    expect(parseReservationId(raw)).toBeNull();
+    expect(parseId(raw)).toBeNull();
   });
 });

@@ -232,6 +232,51 @@ describe("opening hours", () => {
   });
 });
 
+describe("the limits", () => {
+  beforeAll(() => seedAt(E2E_FIXED_NOW));
+
+  it("are 500 Kč and 10 pieces for new Customers, 1,000 Kč for Regulars, 2 No-shows in 90 days and 2,500 Kč prepaid", async () => {
+    const [row] = await db.select().from(schema.settings);
+    expect(row).toMatchObject({
+      newCustomerTotalMinor: 50_000,
+      newCustomerPiecesPerProduct: 10,
+      regularTotalMinor: 100_000,
+      noShowLimit: 2,
+      noShowDays: 90,
+      prepaidTotalMinor: 250_000,
+    });
+  });
+
+  it("are reset by a reseed", async () => {
+    await db.update(schema.settings).set({ newCustomerTotalMinor: 1, regularTotalMinor: 2, prepaidTotalMinor: 3, noShowLimit: 9, noShowDays: 9, newCustomerPiecesPerProduct: 9 });
+    await seedAt(E2E_FIXED_NOW);
+    const [row] = await db.select().from(schema.settings);
+    expect(row).toMatchObject({
+      newCustomerTotalMinor: 50_000,
+      newCustomerPiecesPerProduct: 10,
+      regularTotalMinor: 100_000,
+      noShowLimit: 2,
+      noShowDays: 90,
+      prepaidTotalMinor: 250_000,
+    });
+  });
+});
+
+describe("what the owner changed in the catalog settings", () => {
+  it("loses the days' own numbers and the search descriptors on a reseed", async () => {
+    await seedAt(E2E_FIXED_NOW);
+    const [rohlik] = await db.select().from(schema.products).where(eq(schema.products.slug, "rohlik"));
+    await db.insert(schema.bakeRunOverrides).values({ productId: rohlik.id, bakeDate: "2026-12-02", ovenTime: "14:30", counterStock: 5, cutoffHours: null });
+    await db.update(schema.products).set({ searchDescriptors: { cs: ["kolíček"] } }).where(eq(schema.products.id, rohlik.id));
+
+    await seedAt(E2E_FIXED_NOW);
+
+    expect(await db.select().from(schema.bakeRunOverrides)).toEqual([]);
+    const all = await db.select({ descriptors: schema.products.searchDescriptors }).from(schema.products);
+    expect(all.every((p) => p.descriptors === null)).toBe(true);
+  });
+});
+
 describe.each([
   ["the e2e instant", E2E_FIXED_NOW],
   ["the evening before a clock change", "2027-03-27T20:00:00+01:00"],

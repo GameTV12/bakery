@@ -15,6 +15,7 @@ import { productPhotoPath } from "./photos";
 import {
   account,
   bakePlanVisits,
+  bakeRunOverrides,
   categories,
   products,
   reservationItems,
@@ -36,9 +37,11 @@ type Status = "pending" | "confirmed" | "picked_up" | "cancelled";
 const HOUR = 3_600_000;
 
 /**
- * Resets the demo to a state relative to now(): all Reservations, the catalog, the Standard Schedule,
- * the settings (opening hours, after-Cutoff share) and the owner account. Safe to run any number of times, but it deletes every
- * Reservation and every catalog change that is not in the demo data. Production seeds it by hand.
+ * Resets the demo to a state relative to now(): all Reservations, the catalog (Czech texts only: the
+ * translations and search descriptors go), the Standard Schedule with the days' own numbers, the
+ * settings (opening hours, after-Cutoff share, limits) and the owner account. Safe to run any number of
+ * times, but it deletes every Reservation and every catalog change that is not in the demo data.
+ * Production seeds it by hand.
  */
 export async function seedDemo(db: Database): Promise<void> {
   const instant = now();
@@ -46,6 +49,7 @@ export async function seedDemo(db: Database): Promise<void> {
   await db.transaction(async (tx) => {
     await tx.delete(reservations); // the items go with them
     await tx.delete(bakePlanVisits); // the demo starts as if nobody had opened a plan
+    await tx.delete(bakeRunOverrides); // the schedule below is the demo's, with no day of its own
     const catalog = await seedCatalog(tx);
     await seedSchedule(tx, catalog);
     await tx
@@ -79,6 +83,7 @@ async function seedCatalog(tx: Tx): Promise<Map<string, CatalogEntry>> {
         madeToOrder: p.madeToOrder,
         sortOrder: productIndex + 1,
         photo: productPhotoPath(p.slug),
+        searchDescriptors: null,
       };
       const [saved] = await tx
         .insert(products)

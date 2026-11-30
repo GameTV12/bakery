@@ -1,24 +1,26 @@
-import { and, asc, eq, gte, ne } from "drizzle-orm";
-import type { AvailabilityInput } from "@/lib/availability";
+import { and, asc, eq, gte, lte, ne } from "drizzle-orm";
+import type { AvailabilityInput, RunOverride } from "@/lib/availability";
 import { pragueDate } from "@/lib/clock";
-import type { Database } from "./client";
-import { reservationItems, reservations, settings, standardSchedule } from "./schema";
+import { loadSettings } from "@/settings/service";
+import type { Queryable } from "./client";
+import { bakeRunOverrides, reservationItems, reservations, standardSchedule } from "./schema";
 
-/** What the availability rules use when the settings row is missing. */
-export const DEFAULT_SETTINGS = { opensAt: "09:00", closesAt: "21:00", afterCutoffSharePercent: 50 };
-
-/** A database or a transaction: ticket 06 loads this inside the transaction that creates a Reservation. */
-type Queryable = Pick<Database, "select">;
+/** The days' own numbers of Bake Runs on `from` and later days, or only up to `to`. */
+export function loadRunOverrides(db: Queryable, from: string, to?: string): Promise<RunOverride[]> {
+  return db
+    .select()
+    .from(bakeRunOverrides)
+    .where(and(gte(bakeRunOverrides.bakeDate, from), to ? lte(bakeRunOverrides.bakeDate, to) : undefined));
+}
 
 /**
- * Everything the availability module needs, as of the instant `at`: the Standard Schedule, the
- * settings, and the items of Reservations that are not cancelled and bake today or later (earlier
- * days can no longer be reserved, so they are not needed).
+ * Everything the availability module needs, as of the instant `at`: the Standard Schedule, the days'
+ * own numbers from today on, the settings, and the items of Reservations that are not cancelled and
+ * bake today or later (earlier days can no longer be reserved, so they are not needed).
  */
 export async function loadAvailabilityInput(db: Queryable, at: Date): Promise<AvailabilityInput> {
   // In id order, so that the last of two rows for the same Product and oven time wins, as in `servingRun` and the Bake Plan.
   const schedule = await db.select().from(standardSchedule).orderBy(asc(standardSchedule.id));
-  const [settingsRow] = await db.select().from(settings).where(eq(settings.id, 1));
   const items = await db
     .select({
       productId: reservationItems.productId,
@@ -31,7 +33,8 @@ export async function loadAvailabilityInput(db: Queryable, at: Date): Promise<Av
     .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
     .where(and(ne(reservations.status, "cancelled"), gte(reservationItems.bakeDate, pragueDate(at))));
 
-  const { opensAt, closesAt, afterCutoffSharePercent } = settingsRow ?? DEFAULT_SETTINGS;
+  const overrides = await loadRunOverrides(db, pragueDate(at));
+  const { opensAt, closesAt, afterCutoffSharePercent } = await loadSettings(db);
   return {
     schedule: schedule.map(({ productId, weekdays, ovenTime, cutoffHours, counterStock }) => ({
       productId,
@@ -41,6 +44,7 @@ export async function loadAvailabilityInput(db: Queryable, at: Date): Promise<Av
       counterStock,
     })),
     reserved: items,
+    overrides,
     opensAt,
     closesAt,
     afterCutoffSharePercent,
@@ -50,6 +54,5 @@ export async function loadAvailabilityInput(db: Queryable, at: Date): Promise<Av
 
 /** Closing time ("HH:mm") from the settings, or the default when there is no settings row. */
 export async function loadClosesAt(db: Queryable): Promise<string> {
-  const [row] = await db.select({ closesAt: settings.closesAt }).from(settings).where(eq(settings.id, 1));
-  return row?.closesAt ?? DEFAULT_SETTINGS.closesAt;
+  return (await loadSettings(db)).closesAt;
 }

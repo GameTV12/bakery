@@ -5,7 +5,7 @@
  * Dates are Prague calendar dates (YYYY-MM-DD) and times are Prague wall-clock "HH:mm".
  */
 
-import { cutoffAt, type ScheduleEntry, servingRun } from "@/lib/availability";
+import { cutoffAt, type RunOverride, runsOn, type ScheduleEntry } from "@/lib/availability";
 
 /** An item of a Reservation of any status that bakes on the plan's day. */
 export type PlanItem = {
@@ -47,24 +47,21 @@ export type DayPlan = { runs: PlanRun[]; changes: PlanChanges | null };
 
 /**
  * The runs of a day, sorted by oven time (equal times keep the order of `schedule`), with their
- * numbers. `items` are the reservation items with this bake date, cancelled ones included.
- * `since` is the Staff member's previous visit, or null on a first visit.
+ * numbers. `overrides` are the days' own numbers (Counter Stock, Cutoff). `items` are the reservation
+ * items with this bake date, cancelled ones included. `since` is the Staff member's previous visit, or null on a first visit.
  */
 export function planDay(input: {
   date: string;
   now: Date;
   schedule: ScheduleEntry[];
+  overrides: RunOverride[];
   items: PlanItem[];
   since: Date | null;
 }): DayPlan {
-  const { date, now, schedule, items, since } = input;
+  const { date, now, schedule, overrides, items, since } = input;
 
-  // One run per Product and oven time: the entry `servingRun` picks for a pickup at that oven time
-  // (the last schedule row wins, as in the availability rules).
-  const entries = schedule.filter((e) => {
-    const own = schedule.filter((other) => other.productId === e.productId);
-    return servingRun(own, date, e.ovenTime) === e;
-  });
+  // The same runs, with the same numbers, as the availability rules see.
+  const entries = runsOn(schedule, date, overrides);
   // Array.sort is stable, so equal oven times keep the menu order the caller passed.
   entries.sort((a, b) => a.ovenTime.localeCompare(b.ovenTime));
 

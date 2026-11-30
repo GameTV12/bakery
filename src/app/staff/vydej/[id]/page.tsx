@@ -14,7 +14,7 @@ import { getServices } from "@/lib/services";
 import { getCounterReservation } from "@/reservations/counter";
 import { isOpen } from "@/reservations/status";
 import { requireStaff } from "@/staff/guard";
-import { counterPath, parseReservationId, pickupViewPath } from "@/staff/paths";
+import { counterPath, parseId, pickupViewPath } from "@/staff/paths";
 
 // The pickup view shows live data and the signed-in Staff member: never prerender or cache it.
 export const dynamic = "force-dynamic";
@@ -26,7 +26,7 @@ export const metadata: Metadata = { title: "Bakery8 – vydání", robots: { ind
 const LOCALE = DEFAULT_LOCALE;
 
 export default async function PickupViewPage({ params }: { params: Promise<{ id: string }> }) {
-  const id = parseReservationId((await params).id);
+  const id = parseId((await params).id);
   // Every Staff page checks the session itself: the proxy is not the only line of defence.
   const staff = await requireStaff(id === null ? counterPath() : pickupViewPath(id));
   if (id === null) notFound();

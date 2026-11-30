@@ -9,7 +9,10 @@ import {
   type ReservedItem,
   pickupTimes,
   planCart,
+  type RunOverride,
   runFor,
+  runOfDay,
+  runsOn,
   type ScheduleEntry,
   servingRun,
 } from "./availability";
@@ -22,6 +25,7 @@ function inputAt(now: string, over: Partial<AvailabilityInput> = {}): Availabili
   return {
     schedule: [],
     reserved: [],
+    overrides: [],
     ...HOURS,
     afterCutoffSharePercent: 50,
     now: new Date(now),
@@ -226,6 +230,93 @@ describe("runFor", () => {
     const input = inputAt("2026-10-20T10:00:00+02:00", { schedule: [entry({ ovenTime: "06:00", cutoffHours: 24 })] });
     const run = runFor(input, ROHLIK, { date: "2026-10-25", time: "09:00" });
     expect(run?.cutoffAt.toISOString()).toBe("2026-10-24T05:00:00.000Z"); // 07:00 in Prague (UTC+2)
+  });
+});
+
+function override(over: Partial<RunOverride> = {}): RunOverride {
+  return { productId: ROHLIK, bakeDate: "2026-12-01", ovenTime: "14:30", counterStock: 40, cutoffHours: null, ...over };
+}
+
+describe("runOfDay", () => {
+  const standard = entry({ ovenTime: "14:30", cutoffHours: 2, counterStock: 60 });
+
+  it("is the entry itself when the day has no numbers of its own", () => {
+    expect(runOfDay(standard, "2026-12-01", [])).toBe(standard);
+  });
+
+  it("gives the entry with the day's Counter Stock, and keeps its Cutoff when the day's is null", () => {
+    expect(runOfDay(standard, "2026-12-01", [override({ counterStock: 40 })])).toEqual({
+      ...standard,
+      counterStock: 40,
+      cutoffHours: 2,
+    });
+  });
+
+  it("gives the day's Cutoff when it has one", () => {
+    expect(runOfDay(standard, "2026-12-01", [override({ counterStock: 100, cutoffHours: 1 })])).toMatchObject({
+      counterStock: 100,
+      cutoffHours: 1,
+    });
+  });
+
+  it.each([
+    ["another day", { bakeDate: "2026-12-02" }],
+    ["another oven time", { ovenTime: "06:00" }],
+    ["another Product", { productId: HOUSKA }],
+  ])("ignores the numbers of %s", (_name, other) => {
+    expect(runOfDay(standard, "2026-12-01", [override(other)])).toBe(standard);
+  });
+});
+
+describe("runsOn", () => {
+  const early = entry({ ovenTime: "06:00", counterStock: 120 });
+  const afternoon = entry({ ovenTime: "14:30", counterStock: 60 });
+  const houska = entry({ productId: HOUSKA, ovenTime: "06:00", counterStock: 100 });
+
+  it("lists the runs of the weekday, in the order of the schedule", () => {
+    const wednesdayOnly = entry({ ovenTime: "07:00", weekdays: [3] });
+    expect(runsOn([afternoon, wednesdayOnly, houska, early], "2026-12-01", [])).toEqual([afternoon, houska, early]);
+  });
+
+  it("has one run per Product and oven time: the last row wins", () => {
+    const first = entry({ ovenTime: "14:30", counterStock: 10 });
+    const second = entry({ ovenTime: "14:30", counterStock: 20 });
+    expect(runsOn([first, houska, second], "2026-12-01", []).map((e) => e.counterStock)).toEqual([100, 20]);
+  });
+
+  it("gives every run the day's own numbers", () => {
+    const runs = runsOn([early, afternoon], "2026-12-01", [override({ counterStock: 40 })]);
+    expect(runs.map((e) => e.counterStock)).toEqual([120, 40]);
+  });
+});
+
+describe("runFor with a day's own numbers", () => {
+  const schedule = [entry({ ovenTime: "06:00", cutoffHours: 12, counterStock: 120 }), entry({ ovenTime: "14:30" })];
+  const afterCutoff = "2026-12-01T13:00:00+01:00"; // the 14:30 run's Cutoff is 12:30
+  const runWith = (overrides: RunOverride[], date = "2026-12-01", now = afterCutoff) =>
+    runFor(inputAt(now, { schedule, overrides }), ROHLIK, { date, time: "15:30" });
+
+  it("changes the Counter Stock and so the share after the Cutoff, on that day only", () => {
+    expect(runWith([override({ counterStock: 40 })])).toMatchObject({ counterStock: 40, available: 20 });
+    expect(runWith([override({ counterStock: 40 })], "2026-12-02", "2026-12-02T13:00:00+01:00")).toMatchObject({
+      counterStock: 60,
+      available: 30,
+    });
+  });
+
+  it("leaves another oven time and another Product alone", () => {
+    const others = [override({ ovenTime: "06:00" }), override({ productId: HOUSKA })];
+    expect(runWith(others)).toMatchObject({ counterStock: 60, available: 30 });
+  });
+
+  it("keeps the entry's Cutoff when the day has none of its own", () => {
+    expect(runWith([override({ cutoffHours: null })])?.cutoffAt.toISOString()).toBe("2026-12-01T11:30:00.000Z"); // 12:30
+  });
+
+  it("moves the Cutoff to the day's own one", () => {
+    const run = runWith([override({ counterStock: 100, cutoffHours: 1 })]); // Cutoff 13:30, so 13:00 is still before it
+    expect(run?.cutoffAt.toISOString()).toBe("2026-12-01T12:30:00.000Z");
+    expect(run?.available).toBeNull();
   });
 });
 

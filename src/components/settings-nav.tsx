@@ -1,0 +1,33 @@
+import Link from "next/link";
+import { getTranslations } from "next-intl/server";
+import { dayStockPath, limitsPath, schedulePath, settingsPath } from "@/staff/paths";
+
+type Part = "products" | "schedule" | "day" | "limits";
+
+/** The sub-navigation of every settings page: Products, the Standard Schedule, one day's Counter Stock, the limits. */
+export async function SettingsNav({ current }: { current: Part }) {
+  const t = await getTranslations("Settings");
+  const parts: { part: Part; href: string }[] = [
+    { part: "products", href: settingsPath() },
+    { part: "schedule", href: schedulePath() },
+    { part: "day", href: dayStockPath() },
+    { part: "limits", href: limitsPath() },
+  ];
+
+  return (
+    <nav aria-label={t("menu")} className="mb-6 flex flex-wrap gap-2">
+      {parts.map(({ part, href }) => (
+        <Link
+          key={part}
+          href={href}
+          aria-current={part === current ? "page" : undefined}
+          className={`rounded px-3 py-2 ${
+            part === current ? "bg-amber-800 font-semibold text-white" : "border border-amber-800 text-amber-900 hover:bg-amber-100"
+          }`}
+        >
+          {t(part)}
+        </Link>
+      ))}
+    </nav>
+  );
+}

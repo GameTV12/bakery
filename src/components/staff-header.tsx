@@ -1,13 +1,13 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/staff/actions";
-import { counterPath, deskPath, overviewPath, packingPath, planPath } from "@/staff/paths";
+import { counterPath, deskPath, overviewPath, packingPath, planPath, settingsPath } from "@/staff/paths";
 
-type Section = "desk" | "counter" | "packing" | "plan" | "overview";
+type Section = "desk" | "counter" | "packing" | "plan" | "overview" | "settings";
 
 /**
- * The header of every Staff page: where to go (the desk, the pickup counter, the packing list, the Bake Plan, the overview) and
- * the sign-out button. `current` marks the section the page belongs to.
+ * The header of every Staff page: where to go (the desk, the pickup counter, the packing list, the Bake
+ * Plan, the overview, the settings) and the sign-out button. `current` marks the section the page belongs to.
  */
 export async function StaffHeader({ name, current }: { name: string; current: Section }) {
   const t = await getTranslations("StaffHeader");
@@ -17,6 +17,7 @@ export async function StaffHeader({ name, current }: { name: string; current: Se
     { section: "packing", href: packingPath(), label: t("packing") },
     { section: "plan", href: planPath(), label: t("plan") },
     { section: "overview", href: overviewPath(), label: t("overview") },
+    { section: "settings", href: settingsPath(), label: t("settings") },
   ];
 
   return (
