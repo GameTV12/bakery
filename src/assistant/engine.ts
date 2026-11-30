@@ -1,5 +1,5 @@
 /**
- * The assistant's engine, one for every channel (the web chat and Staff phone entry today, Telegram later).
+ * The assistant's engine, one for every channel (the web chat, Staff phone entry and the Telegram bot).
  * It is pure apart from the model call: the channel loads the catalog, the availability and the carts,
  * and shows the result. The engine never writes a cart: its answer has cards, notices and a question, and
  * only the Customer's click on a card changes the cart. It also has no input for a name or a phone.

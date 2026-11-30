@@ -1,0 +1,177 @@
+import { describe, expect, it, vi } from "vitest";
+import { createTelegram, TelegramError } from "./telegram";
+
+const TOKEN = "123456:SECRET-token_value";
+
+/** A Bot API answer as the server sends it. */
+const answer = (body: unknown, status = 200) => vi.fn(async () => Response.json(body, { status }));
+const ok = (result: unknown = true) => answer({ ok: true, result });
+
+type Call = [url: string, init: RequestInit];
+const firstCall = (fetchFn: ReturnType<typeof answer>) => fetchFn.mock.calls[0] as unknown as Call;
+
+describe("the real Telegram client", () => {
+  it("posts the parameters as JSON to the method's URL and gives back the result", async () => {
+    const fetchFn = ok({ message_id: 77 });
+
+    const sent = await createTelegram({ token: TOKEN }, fetchFn).sendMessage({ chat_id: 1001, text: "Ahoj" });
+
+    expect(sent).toEqual({ message_id: 77 });
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const [url, init] = firstCall(fetchFn);
+    expect(url).toBe(`https://api.telegram.org/bot${TOKEN}/sendMessage`);
+    expect(init.method).toBe("POST");
+    expect(new Headers(init.headers).get("content-type")).toBe("application/json");
+    expect(JSON.parse(init.body as string)).toEqual({ chat_id: 1001, text: "Ahoj" });
+  });
+
+  const methods: [method: string, params: object][] = [
+    ["sendMessage", { chat_id: 1, text: "Ahoj", reply_markup: { inline_keyboard: [[{ text: "Ano", callback_data: "menu" }]] } }],
+    ["sendPhoto", { chat_id: 1, photo: "https://x.cz/a.jpg", caption: "c", reply_markup: { inline_keyboard: [[{ text: "Ano", callback_data: "menu" }]] } }],
+    ["editMessageText", { chat_id: 1, message_id: 5, text: "t", reply_markup: { inline_keyboard: [] } }],
+    ["editMessageReplyMarkup", { chat_id: 1, message_id: 5, reply_markup: { inline_keyboard: [] } }],
+    ["deleteMessage", { chat_id: 1, message_id: 5 }],
+    ["answerCallbackQuery", { callback_query_id: "q1", text: "ok" }],
+    ["sendChatAction", { chat_id: 1, action: "typing" }],
+    ["setWebhook", { url: "https://x.cz/hook", secret_token: "s", allowed_updates: ["message", "callback_query"] }],
+    ["setMyCommands", { commands: [{ command: "menu", description: "d" }], language_code: "en" }],
+  ];
+
+  it.each(methods)("calls %s by its own name, with exactly its parameters as the JSON body", async (method, params) => {
+    const fetchFn = ok();
+    const client = createTelegram({ token: TOKEN }, fetchFn) as unknown as Record<string, (params: object) => Promise<unknown>>;
+
+    await client[method](params);
+
+    expect(fetchFn).toHaveBeenCalledTimes(1);
+    const [url, init] = firstCall(fetchFn);
+    expect(url).toBe(`https://api.telegram.org/bot${TOKEN}/${method}`);
+    expect(JSON.parse(init.body as string)).toEqual(params);
+  });
+
+  it("covers every method of the client", () => {
+    const client = createTelegram({ token: TOKEN }, ok());
+
+    expect(Object.keys(client).sort()).toEqual(methods.map(([method]) => method).sort());
+  });
+
+  it("rejects with the Bot API's own error", async () => {
+    const fetchFn = answer({ ok: false, error_code: 400, description: "Bad Request: message to edit not found" }, 400);
+
+    const error = await createTelegram({ token: TOKEN }, fetchFn)
+      .editMessageText({ chat_id: 1, message_id: 5, text: "t" })
+      .catch((e: unknown) => e);
+
+    expect(error).toBeInstanceOf(TelegramError);
+    expect(error).toMatchObject({ method: "editMessageText", code: 400, description: "Bad Request: message to edit not found" });
+    expect((error as TelegramError).message).toBe("editMessageText: 400 Bad Request: message to edit not found");
+  });
+
+  it("rejects with a TelegramError on an answer that is not JSON, and on a network error", async () => {
+    const html = vi.fn(async () => new Response("<html>Bad gateway</html>", { status: 502 }));
+    const down = vi.fn(async () => {
+      throw new TypeError("fetch failed");
+    });
+
+    await expect(createTelegram({ token: TOKEN }, html).sendChatAction({ chat_id: 1, action: "typing" })).rejects.toMatchObject({
+      name: "TelegramError",
+      method: "sendChatAction",
+      code: 502,
+    });
+    await expect(createTelegram({ token: TOKEN }, down).sendChatAction({ chat_id: 1, action: "typing" })).rejects.toMatchObject({
+      name: "TelegramError",
+      method: "sendChatAction",
+      code: 0,
+    });
+  });
+
+  it("rejects without a token, and then sends nothing", async () => {
+    const fetchFn = ok();
+
+    for (const token of [undefined, ""]) {
+      await expect(createTelegram({ token }, fetchFn).sendMessage({ chat_id: 1, text: "x" })).rejects.toBeInstanceOf(TelegramError);
+    }
+    expect(fetchFn).not.toHaveBeenCalled();
+  });
+
+  it("waits the 429's retry_after (2 seconds) and tries once more", async () => {
+    const fetchFn = vi
+      .fn()
+      .mockResolvedValueOnce(Response.json({ ok: false, error_code: 429, description: "Too Many Requests: retry after 2", parameters: { retry_after: 2 } }, { status: 429 }))
+      .mockResolvedValueOnce(Response.json({ ok: true, result: { message_id: 9 } }));
+    const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
+
+    const sent = await createTelegram({ token: TOKEN }, fetchFn, sleep).sendMessage({ chat_id: 1, text: "x" });
+
+    expect(sent).toEqual({ message_id: 9 });
+    expect(sleep).toHaveBeenCalledExactlyOnceWith(2000);
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+  });
+
+  it("waits 10 seconds at most: a longer retry_after rejects at once", async () => {
+    const waits = (seconds: number) =>
+      vi
+        .fn()
+        .mockResolvedValueOnce(Response.json({ ok: false, error_code: 429, description: `Too Many Requests: retry after ${seconds}`, parameters: { retry_after: seconds } }, { status: 429 }))
+        .mockResolvedValueOnce(Response.json({ ok: true, result: true }));
+    const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
+
+    await createTelegram({ token: TOKEN }, waits(10), sleep).sendChatAction({ chat_id: 1, action: "typing" });
+    expect(sleep).toHaveBeenCalledExactlyOnceWith(10_000);
+
+    sleep.mockClear();
+    const tooLong = waits(11);
+    await expect(createTelegram({ token: TOKEN }, tooLong, sleep).sendChatAction({ chat_id: 1, action: "typing" })).rejects.toMatchObject({ code: 429 });
+    expect(sleep).not.toHaveBeenCalled();
+    expect(tooLong).toHaveBeenCalledTimes(1);
+  });
+
+  it("tries only once more, also when the second answer is a 429 too", async () => {
+    const fetchFn = answer({ ok: false, error_code: 429, description: "Too Many Requests: retry after 1", parameters: { retry_after: 1 } }, 429);
+    const sleep = vi.fn<(ms: number) => Promise<void>>(async () => {});
+
+    await expect(createTelegram({ token: TOKEN }, fetchFn, sleep).sendMessage({ chat_id: 1, text: "x" })).rejects.toMatchObject({ code: 429 });
+
+    expect(fetchFn).toHaveBeenCalledTimes(2);
+    expect(sleep).toHaveBeenCalledTimes(1);
+  });
+
+  it("gives every request a timeout signal", async () => {
+    const fetchFn = ok();
+
+    await createTelegram({ token: TOKEN }, fetchFn).sendChatAction({ chat_id: 1, action: "typing" });
+
+    expect(firstCall(fetchFn)[1].signal).toBeInstanceOf(AbortSignal);
+  });
+
+  it("sends well-formed strings: a lone surrogate (an emoji cut in the middle) becomes the replacement character", async () => {
+    const fetchFn = ok({ message_id: 1 });
+
+    await createTelegram({ token: TOKEN }, fetchFn).sendMessage({
+      chat_id: 1,
+      text: "ab\ud83d",
+      reply_markup: { inline_keyboard: [[{ text: "\ude00x", callback_data: "menu" }]] },
+    });
+
+    expect(JSON.parse(firstCall(fetchFn)[1].body as string)).toEqual({
+      chat_id: 1,
+      text: "ab�",
+      reply_markup: { inline_keyboard: [[{ text: "�x", callback_data: "menu" }]] },
+    });
+  });
+
+  it("never puts the token in an error: not for a network error that names the URL, not for a description that does", async () => {
+    const down = vi.fn(async (url: unknown) => {
+      throw new TypeError(`fetch failed: ${String(url)}`);
+    });
+    const echo = answer({ ok: false, error_code: 401, description: `Unauthorized: bot${TOKEN}` }, 401);
+
+    for (const fetchFn of [down, echo]) {
+      const error = (await createTelegram({ token: TOKEN }, fetchFn)
+        .sendMessage({ chat_id: 1, text: "x" })
+        .catch((e: unknown) => e)) as TelegramError;
+      expect(JSON.stringify([error.message, error.description, error.method, error.stack])).not.toContain("SECRET-token_value");
+      expect(error.cause).toBeUndefined();
+    }
+  });
+});

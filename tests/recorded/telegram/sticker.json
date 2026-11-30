@@ -1,0 +1,34 @@
+{
+  "update_id": 900000008,
+  "message": {
+    "message_id": 48,
+    "from": {
+      "id": 1000000001,
+      "is_bot": false,
+      "first_name": "Jana",
+      "last_name": "Nováková",
+      "username": "jana_novakova",
+      "language_code": "cs"
+    },
+    "chat": {
+      "id": 1000000001,
+      "first_name": "Jana",
+      "last_name": "Nováková",
+      "username": "jana_novakova",
+      "type": "private"
+    },
+    "date": 1796115600,
+    "sticker": {
+      "width": 512,
+      "height": 512,
+      "emoji": "👍",
+      "set_name": "Thumbs",
+      "is_animated": false,
+      "is_video": false,
+      "type": "regular",
+      "file_id": "CAACAgIAAxkBAAIE",
+      "file_unique_id": "AgADd",
+      "file_size": 7000
+    }
+  }
+}

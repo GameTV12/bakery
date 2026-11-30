@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resolveLocale } from "./locale";
+import { resolveLocale, toLocale } from "./locale";
 
 describe("resolveLocale", () => {
   it("uses a valid cookie before anything else", () => {
@@ -33,6 +33,12 @@ describe("resolveLocale", () => {
     expect(resolveLocale({ acceptLanguage: "fr, de;q=0.5" })).toBe("cs");
   });
 
+  it.each(["constructor", "toString", "__proto__", "hasOwnProperty", "valueOf"])("does not take the word %s for a language (Accept-Language)", (word) => {
+    expect(resolveLocale({ acceptLanguage: word })).toBe("cs");
+    expect(resolveLocale({ acceptLanguage: `${word}, en` })).toBe("en");
+    expect(resolveLocale({ acceptLanguage: `${word}-GB;q=0.9, ru;q=0.5` })).toBe("ru");
+  });
+
   it("treats Slovak as Czech", () => {
     expect(resolveLocale({ acceptLanguage: "sk-SK,sk;q=0.9" })).toBe("cs");
     expect(resolveLocale({ acceptLanguage: "sk, en;q=0.5" })).toBe("cs");
@@ -52,5 +58,15 @@ describe("resolveLocale", () => {
     expect(resolveLocale({ staffArea: false, cookie: "en", acceptLanguage: "en-US" })).toBe("en");
     expect(resolveLocale({ staffArea: false, acceptLanguage: "ru" })).toBe("ru");
     expect(resolveLocale({ cookie: "uk" })).toBe("uk");
+  });
+});
+
+describe("toLocale", () => {
+  it("reads a language tag: the primary language, in any case, with Slovak as Czech", () => {
+    expect(["cs-CZ", "EN-gb", "vi", "uk-UA", "ru", "sk", "SK-sk"].map(toLocale)).toEqual(["cs", "en", "vi", "uk", "ru", "cs", "cs"]);
+  });
+
+  it.each(["de", "", "constructor", "toString", "__proto__", "hasOwnProperty", "valueOf", "constructor-x"])("gives nothing for %j", (tag) => {
+    expect(toLocale(tag)).toBeUndefined();
   });
 });

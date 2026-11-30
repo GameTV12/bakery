@@ -1,0 +1,29 @@
+{
+  "update_id": 900000006,
+  "message": {
+    "message_id": 46,
+    "from": {
+      "id": 1000000001,
+      "is_bot": false,
+      "first_name": "Jana",
+      "last_name": "Nováková",
+      "username": "jana_novakova",
+      "language_code": "cs"
+    },
+    "chat": {
+      "id": 1000000001,
+      "first_name": "Jana",
+      "last_name": "Nováková",
+      "username": "jana_novakova",
+      "type": "private"
+    },
+    "date": 1796115600,
+    "voice": {
+      "duration": 3,
+      "mime_type": "audio/ogg",
+      "file_id": "AwACAgIAAxkBAAID",
+      "file_unique_id": "AgADc",
+      "file_size": 9800
+    }
+  }
+}

@@ -1,0 +1,27 @@
+{
+  "update_id": 900000004,
+  "callback_query": {
+    "id": "4382901234567890124",
+    "from": {
+      "id": 1000000001,
+      "is_bot": false,
+      "first_name": "Jana",
+      "last_name": "Nováková",
+      "username": "jana_novakova",
+      "language_code": "cs"
+    },
+    "message": {
+      "message_id": 44,
+      "chat": {
+        "id": 1000000001,
+        "first_name": "Jana",
+        "last_name": "Nováková",
+        "username": "jana_novakova",
+        "type": "private"
+      },
+      "date": 0
+    },
+    "chat_instance": "-3329440019318267291",
+    "data": "option:0"
+  }
+}

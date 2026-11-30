@@ -1,0 +1,18 @@
+{
+  "update_id": 900000011,
+  "channel_post": {
+    "message_id": 51,
+    "sender_chat": {
+      "id": -1009876543210,
+      "title": "Novinky",
+      "type": "channel"
+    },
+    "chat": {
+      "id": -1009876543210,
+      "title": "Novinky",
+      "type": "channel"
+    },
+    "date": 1796115600,
+    "text": "Nový koláč!"
+  }
+}

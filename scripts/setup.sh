@@ -384,7 +384,7 @@ if begin_stage "Local secrets" BETTER_AUTH_SECRET TELEGRAM_WEBHOOK_SECRET; then
   say "Generating the secrets that need no account (64 hex characters each)."
   has_value BETTER_AUTH_SECRET || write_env BETTER_AUTH_SECRET "$(random_hex)"
   has_value TELEGRAM_WEBHOOK_SECRET || write_env TELEGRAM_WEBHOOK_SECRET "$(random_hex)"
-  note "The webhook secret is registered with Telegram by code later (ticket 14)."
+  note "The webhook secret is registered with Telegram by 'npm run telegram:setup' after the deploy (ticket 14)."
 fi
 
 # ── Stage 4: Vercel AI Gateway ────────────────────────────────────────────
@@ -421,6 +421,7 @@ if begin_stage "Telegram: bot" TELEGRAM_BOT_TOKEN TELEGRAM_BOT_USERNAME; then
   step "BotFather replies with the bot token. Copy it."
   capture_secret TELEGRAM_BOT_TOKEN "Paste the bot token:"
   capture TELEGRAM_BOT_USERNAME "Bot username (with or without @):" without_at
+  note "After the first deploy run 'npm run telegram:setup': it connects the bot's webhook to the site and sets its commands."
 fi
 
 # ── Stage 7: Telegram Login ───────────────────────────────────────────────

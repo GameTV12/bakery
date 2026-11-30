@@ -15,3 +15,7 @@
   - an auth date older than 24 hours (fake clock).
 - [ ] The Customer is identified by their Telegram account. Their name, and their verified phone if already shared, are prefilled.
 - [ ] The layout fits Telegram's in-app browser and follows its theme.
+
+## Comments
+
+- From ticket 14: `registerBot` (`src/telegram/setup.ts`, `npm run telegram:setup`) sets the webhook and the commands; the menu button goes there. `publicUrl` in `src/lib/public-url.ts` builds an address on the public site. The bot's cart (`telegram_chats`) and the website's (a cookie) are two carts.

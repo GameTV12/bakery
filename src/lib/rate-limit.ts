@@ -7,7 +7,7 @@ import { now } from "./clock";
 /** Web checkout: 10 attempts per IP per hour (spec: Anti-spam). */
 export const CHECKOUT_LIMIT = { limit: 10, windowMs: 3_600_000 };
 
-/** The assistant: 30 messages per IP per 10 minutes (spec: Anti-spam). */
+/** The assistant: 30 messages per 10 minutes, per IP on the website and per chat in Telegram (spec: Anti-spam). */
 export const ASSISTANT_LIMIT = { limit: 30, windowMs: 600_000 };
 
 /** The Customer's IP behind Vercel's proxy: the first entry of x-forwarded-for, then x-real-ip, then one shared key. */
@@ -19,19 +19,20 @@ export function clientIp(headers: Headers): string {
 /**
  * A sliding-window rate limit that lives in Postgres, because serverless instances share no memory.
  * An attempt is allowed when fewer than `limit` allowed attempts were made in the last `windowMs`,
- * and only allowed attempts are recorded. So the rule is exactly "at most `limit` per IP in any
+ * and only allowed attempts are recorded. So the rule is exactly "at most `limit` per `who` in any
  * window": a client that keeps retrying is let in once its earlier attempts leave the window, and a flood
- * adds no rows. The IP is stored only as a SHA-256 hash.
+ * adds no rows. `who` is the IP of a web client, or the chat id of a Telegram chat (the IP behind a
+ * webhook is Telegram's); it is stored only as a SHA-256 hash.
  * The count and the insert run in one transaction under a lock on the (bucket, key) pair, so
  * simultaneous attempts cannot slip past the limit.
  */
 export async function rateLimit(
   db: Database,
   bucket: string,
-  ip: string,
+  who: string,
   { limit, windowMs }: { limit: number; windowMs: number },
 ): Promise<{ allowed: boolean }> {
-  const key = createHash("sha256").update(ip).digest("hex");
+  const key = createHash("sha256").update(who).digest("hex");
   const at = now();
   const windowStart = new Date(at.getTime() - windowMs);
 

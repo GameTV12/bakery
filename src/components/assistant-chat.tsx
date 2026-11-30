@@ -2,7 +2,8 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
-import type { ChatAnswer, ChatCard } from "@/assistant/chat";
+import type { ChatAnswer } from "@/assistant/chat";
+import type { ChatCard } from "@/assistant/present";
 import type { Conversation } from "@/assistant/conversation";
 import { MESSAGE_MAX } from "@/assistant/fields";
 import type { Cart } from "@/lib/cart";

@@ -1,0 +1,45 @@
+{
+  "Pickup": {
+    "today": "hôm nay",
+    "tomorrow": "ngày mai",
+    "at": "{day} lúc {time}"
+  },
+  "ProductPhoto": {
+    "label": "ảnh minh họa"
+  },
+  "Telegram": {
+    "start": "Xin chào, tôi là trợ lý của tiệm bánh Bakery8. Hãy viết theo cách của bạn xem bạn muốn gì, ví dụ “bánh hạt anh túc và 2 bánh rohlík”, hoặc chọn từ thực đơn. Không có gì được thêm vào giỏ hàng cho đến khi bạn bấm +.",
+    "privacy": "Vui lòng không viết tên hay số điện thoại của bạn ở đây.",
+    "demo": "Bakery8 – tiệm bánh hư cấu, bản demo. Vui lòng không nhập dữ liệu thật.",
+    "menu": "Chọn danh mục:",
+    "category": "{category}: chọn sản phẩm",
+    "back": "← Danh mục",
+    "emptyMenu": "Thực đơn đang được chuẩn bị.",
+    "product": "{name} – {price}",
+    "answers": "→ {phrase}",
+    "earliest": "Sớm nhất: {when}",
+    "unavailable": "Không thể đặt trước trong {days} ngày tới.",
+    "add": "+ Thêm {count} cái vào giỏ",
+    "set": "Đổi thành {count} cái trong giỏ",
+    "remove": "Xóa khỏi giỏ",
+    "less": "− {name}",
+    "more": "+ {name}",
+    "inCart": "Trong giỏ: {count}× {name}",
+    "removed": "Đã xóa khỏi giỏ: {name}",
+    "notInCart": "Sản phẩm này không có trong giỏ.",
+    "gone": "Sản phẩm này không còn trong thực đơn.",
+    "cart": "🛒 Giỏ hàng, tổng cộng {total}",
+    "cartLine": "{count}× {name} – {price}",
+    "cartEmpty": "🛒 Giỏ hàng trống.",
+    "overloaded": "Trợ lý AI đang quá tải, vui lòng chọn từ thực đơn",
+    "rateLimited": "Quá nhiều tin nhắn. Vui lòng thử lại sau ít phút.",
+    "tooLong": "Tin nhắn quá dài, vui lòng viết tối đa {max} ký tự.",
+    "textOnly": "Tôi chỉ hiểu tin nhắn văn bản. Vui lòng viết bạn muốn gì.",
+    "chosen": "→ {option}",
+    "expired": "Nút này không còn hiệu lực.",
+    "commandStart": "Cách bot hoạt động",
+    "commandMenu": "Thực đơn theo danh mục",
+    "failed": "Đã xảy ra lỗi. Vui lòng thử lại.",
+    "commandCart": "Giỏ hàng"
+  }
+}

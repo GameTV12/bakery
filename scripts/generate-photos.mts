@@ -1,17 +1,20 @@
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { generateImage } from "ai";
 import sharp from "sharp";
 import { DEMO_CATALOG } from "../src/db/demo-data";
 import { PHOTO_SUBJECTS } from "../src/db/photo-subjects";
-import { PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH, productPhotoPath } from "../src/db/photos";
+import { PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH, productJpegPath, productPhotoPath } from "../src/db/photos";
 
 // Run through `npm run photos`.
 //
 //   npm run photos -- --placeholders [slug ...]   draws neutral placeholders locally, no network
 //   npm run photos -- [slug ...]                  generates AI photos through the Vercel AI Gateway
+//   npm run photos -- --jpegs [slug ...]          makes the JPEG copies from the WebP files that exist, locally, no network
 //
-// Without slugs it does every demo Product. The files are public/products/<slug>.webp, 800x600.
+// Without slugs it does every demo Product. The files are public/products/<slug>.webp, 800x600, and next to each a
+// <slug>.jpg of the same picture: Telegram gets the JPEG, because its docs name no image format for a photo sent by URL.
+// The first two modes write both files; --jpegs only the JPEG.
 // The AI mode needs AI_GATEWAY_API_KEY or VERCEL_OIDC_TOKEN (from .env.local) and a card on the
 // Vercel team: without one the Gateway answers 403. It costs about USD 0.007 per photo (the
 // Gateway catalog price on 2026-11-29). The AI mode has not run yet: its first call got that 403.
@@ -73,23 +76,30 @@ function placeholderSvg(category: string): string {
 </svg>`;
 }
 
-function toPhoto(input: Buffer | Uint8Array): Promise<Buffer> {
-  return sharp(input)
-    .resize(PRODUCT_PHOTO_WIDTH, PRODUCT_PHOTO_HEIGHT, { fit: "cover" })
-    .webp({ quality: 82 })
-    .toBuffer();
+/** The 800x600 picture as the WebP of the site and the JPEG of Telegram. */
+async function toPhotos(input: Buffer | Uint8Array): Promise<{ webp: Buffer; jpeg: Buffer }> {
+  const picture = sharp(input).resize(PRODUCT_PHOTO_WIDTH, PRODUCT_PHOTO_HEIGHT, { fit: "cover" });
+  return {
+    webp: await picture.clone().webp({ quality: 82 }).toBuffer(),
+    jpeg: await picture.clone().flatten({ background: "#ffffff" }).jpeg({ quality: 85 }).toBuffer(),
+  };
 }
 
-async function writePhoto(slug: string, webp: Buffer): Promise<void> {
-  const file = path.join(OUTPUT_DIR, path.basename(productPhotoPath(slug)));
-  await writeFile(file, webp);
+const fileOf = (publicPath: string) => path.join(OUTPUT_DIR, path.basename(publicPath));
+
+async function writePhotos(slug: string, input: Buffer | Uint8Array): Promise<void> {
+  const { webp, jpeg } = await toPhotos(input);
+  await writeFile(fileOf(productPhotoPath(slug)), webp);
+  await writeFile(fileOf(productJpegPath(productPhotoPath(slug))!), jpeg);
 }
 
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const placeholders = args.includes("--placeholders");
+  const jpegs = args.includes("--jpegs");
   const slugArgs = args.filter((a) => !a.startsWith("--"));
-  const unknownFlags = args.filter((a) => a.startsWith("--") && a !== "--placeholders");
+  const unknownFlags = args.filter((a) => a.startsWith("--") && a !== "--placeholders" && a !== "--jpegs");
+  if (unknownFlags.length === 0 && placeholders && jpegs) throw new Error("Use only one of --placeholders and --jpegs.");
   if (unknownFlags.length > 0) throw new Error(`Unknown option: ${unknownFlags.join(", ")}`);
 
   const unknownSlugs = slugArgs.filter((s) => !products.some((p) => p.slug === s));
@@ -98,9 +108,19 @@ async function main(): Promise<void> {
 
   await mkdir(OUTPUT_DIR, { recursive: true });
 
+  if (jpegs) {
+    for (const { slug } of selected) {
+      const webp = await readFile(fileOf(productPhotoPath(slug)));
+      await writeFile(fileOf(productJpegPath(productPhotoPath(slug))!), (await toPhotos(webp)).jpeg);
+      console.log(`jpeg ${slug}`);
+    }
+    console.log(`Done: ${selected.length} JPEGs in ${OUTPUT_DIR}`);
+    return;
+  }
+
   if (placeholders) {
     for (const { slug, category } of selected) {
-      await writePhoto(slug, await toPhoto(Buffer.from(placeholderSvg(category))));
+      await writePhotos(slug, Buffer.from(placeholderSvg(category)));
       console.log(`placeholder ${slug}`);
     }
     console.log(`Done: ${selected.length} placeholders in ${OUTPUT_DIR}`);
@@ -121,7 +141,7 @@ async function main(): Promise<void> {
         prompt: `${PHOTO_SUBJECTS[slug]} ${STYLE}`,
         size: GENERATION_SIZE,
       });
-      await writePhoto(slug, await toPhoto(image.uint8Array));
+      await writePhotos(slug, image.uint8Array);
       console.log(`generated ${slug}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);

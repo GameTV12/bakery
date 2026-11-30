@@ -35,7 +35,8 @@ export function isLocale(value: unknown): value is Locale {
 export function toLocale(languageTag: string): Locale | undefined {
   const primary = languageTag.split("-")[0].toLowerCase();
   if (isLocale(primary)) return primary;
-  return ALIASES[primary];
+  // An own property only: "constructor" and "__proto__" are not languages.
+  return Object.hasOwn(ALIASES, primary) ? ALIASES[primary] : undefined;
 }
 
 /** The single best supported locale in an Accept-Language header (browser order breaks ties), if any. */

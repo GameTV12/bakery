@@ -1,0 +1,21 @@
+{
+  "update_id": 900000009,
+  "message": {
+    "message_id": 49,
+    "from": {
+      "id": 1000000001,
+      "is_bot": false,
+      "first_name": "Jana",
+      "last_name": "Nováková",
+      "username": "jana_novakova",
+      "language_code": "cs"
+    },
+    "chat": {
+      "id": -1001234567890,
+      "title": "Kamarádi",
+      "type": "supergroup"
+    },
+    "date": 1796115600,
+    "text": "co je dnes čerstvé?"
+  }
+}

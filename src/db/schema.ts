@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   check,
   date,
@@ -219,7 +220,7 @@ export const reservationItems = pgTable(
 
 /**
  * One row per attempt of a rate-limited action (see src/lib/rate-limit.ts). `key` is the SHA-256 of the
- * IP, so raw IPs are never stored. Old rows are pruned when the same bucket is checked again.
+ * IP (or the Telegram chat id), so raw IPs are never stored. Old rows are pruned when the same bucket is checked again.
  */
 export const rateLimitHits = pgTable(
   "rate_limit_hits",
@@ -315,4 +316,36 @@ export const bakePlanVisits = pgTable(
     visitedAt: timestamp("visited_at", { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.planDate] })],
+);
+
+/**
+ * What the Telegram bot remembers of one chat. Only private chats are served, so `chat_id` is the Customer's own
+ * Telegram account. The conversation is TEXT (JSON), not jsonb, on purpose: a lone surrogate or a NUL is legal
+ * in JSON text but Postgres refuses it in jsonb, and then the Customer would get no answer.
+ */
+export const telegramChats = pgTable("telegram_chats", {
+  chatId: bigint("chat_id", { mode: "number" }).primaryKey(),
+  /** The assistant's `Conversation` as JSON. Null: none yet. */
+  conversation: text("conversation"),
+  /** The cart packed by `serialize` of src/lib/cart.ts. Null: empty. */
+  cart: text("cart"),
+  /** The one cart message of the chat, edited in place. Null: not sent yet. */
+  cartMessageId: bigint("cart_message_id", { mode: "number" }),
+  /** The newest question with buttons that the assistant asked, still waiting for a press. Null: none. */
+  questionMessageId: bigint("question_message_id", { mode: "number" }),
+});
+
+/**
+ * The updates the webhook has taken, so that one Telegram repeats is handled only once. Telegram keeps updates for
+ * 24 hours and may restart the numbers at random after a week, so rows older than 48 hours are deleted when a new
+ * update is recorded.
+ */
+export const telegramUpdates = pgTable(
+  "telegram_updates",
+  {
+    updateId: bigint("update_id", { mode: "number" }).primaryKey(),
+    /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+  },
+  (t) => [index("telegram_updates_received_at_idx").on(t.receivedAt)],
 );

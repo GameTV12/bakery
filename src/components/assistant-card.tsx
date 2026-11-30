@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ChatCard } from "@/assistant/chat";
+import type { ChatCard } from "@/assistant/present";
 import { MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart";
 import { ProductPhoto } from "./product-photo";
 

@@ -1,0 +1,45 @@
+{
+  "Pickup": {
+    "today": "today",
+    "tomorrow": "tomorrow",
+    "at": "{day} at {time}"
+  },
+  "ProductPhoto": {
+    "label": "illustrative photo"
+  },
+  "Telegram": {
+    "start": "Hello, I'm the assistant of the Bakery8 bakery. Tell me in your own words what you would like, for example “a poppy seed cake and 2 rolls”, or choose from the menu. Nothing goes into the cart until you press +.",
+    "privacy": "Please don't write your name or phone number here.",
+    "demo": "Bakery8 – a fictional bakery, demo. Do not enter real data.",
+    "menu": "Choose a category:",
+    "category": "{category}: choose a product",
+    "back": "← Categories",
+    "emptyMenu": "The menu is being prepared.",
+    "product": "{name} – {price}",
+    "answers": "→ {phrase}",
+    "earliest": "Earliest: {when}",
+    "unavailable": "Cannot be reserved in the next {days} days.",
+    "add": "+ Add {count} to the cart",
+    "set": "Change to {count} in the cart",
+    "remove": "Remove from the cart",
+    "less": "− {name}",
+    "more": "+ {name}",
+    "inCart": "In the cart: {count}× {name}",
+    "removed": "Removed from the cart: {name}",
+    "notInCart": "This product is not in the cart.",
+    "gone": "This product is no longer on the menu.",
+    "cart": "🛒 Cart, total {total}",
+    "cartLine": "{count}× {name} – {price}",
+    "cartEmpty": "🛒 The cart is empty.",
+    "overloaded": "The AI assistant is overloaded right now, please choose from the menu",
+    "rateLimited": "Too many messages. Please try again in a while.",
+    "tooLong": "The message is too long, please write at most {max} characters.",
+    "textOnly": "I only understand text. Please write what you would like.",
+    "chosen": "→ {option}",
+    "expired": "This button no longer works.",
+    "commandStart": "How the bot works",
+    "commandMenu": "The menu by category",
+    "failed": "Something went wrong. Please try again.",
+    "commandCart": "The cart"
+  }
+}

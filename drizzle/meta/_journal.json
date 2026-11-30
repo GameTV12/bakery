@@ -57,6 +57,13 @@
       "when": 1795995568872,
       "tag": "0007_owner_settings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796058927623,
+      "tag": "0008_telegram_bot",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import { pragueDate, pragueTime, resetClock, setNow } from "@/lib/clock";
 import { E2E_FIXED_NOW } from "../../tests/support/database";
 import { getDb } from "./client";
 import * as schema from "./schema";
+import { productJpegPath } from "./photos";
 import { DEMO_OWNER, seedDemo } from "./seed";
 
 const db = getDb();
@@ -123,6 +124,17 @@ describe("the Product photos", () => {
       const file = path.join(process.cwd(), "public", "products", `${p.slug}.webp`);
       const meta = await sharp(file).metadata();
       expect(meta.format, p.slug).toBe("webp");
+      expect([meta.width, meta.height], p.slug).toEqual([800, 600]);
+    }
+  });
+
+  it("ships a JPEG copy of every photo, 800x600, for Telegram", async () => {
+    const products = await loadProducts();
+    for (const p of products) {
+      const jpeg = productJpegPath(p.photo ?? "");
+      expect(jpeg, p.slug).toBe(`/products/${p.slug}.jpg`);
+      const meta = await sharp(path.join(process.cwd(), "public", jpeg!)).metadata();
+      expect(meta.format, p.slug).toBe("jpeg");
       expect([meta.width, meta.height], p.slug).toEqual([800, 600]);
     }
   });
