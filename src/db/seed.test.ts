@@ -642,6 +642,23 @@ describe("the Bake Plan visits", () => {
   });
 });
 
+describe("the bank movements", () => {
+  it("are forgotten by the seed, matched or not", async () => {
+    await seedAt(E2E_FIXED_NOW);
+    await db.insert(schema.bankMovements).values({
+      movementId: "DEMO-0",
+      amountMinor: 1000,
+      currency: "CZK",
+      variableSymbol: null,
+      receivedAt: new Date(E2E_FIXED_NOW),
+    });
+
+    await seedAt(E2E_FIXED_NOW);
+
+    expect(await db.select().from(schema.bankMovements)).toEqual([]);
+  });
+});
+
 describe("the README", () => {
   it("lists the demo Staff account", () => {
     const readme = readFileSync(path.join(process.cwd(), "README.md"), "utf8");

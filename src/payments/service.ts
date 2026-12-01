@@ -1,5 +1,6 @@
 /**
- * Payments in advance (ticket 18): starting a card payment, recording one, giving it back. Every change of one
+ * Payments in advance (ticket 18, 19): starting a card payment, recording one, giving it back; the rules that a bank
+ * transfer follows too (`bank-feed.ts`). Every change of one
  * Reservation's payments takes the lock of its row (`SELECT ... FOR UPDATE`), so two clicks, two deliveries of one webhook
  * and a cancellation at the same moment take turns. Stripe is never called inside a transaction that cancels something,
  * and a payment is refunded at most once: the row is locked, read again, and only then is the refund asked for.
@@ -26,6 +27,8 @@ import type { CardPayments } from "./stripe";
 const SESSION_MS = 3_600_000;
 const SESSION_ID = /^cs_[A-Za-z0-9_]{1,200}$/;
 
+export type PaymentMethod = (typeof payments.method.enumValues)[number];
+
 export type NewPayment = {
   method: "card";
   /** The Checkout Session id. */
@@ -40,18 +43,37 @@ const log = (what: string, error?: unknown) =>
   console.error(`payments: ${what}${error instanceof Error ? ` (${error.name})` : ""}`);
 
 /** `payment_state` follows from the payments: any not refunded is "paid", otherwise any is "refunded", otherwise "unpaid". */
-async function syncPaymentState(tx: Tx, reservationId: number): Promise<void> {
+export async function syncPaymentState(tx: Tx, reservationId: number): Promise<void> {
   const rows = await tx.select({ refundedAt: payments.refundedAt }).from(payments).where(eq(payments.reservationId, reservationId));
   const state = rows.some((row) => row.refundedAt === null) ? "paid" : rows.length > 0 ? "refunded" : "unpaid";
   await tx.update(reservations).set({ paymentState: state }).where(eq(reservations.id, reservationId));
 }
 
-async function reservationTotal(db: Queryable, reservationId: number): Promise<number> {
+export async function reservationTotal(db: Queryable, reservationId: number): Promise<number> {
   const items = await db
     .select({ quantity: reservationItems.quantity, unitPriceMinor: reservationItems.unitPriceMinor })
     .from(reservationItems)
     .where(eq(reservationItems.reservationId, reservationId));
   return totalMinor(items);
+}
+
+/**
+ * Whether the Reservation takes a payment of this amount as its payment: it is open (and not a No-show), unpaid, and the
+ * amount is its total. The one rule of a card payment and of a bank transfer; any other payment is refunded (card) or
+ * stays unmatched (transfer). Call it with the Reservation's row locked.
+ */
+export async function takesPayment(
+  tx: Tx,
+  reservation: typeof reservations.$inferSelect,
+  amountMinor: number,
+  at: Date,
+): Promise<boolean> {
+  return (
+    isOpen(reservation.status) &&
+    !isNoShow(reservation, await loadClosesAt(tx), at) &&
+    reservation.paymentState === "unpaid" &&
+    amountMinor === (await reservationTotal(tx, reservation.id))
+  );
 }
 
 export type StartResult = { kind: "redirect"; url: string } | { kind: "paid" } | { kind: "not_payable" };
@@ -140,11 +162,7 @@ export async function recordPayment(db: Database, card: CardPayments, payment: N
       return known && known.refundDue && known.refundedAt === null ? known.id : null;
     }
 
-    const takes =
-      isOpen(reservation.status) &&
-      !isNoShow(reservation, await loadClosesAt(tx), at) &&
-      reservation.paymentState === "unpaid" &&
-      payment.amountMinor === (await reservationTotal(tx, reservation.id));
+    const takes = await takesPayment(tx, reservation, payment.amountMinor, at);
     if (takes) {
       await tx.update(reservations).set({ status: "confirmed" }).where(eq(reservations.id, reservation.id));
     } else {
@@ -160,7 +178,8 @@ export async function recordPayment(db: Database, card: CardPayments, payment: N
 /**
  * Gives one payment back, once: the Reservation's row is locked, the payment is read again (a refund that another
  * click or delivery made while this waited is not made twice), and Stripe is asked inside the transaction. Returns
- * whether it refunded now. A failure of Stripe throws and changes nothing.
+ * whether it refunded now. A failure of Stripe throws and changes nothing. A bank transfer is not sent back from here: Staff
+ * have sent it back from the bank, and this only records it (no call, no refund id).
  */
 export async function refundPayment(db: Database, card: CardPayments, paymentId: number): Promise<boolean> {
   const [found] = await db.select({ reservationId: payments.reservationId }).from(payments).where(eq(payments.id, paymentId));
@@ -169,8 +188,11 @@ export async function refundPayment(db: Database, card: CardPayments, paymentId:
     await tx.select({ id: reservations.id }).from(reservations).where(eq(reservations.id, found.reservationId)).for("update");
     const [payment] = await tx.select().from(payments).where(eq(payments.id, paymentId));
     if (!payment || payment.refundedAt !== null) return false;
-    if (!payment.paymentIntentId) throw new Error("The payment has no PaymentIntent to refund");
-    const refundId = await card.refund(payment.paymentIntentId);
+    let refundId: string | null = null;
+    if (payment.method === "card") {
+      if (!payment.paymentIntentId) throw new Error("The payment has no PaymentIntent to refund");
+      refundId = await card.refund(payment.paymentIntentId);
+    }
     await tx.update(payments).set({ refundId, refundedAt: now() }).where(eq(payments.id, paymentId));
     await syncPaymentState(tx, found.reservationId);
     return true;
@@ -179,8 +201,8 @@ export async function refundPayment(db: Database, card: CardPayments, paymentId:
 
 /**
  * Staff give the money back by hand, once the Reservation is not open any more (cancelled, picked up, or a No-show) and
- * its payment is "paid": every payment that was not refunded is. A failure of Stripe is logged and the answer is
- * "unchanged", so the button stays.
+ * its payment is "paid": every payment that was not refunded is (a transfer is only recorded as sent back, see
+ * `refundPayment`). A failure of Stripe is logged and the answer is "unchanged", so the button stays.
  */
 export async function refundReservation(db: Database, card: CardPayments, id: number): Promise<StatusChange> {
   const [row] = await db
@@ -241,6 +263,27 @@ export async function confirmCardPayment(db: Database, card: CardPayments, acces
     amountMinor: checkout.amountMinor,
     paymentIntentId: checkout.paymentIntentId,
   });
+}
+
+/** How a Reservation was paid, for its screens: the oldest payment that is not refunded, and whether it is to be given back. */
+export type PaidWith = { method: PaymentMethod; refundDue: boolean };
+
+/**
+ * For each of the Reservations that has a payment not refunded: how it was paid (the oldest such payment), in one query.
+ * A Reservation with none is not in the map. Callers show it for a "paid" Reservation only.
+ */
+export async function paidWith(db: Queryable, reservationIds: number[]): Promise<Map<number, PaidWith>> {
+  const found = new Map<number, PaidWith>();
+  if (reservationIds.length === 0) return found;
+  const rows = await db
+    .select({ reservationId: payments.reservationId, method: payments.method, refundDue: payments.refundDue })
+    .from(payments)
+    .where(and(inArray(payments.reservationId, reservationIds), isNull(payments.refundedAt)))
+    .orderBy(asc(payments.id));
+  for (const { reservationId, method, refundDue } of rows) {
+    if (!found.has(reservationId)) found.set(reservationId, { method, refundDue });
+  }
+  return found;
 }
 
 /**

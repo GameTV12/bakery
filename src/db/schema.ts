@@ -208,12 +208,12 @@ export const reservations = pgTable(
   ],
 );
 
-/** How a payment was made. Ticket 19 adds the bank transfer. */
-export const paymentMethod = pgEnum("payment_method", ["card"]);
+/** How a payment was made: by card (Stripe) or by a bank transfer (QR Platba, ticket 19). */
+export const paymentMethod = pgEnum("payment_method", ["card", "bank_transfer"]);
 
 /**
- * Money that came in for a Reservation in advance: one row per Stripe Checkout Session that was paid. A repeated
- * webhook cannot add a second row for the same (method, external id).
+ * Money that came in for a Reservation in advance: one row per Stripe Checkout Session that was paid, or per bank
+ * movement that the Reservation took. A repeated webhook or bank feed cannot add a second row for the same (method, external id).
  */
 export const payments = pgTable(
   "payments",
@@ -223,15 +223,18 @@ export const payments = pgTable(
       .notNull()
       .references(() => reservations.id, { onDelete: "cascade" }),
     method: paymentMethod("method").notNull(),
-    /** The Stripe Checkout Session id (cs_...). */
+    /** The Stripe Checkout Session id (cs_...) of a card payment, or the bank's id of the movement of a transfer. */
     externalId: text("external_id").notNull(),
-    /** The Stripe PaymentIntent that a refund goes to. */
+    /** The Stripe PaymentIntent that a refund goes to. Null for a bank transfer: Staff send that money back by hand. */
     paymentIntentId: text("payment_intent_id"),
     /** In haléře. */
     amountMinor: integer("amount_minor").notNull(),
     /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
     paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),
-    /** The payment must be given back automatically (the Reservation could not take it, or was cancelled before the Cutoff). */
+    /**
+     * The payment must be given back (the Reservation could not take it, or was cancelled before the Cutoff). A card payment
+     * is refunded automatically; a transfer stays "paid" with this set until Staff have sent the money back.
+     */
     refundDue: boolean("refund_due").notNull().default(false),
     refundId: text("refund_id"),
     refundedAt: timestamp("refunded_at", { withTimezone: true }),
@@ -241,6 +244,28 @@ export const payments = pgTable(
     unique("payments_method_external_id_unique").on(t.method, t.externalId),
     index("payments_reservation_id_idx").on(t.reservationId),
   ],
+);
+
+/**
+ * Every incoming movement that the bank feed has given (ticket 19), matched or not. `movementId` is the bank's id and makes
+ * a movement that comes again count once. `reservationId` is the Reservation that took it as its payment; null means
+ * unmatched (no such Reservation, the wrong amount or currency, or the Reservation could not take it), which the bakery
+ * resolves by hand.
+ */
+export const bankMovements = pgTable(
+  "bank_movements",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    movementId: text("movement_id").notNull().unique(),
+    /** In haléře. */
+    amountMinor: integer("amount_minor").notNull(),
+    currency: text("currency").notNull(),
+    /** As the bank sent it; null when the sender gave none. */
+    variableSymbol: text("variable_symbol"),
+    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
+    reservationId: integer("reservation_id").references(() => reservations.id, { onDelete: "cascade" }),
+  },
+  (t) => [check("bank_movements_amount_positive", sql`${t.amountMinor} > 0`)],
 );
 
 export const reservationItems = pgTable(

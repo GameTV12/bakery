@@ -14,7 +14,7 @@ import { type CartLine, earliestPickup, isBookable, type Pickup, runFor } from "
 import { MAX_QUANTITY } from "@/lib/cart";
 import { now } from "@/lib/clock";
 import { normalizePhone } from "@/lib/phone";
-import { earliestCutoff, itemsOf, refundPayment } from "@/payments/service";
+import { earliestCutoff, itemsOf, type PaymentMethod, paidWith, refundPayment } from "@/payments/service";
 import type { CardPayments } from "@/payments/stripe";
 import { loadSettings } from "@/settings/service";
 import { isAccessToken } from "./access-token";
@@ -235,6 +235,10 @@ export type ReservationView = {
   totalMinor: number;
   /** "unpaid": the total is paid at the counter. */
   paymentState: PaymentState;
+  /** How a "paid" Reservation was paid (its oldest payment not refunded); null otherwise. */
+  paidBy: PaymentMethod | null;
+  /** A "paid" Reservation whose payment is to be given back (cancelled before the Cutoff): for a transfer, Staff do it by hand. */
+  refundDue: boolean;
   /**
    * For a paid Reservation: the earliest Cutoff of its Bake Runs. Cancelling before it gives the money back
    * automatically. Null: not paid, or no Cutoff is known (then the refund has no limit).
@@ -265,7 +269,9 @@ export async function getReservation(
     .where(eq(reservationItems.reservationId, row.id))
     .orderBy(reservationItems.id);
   const noShow = isNoShow(row, await loadClosesAt(db), now());
-  const refundUntil = row.paymentState === "paid" ? await earliestCutoff(db, await itemsOf(db, row.id)) : null;
+  const paid = row.paymentState === "paid";
+  const refundUntil = paid ? await earliestCutoff(db, await itemsOf(db, row.id)) : null;
+  const payment = paid ? (await paidWith(db, [row.id])).get(row.id) : undefined;
   return {
     id: row.id,
     pickupCode: row.pickupCode,
@@ -277,6 +283,8 @@ export async function getReservation(
     items: items.map((i) => ({ ...i, name: localize(i.name, locale) })),
     totalMinor: totalMinor(items),
     paymentState: row.paymentState,
+    paidBy: payment?.method ?? null,
+    refundDue: payment?.refundDue ?? false,
     refundUntil,
   };
 }
@@ -290,8 +298,9 @@ export async function getReservation(
  *
  * A paid Reservation is refunded when it is cancelled before the earliest Cutoff of its items (or when none is
  * known): its payments are marked as due in the same transaction, under the lock of the Reservation row (so two
- * cancellations make one refund), and given back after it commits. When Stripe fails the cancellation stands, the
- * payment stays "paid", and Staff refund it by hand. From the Cutoff on nothing is refunded.
+ * cancellations make one refund), and a card payment is given back after it commits. When Stripe fails the cancellation
+ * stands, the payment stays "paid", and Staff refund it by hand. A bank transfer is always sent back by Staff: it stays
+ * "paid" and due. From the Cutoff on nothing is marked or refunded.
  */
 export async function cancelReservation(db: Database, card: CardPayments, accessToken: string): Promise<boolean> {
   if (!isAccessToken(accessToken)) return false;
@@ -308,8 +317,9 @@ export async function cancelReservation(db: Database, card: CardPayments, access
       .update(payments)
       .set({ refundDue: true })
       .where(and(eq(payments.reservationId, row.id), isNull(payments.refundedAt)))
-      .returning({ id: payments.id });
-    return { due: due.map((payment) => payment.id) };
+      .returning({ id: payments.id, method: payments.method });
+    // Only a card payment is given back from here: a transfer stays "paid", due, until Staff send it back from the bank.
+    return { due: due.filter((payment) => payment.method === "card").map((payment) => payment.id) };
   });
   if (!outcome) return false;
 

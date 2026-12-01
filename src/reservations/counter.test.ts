@@ -140,6 +140,8 @@ describe("the results", () => {
         pickupCode: "R-4821",
         status: "confirmed",
         paymentState: "unpaid",
+        paidBy: null,
+        refundDue: false,
         channel: "web",
         name: "Karolína Němcová",
         phone: "+420700000118",

@@ -11,6 +11,7 @@ import { products, reservationItems, reservations } from "@/db/schema";
 import { localize } from "@/i18n/localized";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import { now } from "@/lib/clock";
+import { type PaymentMethod, paidWith } from "@/payments/service";
 import { type PhoneVerifiedBy, phoneVerifiedBy } from "./channel";
 import { totalMinor } from "./limits";
 import type { Channel, PaymentState, ReservationStatus } from "./service";
@@ -23,6 +24,10 @@ export type DeskReservation = {
   status: ReservationStatus | "no_show";
   /** Separate from the status: "unpaid" means the total is paid at the counter. */
   paymentState: PaymentState;
+  /** How a "paid" Reservation was paid (its oldest payment not refunded); null otherwise. */
+  paidBy: PaymentMethod | null;
+  /** A "paid" Reservation whose payment is to be given back (cancelled before the Cutoff): for a transfer, Staff do it by hand. */
+  refundDue: boolean;
   channel: Channel;
   name: string;
   /** E.164, for a tel: link. */
@@ -63,6 +68,8 @@ export async function loadDeskReservations(
     .where(inArray(reservationItems.reservationId, rows.map((r) => r.id)))
     .orderBy(asc(reservationItems.id));
 
+  // One query for the whole list, and only for the ones that are paid.
+  const payments = await paidWith(db, rows.filter((row) => row.paymentState === "paid").map((row) => row.id));
   const closesAt = await loadClosesAt(db);
   const at = now();
   return rows.map((row): DeskReservation => {
@@ -79,6 +86,8 @@ export async function loadDeskReservations(
       pickupCode: row.pickupCode,
       status: isNoShow(row, closesAt, at) ? "no_show" : row.status,
       paymentState: row.paymentState,
+      paidBy: payments.get(row.id)?.method ?? null,
+      refundDue: payments.get(row.id)?.refundDue ?? false,
       channel: row.channel,
       name: row.customerName,
       phone: row.customerPhone,

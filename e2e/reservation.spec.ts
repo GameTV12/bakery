@@ -48,6 +48,22 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   const qr = page.getByRole("img", { name: `QR kód ${code}` });
   expect(await decodeQr((await qr.getAttribute("src"))!)).toBe(code);
 
+  // QR Platba: closed at first (the counter scanner must not read it), and the same data twice, as a code and as text.
+  const transfer = page.getByTestId("qr-platba");
+  await expect(transfer).not.toHaveAttribute("open", "");
+  await transfer.getByText("Zaplatit předem převodem (QR Platba)").click();
+  await expect(transfer).toHaveAttribute("open", "");
+  await expect(transfer).toContainText("DEMO – fiktivní účet");
+  await expect(transfer.getByTestId("transfer-account")).toHaveText("12345678/0000");
+  await expect(transfer.getByTestId("transfer-iban")).toHaveText("CZ0000000000000012345678");
+  await expect(transfer.getByTestId("transfer-amount")).toHaveText("10.50"); // 4,50 + 6
+  await expect(transfer.getByTestId("transfer-currency")).toHaveText("CZK");
+  await expect(transfer.getByTestId("transfer-message")).toHaveText("DEMO NEPLATIT");
+  const symbol = (await transfer.getByTestId("transfer-symbol").textContent())!;
+  expect(symbol).toMatch(/^\d+$/);
+  const spayd = await decodeQr((await transfer.getByRole("img").getAttribute("src"))!);
+  expect(spayd).toBe(`SPD*1.0*ACC:CZ0000000000000012345678*AM:10.50*CC:CZK*X-VS:${symbol}*MSG:DEMO NEPLATIT`);
+
   const items = page.getByRole("region", { name: "Co si odnesete" });
   await expect(items).toContainText("Rohlík, 1 ks");
   await expect(items).toContainText("Houska, 1 ks");

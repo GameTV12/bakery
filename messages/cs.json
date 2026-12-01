@@ -101,7 +101,20 @@
     "payRateLimited": "Příliš mnoho pokusů. Zkuste to prosím později.",
     "refundUntil": "Při zrušení do {when} peníze vrátíme automaticky.",
     "refundLate": "Uzávěrka už prošla: platba se při zrušení automaticky nevrací. Zavolejte nám na {phone}.",
-    "refundCancelledLate": "Platba se po uzávěrce nevrací automaticky; zavolejte nám na {phone}."
+    "refundCancelledLate": "Platba se po uzávěrce nevrací automaticky; zavolejte nám na {phone}.",
+    "paymentPaidTransfer": "Zaplaceno předem převodem",
+    "payByTransfer": "Zaplatit předem převodem (QR Platba)",
+    "transferQrAlt": "QR Platba pro rezervaci {code}",
+    "transferDemo": "DEMO – fiktivní účet",
+    "transferDemoNote": "Nikdo by na tento účet neměl platit: v této ukázce platbu simuluje obsluha.",
+    "transferAccount": "Účet",
+    "transferIban": "IBAN",
+    "transferAmount": "Částka",
+    "transferCurrency": "Měna",
+    "transferSymbol": "Variabilní symbol",
+    "transferMessage": "Zpráva",
+    "refundUntilTransfer": "Při zrušení do {when} vám peníze pošleme zpět převodem.",
+    "refundCancelledTransfer": "Peníze vám pošleme zpět převodem."
   },
   "StaffSignIn": {
     "title": "Přihlášení pro obsluhu",
@@ -146,8 +159,12 @@
     "channelPhone": "Telefon",
     "phoneVerified": "ověřeno obsluhou",
     "paymentPaid": "Zaplaceno předem kartou",
+    "paymentPaidTransfer": "Zaplaceno předem převodem",
     "paymentRefunded": "Platba vrácena",
-    "refund": "Vrátit platbu"
+    "refund": "Vrátit platbu",
+    "refundTransfer": "Peníze vráceny převodem",
+    "refundDueTransfer": "Zákazník zrušil před uzávěrkou: pošlete peníze zpět převodem.",
+    "simulatePayment": "Simulovat příchozí platbu"
   },
   "Counter": {
     "title": "Výdej",

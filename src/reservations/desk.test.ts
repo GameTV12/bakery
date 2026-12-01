@@ -1,6 +1,6 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { reservations, settings } from "@/db/schema";
+import { payments, reservations, settings } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
 import { listDay, packingList } from "./desk";
 import { type Catalog, insertCatalog, insertReservation, type NewRow } from "../../tests/support/reservation-rows";
@@ -53,6 +53,8 @@ describe("the day's list", () => {
       pickupCode: expect.stringMatching(/^R-\d{4}$/),
       status: "pending",
       paymentState: "unpaid",
+      paidBy: null,
+      refundDue: false,
       channel: "telegram",
       name: "Karolína Němcová",
       phone: "+420700000118",
@@ -111,6 +113,75 @@ describe("the day's list", () => {
     const first = await insert({ pickupTime: "12:00" });
     const second = await insert({ pickupTime: "12:00" });
     expect(ids(await listDay(db, DAY))).toEqual([first, second]);
+  });
+});
+
+describe("how a Reservation was paid", () => {
+  /** A payment row of our own: a Reservation with `paymentState: "paid"` and a payment per entry. */
+  async function paid(
+    entries: { method: "card" | "bank_transfer"; refundDue?: boolean; refunded?: boolean }[],
+    row: NewRow = {},
+  ) {
+    const id = await insert({ paymentState: entries.length > 0 ? "paid" : "unpaid", ...row });
+    for (const [i, entry] of entries.entries()) {
+      await db.insert(payments).values({
+        reservationId: id,
+        method: entry.method,
+        externalId: `${entry.method}-${id}-${i}`,
+        amountMinor: 900,
+        paidAt: new Date(`${DAY}T09:00:00+01:00`),
+        refundDue: entry.refundDue ?? false,
+        refundedAt: entry.refunded ? new Date(`${DAY}T09:30:00+01:00`) : null,
+      });
+    }
+    return id;
+  }
+
+  it("says card or transfer for a paid Reservation, and whether the payment is to be given back", async () => {
+    const byCard = await paid([{ method: "card" }], { pickupTime: "09:00" });
+    const byTransfer = await paid([{ method: "bank_transfer" }], { pickupTime: "10:00" });
+    const due = await paid([{ method: "bank_transfer", refundDue: true }], { status: "cancelled", pickupTime: "11:00" });
+
+    const rows = await listDay(db, DAY);
+
+    expect(rows.map((r) => [r.id, r.paidBy, r.refundDue])).toEqual([
+      [byCard, "card", false],
+      [byTransfer, "bank_transfer", false],
+      [due, "bank_transfer", true],
+    ]);
+  });
+
+  it("shows the oldest payment that is not refunded", async () => {
+    await paid([{ method: "card", refunded: true }, { method: "bank_transfer" }, { method: "card" }]);
+    expect((await listDay(db, DAY))[0]).toMatchObject({ paidBy: "bank_transfer" });
+  });
+
+  it("says nothing for an unpaid or a refunded Reservation, or one marked paid with no payment row", async () => {
+    await insert({ pickupTime: "09:00" });
+    await paid([{ method: "bank_transfer", refundDue: true, refunded: true }], { paymentState: "refunded", status: "cancelled", pickupTime: "10:00" });
+    await insert({ paymentState: "paid", pickupTime: "11:00" });
+
+    const rows = await listDay(db, DAY);
+
+    expect(rows.map((r) => [r.paymentState, r.paidBy, r.refundDue])).toEqual([
+      ["unpaid", null, false],
+      ["refunded", null, false],
+      ["paid", null, false],
+    ]);
+  });
+
+  it("asks the database no more often for a long day than for a short one", async () => {
+    await paid([{ method: "card" }]);
+    const spy = vi.spyOn(db, "select");
+    await listDay(db, DAY);
+    const one = spy.mock.calls.length;
+
+    for (let i = 0; i < 4; i++) await paid([{ method: "bank_transfer" }]);
+    spy.mockClear();
+    await listDay(db, DAY);
+
+    expect(spy.mock.calls.length).toBe(one);
+    spy.mockRestore();
   });
 });
 

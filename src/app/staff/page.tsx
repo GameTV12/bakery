@@ -78,13 +78,28 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
         {r.note && <p className="mt-2 text-stone-700">{tStaff("note", { note: r.note })}</p>}
         {r.paymentState !== "unpaid" && (
           <p className="mt-2 font-semibold" data-testid="payment">
-            {t(r.paymentState === "paid" ? "paymentPaid" : "paymentRefunded")}
+            {t(r.paymentState === "paid" ? (r.paidBy === "bank_transfer" ? "paymentPaidTransfer" : "paymentPaid") : "paymentRefunded")}
           </p>
         )}
         {r.paymentState === "paid" && !isOpen(r.status) && (
-          <form method="post" action={`/api/staff/reservations/${r.id}/refund`} className="mt-2">
-            <button type="submit" className="rounded border border-red-800 px-5 py-3 font-semibold text-red-800 hover:bg-red-50">
-              {t("refund")}
+          <>
+            {r.paidBy === "bank_transfer" && r.refundDue && (
+              <p className="mt-2 text-red-800" data-testid="refund-due">
+                {t("refundDueTransfer")}
+              </p>
+            )}
+            <form method="post" action={`/api/staff/reservations/${r.id}/refund`} className="mt-2">
+              <button type="submit" className="rounded border border-red-800 px-5 py-3 font-semibold text-red-800 hover:bg-red-50">
+                {r.paidBy === "bank_transfer" ? t("refundTransfer") : t("refund")}
+              </button>
+            </form>
+          </>
+        )}
+        {r.paymentState === "unpaid" && isOpen(r.status) && (
+          // Demo only: stands for the Customer's bank. Same code as a real bank feed.
+          <form method="post" action={`/api/staff/reservations/${r.id}/simulate-payment`} className="mt-2">
+            <button type="submit" className="rounded border border-amber-800 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50">
+              {t("simulatePayment")}
             </button>
           </form>
         )}

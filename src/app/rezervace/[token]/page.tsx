@@ -11,6 +11,7 @@ import { now, pragueDate, pragueTime } from "@/lib/clock";
 import { qrDataUrl } from "@/lib/qr";
 import { getServices } from "@/lib/services";
 import { CARD_MIN_MINOR } from "@/payments/amounts";
+import { paymentOrder, spayd } from "@/payments/spayd";
 import { cancelFromConfirmation } from "@/reservations/actions";
 import { getReservation } from "@/reservations/service";
 import { isOpen } from "@/reservations/status";
@@ -37,6 +38,11 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
   const qr = open ? await qrDataUrl(reservation.pickupCode) : null;
 
   const paid = reservation.paymentState === "paid";
+  const byTransfer = reservation.paidBy === "bank_transfer";
+  // A transfer can be made whenever the Reservation is open and unpaid: it needs no card setup and has no minimum.
+  const transferable = open && reservation.paymentState === "unpaid";
+  const order = transferable ? paymentOrder({ reservationId: reservation.id, amountMinor: reservation.totalMinor }) : null;
+  const transferQr = order ? await qrDataUrl(spayd(order)) : null;
   const payable = card.available && open && reservation.paymentState === "unpaid" && reservation.totalMinor >= CARD_MIN_MINOR;
   // Cancelling a paid Reservation gives the money back automatically until its earliest Cutoff.
   const refundUntil = paid && open ? reservation.refundUntil : null;
@@ -59,7 +65,9 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         {reservation.paymentState !== "unpaid" && (
           <p className="mb-4 text-lg">
             {t("payment")}:{" "}
-            <strong data-testid="payment">{t(reservation.paymentState === "paid" ? "paymentPaid" : "paymentRefunded")}</strong>
+            <strong data-testid="payment">
+              {t(reservation.paymentState === "paid" ? (byTransfer ? "paymentPaidTransfer" : "paymentPaid") : "paymentRefunded")}
+            </strong>
           </p>
         )}
         {reservation.status === "pending" && <p className="mb-4 text-red-800">{t("pendingInfo")}</p>}
@@ -112,24 +120,60 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         </section>
 
         {payable && (
-          <>
-            <CardPayButton
-              token={token}
-              labels={{ pay: t("payByCard"), paying: t("paying"), failed: t("payFailed"), rateLimited: t("payRateLimited") }}
-            />
-            {reservation.status === "pending" && <p className="mt-2 text-sm text-stone-600">{t("payPendingHint")}</p>}
-          </>
+          <CardPayButton
+            token={token}
+            labels={{ pay: t("payByCard"), paying: t("paying"), failed: t("payFailed"), rateLimited: t("payRateLimited") }}
+          />
         )}
+        {order && transferQr && (
+          // Closed, so that the counter scanner (which reads the first QR code it sees) never reads this one.
+          <details data-testid="qr-platba" className="mt-3 rounded-lg bg-white p-4 shadow-sm">
+            <summary className="cursor-pointer font-semibold text-amber-900">{t("payByTransfer")}</summary>
+            <div className="mt-3 flex flex-wrap items-start gap-4">
+              {/* A data URL: next/image has nothing to optimise. */}
+              {/* A literal white (bg-[#fff]): `white` follows the Telegram theme, and a QR code needs a light ground. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={transferQr}
+                alt={t("transferQrAlt", { code: reservation.pickupCode })}
+                width={200}
+                height={200}
+                className="h-48 w-48 bg-[#fff]"
+              />
+              <div className="min-w-0 flex-1">
+                <p className="font-bold text-red-800">{t("transferDemo")}</p>
+                <p className="mb-2 text-sm text-stone-700">{t("transferDemoNote")}</p>
+                <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
+                  <dt className="text-stone-600">{t("transferAccount")}</dt>
+                  <dd data-testid="transfer-account">{order.account}</dd>
+                  <dt className="text-stone-600">{t("transferIban")}</dt>
+                  <dd data-testid="transfer-iban" className="break-all">{order.iban}</dd>
+                  <dt className="text-stone-600">{t("transferAmount")}</dt>
+                  <dd data-testid="transfer-amount">{order.amount}</dd>
+                  <dt className="text-stone-600">{t("transferCurrency")}</dt>
+                  <dd data-testid="transfer-currency">{order.currency}</dd>
+                  <dt className="text-stone-600">{t("transferSymbol")}</dt>
+                  <dd data-testid="transfer-symbol">{order.variableSymbol}</dd>
+                  <dt className="text-stone-600">{t("transferMessage")}</dt>
+                  <dd data-testid="transfer-message">{order.message}</dd>
+                </dl>
+              </div>
+            </div>
+          </details>
+        )}
+        {order && reservation.status === "pending" && <p className="mt-2 text-sm text-stone-600">{t("payPendingHint")}</p>}
         {refundUntil && (
           <p className="mt-4 text-sm text-stone-700" data-testid="refund-rule">
             {refundUntil > now()
-              ? t("refundUntil", { when: format.when({ date: pragueDate(refundUntil), time: pragueTime(refundUntil) }) })
+              ? t(byTransfer ? "refundUntilTransfer" : "refundUntil", {
+                  when: format.when({ date: pragueDate(refundUntil), time: pragueTime(refundUntil) }),
+                })
               : t("refundLate", { phone: BAKERY_PHONE })}
           </p>
         )}
         {paid && reservation.status === "cancelled" && (
           <p className="mt-4 text-sm text-stone-700" data-testid="refund-rule">
-            {t("refundCancelledLate", { phone: BAKERY_PHONE })}
+            {byTransfer && reservation.refundDue ? t("refundCancelledTransfer") : t("refundCancelledLate", { phone: BAKERY_PHONE })}
           </p>
         )}
 

@@ -167,8 +167,24 @@ test("Staff are sent to sign-in, reach the desk, confirm a Reservation, pack and
   await expect(page).toHaveURL(/\/staff\/prihlaseni\?next=%2Fstaff$/);
 });
 
+// Hana Procházková's Reservation (the next day, confirmed, unpaid) is the one that no other test or assertion looks at.
+test("Staff simulate the incoming payment of a bank transfer, and the desk shows that it was paid by transfer", async ({ page }) => {
+  await signInTo(page, "/staff");
+  await page.goto("/staff?den=2026-12-02");
+  const hana = page.getByTestId("reservation").filter({ hasText: "Hana Procházková" });
+  await expect(hana.getByTestId("payment")).toHaveCount(0);
+
+  await hana.getByRole("button", { name: "Simulovat příchozí platbu" }).click();
+
+  await expect(page).toHaveURL(/\/staff\?den=2026-12-02$/);
+  await expect(hana.getByTestId("payment")).toHaveText("Zaplaceno předem převodem");
+  await expect(hana.getByRole("button", { name: "Simulovat příchozí platbu" })).toHaveCount(0);
+  // It is open, so there is nothing to give back yet.
+  await expect(hana.getByRole("button", { name: "Peníze vráceny převodem" })).toHaveCount(0);
+});
+
 test("a Staff API route answers 401 without a session", async ({ request }) => {
-  for (const action of ["confirm", "decline", "pickup"]) {
+  for (const action of ["confirm", "decline", "pickup", "simulate-payment"]) {
     const response = await request.post(`/api/staff/reservations/1/${action}`, { maxRedirects: 0 });
     expect(response.status(), action).toBe(401);
   }
