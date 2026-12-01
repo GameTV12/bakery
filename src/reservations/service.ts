@@ -3,23 +3,26 @@
  * Staff phone entry and the Telegram bot (inside the transaction that takes the bot's cart) call it.
  */
 
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { loadAvailabilityInput, loadClosesAt } from "@/db/availability";
 import type { Database, Tx } from "@/db/client";
 import { lockBakeRuns } from "@/db/locks";
-import { products, reservationItems, reservations } from "@/db/schema";
+import { payments, products, reservationItems, reservations } from "@/db/schema";
 import { localize } from "@/i18n/localized";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import { type CartLine, earliestPickup, isBookable, type Pickup, runFor } from "@/lib/availability";
 import { MAX_QUANTITY } from "@/lib/cart";
 import { now } from "@/lib/clock";
 import { normalizePhone } from "@/lib/phone";
+import { earliestCutoff, itemsOf, refundPayment } from "@/payments/service";
+import type { CardPayments } from "@/payments/stripe";
 import { loadSettings } from "@/settings/service";
+import { isAccessToken } from "./access-token";
 import { enteredByStaff } from "./channel";
 import { NAME_MAX, NOTE_MAX } from "./fields";
 import { decideByLimits, type LimitDecision, totalMinor } from "./limits";
 import { generatePickupCode } from "./pickup-code";
-import { isNoShow, OPEN_STATUSES } from "./status";
+import { isNoShow, isOpen, OPEN_STATUSES } from "./status";
 import { standingOf } from "./trust";
 
 export type Channel = (typeof reservations.channel.enumValues)[number];
@@ -230,12 +233,16 @@ export type ReservationView = {
   pickup: Pickup;
   items: { productId: number; name: string; quantity: number; unitPriceMinor: number }[];
   totalMinor: number;
+  /** "unpaid": the total is paid at the counter. */
+  paymentState: PaymentState;
+  /**
+   * For a paid Reservation: the earliest Cutoff of its Bake Runs. Cancelling before it gives the money back
+   * automatically. Null: not paid, or no Cutoff is known (then the refund has no limit).
+   */
+  refundUntil: Date | null;
 };
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-/** Is this text shaped like an access token? Anything else cannot belong to a Reservation. */
-export const isAccessToken = (text: string) => UUID.test(text);
+export { isAccessToken };
 
 /** A Reservation by its access token (the secret of the confirmation link), or null when there is none. */
 export async function getReservation(
@@ -258,6 +265,7 @@ export async function getReservation(
     .where(eq(reservationItems.reservationId, row.id))
     .orderBy(reservationItems.id);
   const noShow = isNoShow(row, await loadClosesAt(db), now());
+  const refundUntil = row.paymentState === "paid" ? await earliestCutoff(db, await itemsOf(db, row.id)) : null;
   return {
     id: row.id,
     pickupCode: row.pickupCode,
@@ -268,6 +276,8 @@ export async function getReservation(
     pickup: { date: row.pickupDate, time: row.pickupTime },
     items: items.map((i) => ({ ...i, name: localize(i.name, locale) })),
     totalMinor: totalMinor(items),
+    paymentState: row.paymentState,
+    refundUntil,
   };
 }
 
@@ -277,22 +287,41 @@ export async function getReservation(
  * picked up, and a No-show stays a No-show (ADR 0002: Guests must not be able to erase it).
  * Returns whether it cancelled. Nothing else is needed to return the pieces: availability counts
  * every Reservation that is not cancelled.
+ *
+ * A paid Reservation is refunded when it is cancelled before the earliest Cutoff of its items (or when none is
+ * known): its payments are marked as due in the same transaction, under the lock of the Reservation row (so two
+ * cancellations make one refund), and given back after it commits. When Stripe fails the cancellation stands, the
+ * payment stays "paid", and Staff refund it by hand. From the Cutoff on nothing is refunded.
  */
-export async function cancelReservation(db: Database, accessToken: string): Promise<boolean> {
+export async function cancelReservation(db: Database, card: CardPayments, accessToken: string): Promise<boolean> {
   if (!isAccessToken(accessToken)) return false;
   const token = accessToken.toLowerCase();
-  const [row] = await db
-    .select({ status: reservations.status, pickupDate: reservations.pickupDate })
-    .from(reservations)
-    .where(eq(reservations.accessToken, token));
-  const at = now();
-  if (!row || isNoShow(row, await loadClosesAt(db), at)) return false;
-  const cancelled = await db
-    .update(reservations)
-    .set({ status: "cancelled", cancelledAt: at })
-    .where(and(eq(reservations.accessToken, token), inArray(reservations.status, [...OPEN_STATUSES])))
-    .returning({ id: reservations.id });
-  return cancelled.length > 0;
+  const outcome = await db.transaction(async (tx) => {
+    const [row] = await tx.select().from(reservations).where(eq(reservations.accessToken, token)).for("update");
+    const at = now();
+    if (!row || !isOpen(row.status) || isNoShow(row, await loadClosesAt(tx), at)) return null;
+    await tx.update(reservations).set({ status: "cancelled", cancelledAt: at }).where(eq(reservations.id, row.id));
+    if (row.paymentState !== "paid") return { due: [] };
+    const cutoff = await earliestCutoff(tx, await itemsOf(tx, row.id));
+    if (cutoff !== null && at >= cutoff) return { due: [] };
+    const due = await tx
+      .update(payments)
+      .set({ refundDue: true })
+      .where(and(eq(payments.reservationId, row.id), isNull(payments.refundedAt)))
+      .returning({ id: payments.id });
+    return { due: due.map((payment) => payment.id) };
+  });
+  if (!outcome) return false;
+
+  for (const id of outcome.due) {
+    try {
+      await refundPayment(db, card, id);
+    } catch (error) {
+      // The name of the error only: its message may have a SQL statement with values in it.
+      console.error(`payments: the refund of a cancelled Reservation failed (${error instanceof Error ? error.name : "error"})`);
+    }
+  }
+  return true;
 }
 
 /** What a Staff status change did. `pickupDate` says which day of the desk to show afterwards. */

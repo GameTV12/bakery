@@ -5,10 +5,11 @@ import { DEFAULT_LOCALE, type Locale, toLocale } from "@/i18n/locale";
 import { now, pragueDate } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 import type { Telegram } from "@/lib/telegram";
+import type { CardPayments } from "@/payments/stripe";
 import { type BotTexts, botTexts } from "./texts";
 
 /** Everything a handler needs about the chat it answers. */
-export type Chat = { db: Database; telegram: Telegram; chatId: number; locale: Locale; texts: BotTexts };
+export type Chat = { db: Database; telegram: Telegram; card: CardPayments; chatId: number; locale: Locale; texts: BotTexts };
 
 /** The language of a person's Telegram: Czech for Slovak and for any language we have no texts in. */
 function localeOf(language: string | undefined): Locale {
@@ -22,6 +23,6 @@ export function textsFor(language: string | undefined): BotTexts {
 
 /** The chat of an update, in the language of the person's Telegram. The bot's own texts follow it. */
 export function openChat(chatId: number, language: string | undefined): Chat {
-  const { db, telegram } = getServices();
-  return { db, telegram, chatId, locale: localeOf(language), texts: textsFor(language) };
+  const { db, telegram, card } = getServices();
+  return { db, telegram, card, chatId, locale: localeOf(language), texts: textsFor(language) };
 }

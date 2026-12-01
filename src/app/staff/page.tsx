@@ -7,6 +7,7 @@ import { now, pragueDate } from "@/lib/clock";
 import { formatPhone } from "@/lib/phone";
 import { getServices } from "@/lib/services";
 import { type DeskReservation, listDay } from "@/reservations/desk";
+import { isOpen } from "@/reservations/status";
 import { StaffDayNav } from "@/components/staff-day-nav";
 import { StaffHeader } from "@/components/staff-header";
 import { StaffItems } from "@/components/staff-items";
@@ -75,6 +76,18 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
           <StaffItems reservation={r} />
         </div>
         {r.note && <p className="mt-2 text-stone-700">{tStaff("note", { note: r.note })}</p>}
+        {r.paymentState !== "unpaid" && (
+          <p className="mt-2 font-semibold" data-testid="payment">
+            {t(r.paymentState === "paid" ? "paymentPaid" : "paymentRefunded")}
+          </p>
+        )}
+        {r.paymentState === "paid" && !isOpen(r.status) && (
+          <form method="post" action={`/api/staff/reservations/${r.id}/refund`} className="mt-2">
+            <button type="submit" className="rounded border border-red-800 px-5 py-3 font-semibold text-red-800 hover:bg-red-50">
+              {t("refund")}
+            </button>
+          </form>
+        )}
 
         {r.status === "pending" && (
           <div className="mt-3 flex gap-3">

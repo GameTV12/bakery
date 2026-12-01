@@ -61,7 +61,11 @@
     "callUs": "Tak velkou rezervaci vyřizujeme po telefonu. Zavolejte nám na {phone}.",
     "raced": "Mezitím si někdo rezervoval poslední kusy. Čas vyzvednutí jsme posunuli na nejbližší možný – zkontrolujte ho a rezervujte znovu.",
     "nowhere": "Tuto rezervaci už nelze v nejbližších {days} dnech vyzvednout.",
-    "failed": "Něco se nepovedlo. Zkuste to prosím znovu."
+    "failed": "Něco se nepovedlo. Zkuste to prosím znovu.",
+    "payByCard": "Zaplatit předem kartou",
+    "payHint": "Kartou, Apple Pay nebo Google Pay. Rezervace zaplacená předem do {limit} je potvrzená hned.",
+    "payRefund": "Při zrušení do {when} peníze vrátíme automaticky.",
+    "payRefundLate": "Uzávěrka už prošla, platba se při zrušení automaticky nevrací."
   },
   "Reservation": {
     "title": "Rezervace {code}",
@@ -86,7 +90,18 @@
     "note": "Poznámka: {note}",
     "cancel": "Zrušit rezervaci",
     "keep": "Tuto stránku si uložte: je to jediný způsob, jak se k rezervaci vrátit.",
-    "backToMenu": "Zpět na nabídku"
+    "backToMenu": "Zpět na nabídku",
+    "payment": "Platba",
+    "paymentPaid": "Zaplaceno předem kartou",
+    "paymentRefunded": "Platba byla vrácena",
+    "payByCard": "Zaplatit předem kartou",
+    "paying": "Převádím na platbu…",
+    "payPendingHint": "Po zaplacení rezervaci potvrdíme hned.",
+    "payFailed": "Platbu se nepodařilo zahájit. Zkuste to prosím znovu.",
+    "payRateLimited": "Příliš mnoho pokusů. Zkuste to prosím později.",
+    "refundUntil": "Při zrušení do {when} peníze vrátíme automaticky.",
+    "refundLate": "Uzávěrka už prošla: platba se při zrušení automaticky nevrací. Zavolejte nám na {phone}.",
+    "refundCancelledLate": "Platba se po uzávěrce nevrací automaticky; zavolejte nám na {phone}."
   },
   "StaffSignIn": {
     "title": "Přihlášení pro obsluhu",
@@ -129,7 +144,10 @@
     "channelWeb": "Web",
     "channelTelegram": "Telegram",
     "channelPhone": "Telefon",
-    "phoneVerified": "ověřeno obsluhou"
+    "phoneVerified": "ověřeno obsluhou",
+    "paymentPaid": "Zaplaceno předem kartou",
+    "paymentRefunded": "Platba vrácena",
+    "refund": "Vrátit platbu"
   },
   "Counter": {
     "title": "Výdej",

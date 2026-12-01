@@ -9,6 +9,7 @@ import { getAuth } from "@/lib/auth";
 import { type CartState, parse, serialize } from "@/lib/cart";
 import { resetClock, setNow } from "@/lib/clock";
 import { overrideServices, resetServices } from "@/lib/services";
+import { createFakeCard, type FakeCard } from "@/payments/stripe-fake";
 import { createFakeTurnstile, FAKE_TURNSTILE_TOKEN } from "@/lib/turnstile";
 import { getReservation } from "@/reservations/service";
 import { signInWith } from "../../../../tests/support/customer";
@@ -24,6 +25,7 @@ const identity = createFakeIdentity(db);
 
 let rohlik: number;
 let velky: number;
+let card: FakeCard;
 
 beforeAll(async () => {
   const [category] = await db.insert(categories).values({ slug: "pecivo", name: { cs: "Pečivo" } }).returning();
@@ -49,7 +51,8 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.stubEnv("TELEGRAM_BOT_TOKEN", TEST_BOT_TOKEN);
   setNow(NOW);
-  overrideServices({ turnstile: createFakeTurnstile(), identity });
+  card = createFakeCard();
+  overrideServices({ turnstile: createFakeTurnstile(), identity, card });
   await db.delete(reservations);
   await db.delete(rateLimitHits);
   await db.delete(user);
@@ -153,6 +156,56 @@ describe("POST /api/checkout", () => {
       expect(await reservedItemCount()).toBe(0);
     },
   );
+});
+
+describe("POST /api/checkout with pay=card", () => {
+  const velkyCart = (quantity: number) => ({ carts: [cartOf(velky, quantity)] });
+
+  it("also starts the card payment of the new Reservation and answers with the Stripe page", async () => {
+    const response = await checkout({ pay: "card" }, { cart: velkyCart(1) });
+
+    expect(response.status).toBe(200);
+    const body = await response.json();
+    expect(body).toEqual({ url: expect.stringMatching(/^\/rezervace\/[0-9a-f-]{36}$/), status: "confirmed", payUrl: card.sessions[0].url });
+    expect(card.sessions).toMatchObject([{ amountMinor: 25_000 }]);
+    expect(parse(response.cookies.get(CART_COOKIE)?.value)).toEqual({ carts: [] });
+  });
+
+  it("does it for a pending Reservation too", async () => {
+    const body = await (await checkout({ pay: "card" }, { cart: velkyCart(3) })).json(); // 750 Kč
+    expect(body).toMatchObject({ status: "pending", payUrl: card.sessions[0].url });
+  });
+
+  it("gives the ordinary answer without a payUrl when nothing is asked or nothing can be paid", async () => {
+    const plain = await (await checkout({}, { cart: velkyCart(1) })).json();
+    const under15 = await (await checkout({ pay: "card" })).json(); // two Rohlíky, 9 Kč
+    const other = await (await checkout({ pay: "transfer" }, { cart: velkyCart(1) })).json();
+    overrideServices({ card: { ...card, available: false } });
+    const withoutStripe = await (await checkout({ pay: "card" }, { cart: velkyCart(1) })).json();
+
+    for (const body of [plain, under15, other, withoutStripe]) {
+      expect(body).toEqual({ url: expect.stringMatching(/^\/rezervace\//), status: "confirmed" });
+    }
+    expect(card.sessions).toEqual([]);
+  });
+
+  it("keeps the Reservation and gives the ordinary answer when Stripe fails", async () => {
+    card.failNext("createCheckout");
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const response = await checkout({ pay: "card" }, { cart: velkyCart(1) });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ url: expect.stringMatching(/^\/rezervace\//), status: "confirmed" });
+    expect((await db.select().from(reservations)).length).toBe(1);
+    expect(error).toHaveBeenCalled();
+  });
+
+  it("starts no payment for a cart above 2,500 Kč: nothing is created", async () => {
+    const response = await checkout({ pay: "card" }, { cart: velkyCart(11) });
+    expect(response.status).toBe(422);
+    expect(card.sessions).toEqual([]);
+  });
 });
 
 describe("POST /api/checkout from the Telegram Mini App", () => {

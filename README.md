@@ -26,6 +26,27 @@ How a developer connects it:
 
 Photos are sent from the site by URL as JPEG (`public/products/<slug>.jpg` next to each WebP), because the Bot API's docs name no image format for a photo sent by URL. `npm run photos -- --jpegs` makes the JPEG copies from the WebP files, locally. A photo that Telegram refuses does not stop a Product being reserved: the card is sent as text. The bot never logs a Customer's text (a failure is logged by its reason only, for a database error the database's own message, never the SQL with its values), and it sends the model neither a name nor the chat id; the tests check both.
 
+## Card prepayment
+
+A Customer can pay a Reservation in advance by card, Apple Pay or Google Pay through Stripe (hosted Stripe Checkout, CZK, **test mode only**: nobody is ever charged). The button "Zaplatit předem kartou" is on the checkout form (for a total from 15 Kč up to the limit that can be paid in advance, 2,500 Kč by default) and on the confirmation page of an unpaid Reservation. The Reservation is created first, as always; paying it then marks it paid and confirms it at once, also when it was waiting for Staff (for a Customer with No-shows too). Someone who does not pay has an ordinary Reservation, paid at the counter. A cart above 2,500 Kč still has to be phoned in. The card option does not appear at all unless both keys are set.
+
+Cancelling a paid Reservation before the earliest Cutoff of its items refunds the whole payment automatically (the page says until when); from the Cutoff on nothing is returned and the page says to call. After the Cutoff Staff refund by hand with "Vrátit platbu" on the desk (a cancelled, picked-up or unclaimed Reservation). A payment that arrives for a Reservation that was cancelled, or that is paid already, is refunded at once and never reopens anything.
+
+How a developer connects it (the setup wizard, `bash scripts/setup.sh`, walks through it):
+
+1. In the Stripe dashboard use a sandbox (test mode). Put `STRIPE_SECRET_KEY` (sk_test_...) and `STRIPE_WEBHOOK_SECRET` (whsec_...) in `.env.local` and in Vercel; both are needed.
+2. Create the webhook destination (payload format Snapshot) for `<PRODUCTION_URL>/api/stripe/webhook` with the events `checkout.session.completed`, `checkout.session.async_payment_succeeded` and `refund.failed` (`refund.updated` is not used). Locally, `stripe listen --forward-to localhost:3000/api/stripe/webhook` gives a secret for `STRIPE_WEBHOOK_SECRET`.
+3. Pay with a test card: any future expiry date and any CVC.
+
+| Card | What happens |
+| --- | --- |
+| 4242 4242 4242 4242 | Succeeds |
+| 4000 0020 3000 0002 | Succeeds (a Czech Visa) |
+| 4000 0000 0000 9995 | Is declined |
+| 4000 0025 0000 3155 | Asks for 3-D Secure |
+| 4000 0000 0000 7726 | The refund is pending first, then succeeds |
+| 4000 0000 0000 5126 | The refund fails later (`refund.failed`): the payment is "paid" again and Staff refund it by hand |
+
 ## Demo Staff account
 
 The Staff screens use this owner account. It is public on purpose, because this is a test site.

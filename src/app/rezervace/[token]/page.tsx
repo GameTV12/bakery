@@ -2,12 +2,15 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
+import { CardPayButton } from "@/components/card-pay-button";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { formatPrice } from "@/i18n/price";
 import { STATUS_LABEL } from "@/i18n/reservation-status";
-import { now, pragueDate } from "@/lib/clock";
+import { BAKERY_PHONE } from "@/lib/bakery";
+import { now, pragueDate, pragueTime } from "@/lib/clock";
 import { qrDataUrl } from "@/lib/qr";
 import { getServices } from "@/lib/services";
+import { CARD_MIN_MINOR } from "@/payments/amounts";
 import { cancelFromConfirmation } from "@/reservations/actions";
 import { getReservation } from "@/reservations/service";
 import { isOpen } from "@/reservations/status";
@@ -21,7 +24,8 @@ export const metadata: Metadata = { robots: { index: false, follow: false } };
 export default async function ReservationPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = await params;
   const locale = await getLocale();
-  const reservation = await getReservation(getServices().db, token, locale);
+  const { db, card } = getServices();
+  const reservation = await getReservation(db, token, locale);
   if (!reservation) notFound();
 
   const t = await getTranslations("Reservation");
@@ -31,6 +35,11 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
   // A closed code may be reused by another Reservation, so only open Reservations show theirs. A No-show is not open.
   const open = isOpen(reservation.status);
   const qr = open ? await qrDataUrl(reservation.pickupCode) : null;
+
+  const paid = reservation.paymentState === "paid";
+  const payable = card.available && open && reservation.paymentState === "unpaid" && reservation.totalMinor >= CARD_MIN_MINOR;
+  // Cancelling a paid Reservation gives the money back automatically until its earliest Cutoff.
+  const refundUntil = paid && open ? reservation.refundUntil : null;
 
   return (
     <>
@@ -47,6 +56,12 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         <p className="mb-4 text-lg">
           {t("status")}: <strong data-testid="status">{t(STATUS_LABEL[reservation.status])}</strong>
         </p>
+        {reservation.paymentState !== "unpaid" && (
+          <p className="mb-4 text-lg">
+            {t("payment")}:{" "}
+            <strong data-testid="payment">{t(reservation.paymentState === "paid" ? "paymentPaid" : "paymentRefunded")}</strong>
+          </p>
+        )}
         {reservation.status === "pending" && <p className="mb-4 text-red-800">{t("pendingInfo")}</p>}
         {reservation.status === "cancelled" && <p className="mb-4">{t("cancelledInfo")}</p>}
         {reservation.status === "picked_up" && <p className="mb-4">{t("pickedUpInfo")}</p>}
@@ -95,6 +110,28 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
           </p>
           {reservation.note && <p className="mt-1 text-sm text-stone-700">{t("note", { note: reservation.note })}</p>}
         </section>
+
+        {payable && (
+          <>
+            <CardPayButton
+              token={token}
+              labels={{ pay: t("payByCard"), paying: t("paying"), failed: t("payFailed"), rateLimited: t("payRateLimited") }}
+            />
+            {reservation.status === "pending" && <p className="mt-2 text-sm text-stone-600">{t("payPendingHint")}</p>}
+          </>
+        )}
+        {refundUntil && (
+          <p className="mt-4 text-sm text-stone-700" data-testid="refund-rule">
+            {refundUntil > now()
+              ? t("refundUntil", { when: format.when({ date: pragueDate(refundUntil), time: pragueTime(refundUntil) }) })
+              : t("refundLate", { phone: BAKERY_PHONE })}
+          </p>
+        )}
+        {paid && reservation.status === "cancelled" && (
+          <p className="mt-4 text-sm text-stone-700" data-testid="refund-rule">
+            {t("refundCancelledLate", { phone: BAKERY_PHONE })}
+          </p>
+        )}
 
         {open && (
           <>

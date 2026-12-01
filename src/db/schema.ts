@@ -12,6 +12,7 @@ import {
   primaryKey,
   text,
   timestamp,
+  unique,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
@@ -156,7 +157,8 @@ export const reservationStatus = pgEnum("reservation_status", [
 
 /**
  * Payment is separate from status. "unpaid": the total is paid at the counter. "paid": paid in advance
- * (online, tickets 18-19). "refunded": paid and given back. Nothing sets "paid" or "refunded" yet.
+ * (online, tickets 18-19). "refunded": paid and given back. It follows from the Reservation's `payments`
+ * (see `syncPaymentState` in src/payments/service.ts): any payment not refunded is "paid", otherwise any is "refunded".
  */
 export const paymentState = pgEnum("payment_state", ["unpaid", "paid", "refunded"]);
 
@@ -193,6 +195,8 @@ export const reservations = pgTable(
     /** No database default: the app sets it from now() in src/lib/clock.ts, so tests can set the clock. */
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
     cancelledAt: timestamp("cancelled_at", { withTimezone: true }),
+    /** The newest Stripe Checkout Session of this Reservation (ticket 18). Null: none was started. */
+    checkoutSessionId: text("checkout_session_id"),
     /** The secret in the confirmation link. The Pickup Code is short and guessable, so it is not a way in. */
     accessToken: uuid("access_token").notNull().unique().defaultRandom(),
   },
@@ -201,6 +205,41 @@ export const reservations = pgTable(
     uniqueIndex("reservations_open_pickup_code_unique")
       .on(t.pickupCode)
       .where(sql`${t.status} IN ('pending', 'confirmed')`),
+  ],
+);
+
+/** How a payment was made. Ticket 19 adds the bank transfer. */
+export const paymentMethod = pgEnum("payment_method", ["card"]);
+
+/**
+ * Money that came in for a Reservation in advance: one row per Stripe Checkout Session that was paid. A repeated
+ * webhook cannot add a second row for the same (method, external id).
+ */
+export const payments = pgTable(
+  "payments",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    reservationId: integer("reservation_id")
+      .notNull()
+      .references(() => reservations.id, { onDelete: "cascade" }),
+    method: paymentMethod("method").notNull(),
+    /** The Stripe Checkout Session id (cs_...). */
+    externalId: text("external_id").notNull(),
+    /** The Stripe PaymentIntent that a refund goes to. */
+    paymentIntentId: text("payment_intent_id"),
+    /** In haléře. */
+    amountMinor: integer("amount_minor").notNull(),
+    /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
+    paidAt: timestamp("paid_at", { withTimezone: true }).notNull(),
+    /** The payment must be given back automatically (the Reservation could not take it, or was cancelled before the Cutoff). */
+    refundDue: boolean("refund_due").notNull().default(false),
+    refundId: text("refund_id"),
+    refundedAt: timestamp("refunded_at", { withTimezone: true }),
+  },
+  (t) => [
+    check("payments_amount_positive", sql`${t.amountMinor} > 0`),
+    unique("payments_method_external_id_unique").on(t.method, t.externalId),
+    index("payments_reservation_id_idx").on(t.reservationId),
   ],
 );
 

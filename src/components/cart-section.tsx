@@ -7,7 +7,10 @@ import { formatPrice } from "@/i18n/price";
 import { lineWarning, pickupOptions } from "@/i18n/pickup-options";
 import { type AvailabilityInput, BOOKABLE_DAYS, planCart } from "@/lib/availability";
 import { type CartState, MAX_QUANTITY } from "@/lib/cart";
-import { pragueDate } from "@/lib/clock";
+import { pragueDate, pragueTime } from "@/lib/clock";
+import { getServices } from "@/lib/services";
+import { CARD_MIN_MINOR } from "@/payments/amounts";
+import { loadSettings } from "@/settings/service";
 import { BAKERY_PHONE } from "@/lib/bakery";
 import { CheckoutForm } from "./checkout-form";
 import { PickupForm } from "./pickup-form";
@@ -84,11 +87,16 @@ export async function CartSection({ state, input, products, locale, turnstile, p
     raced: tCheckout("raced"),
     nowhere: tCheckout("nowhere", { days: BOOKABLE_DAYS }),
     failed: tCheckout("failed"),
+    payByCard: tCheckout("payByCard"),
   };
   const today = pragueDate(input.now);
   const format = await getPickupFormatter(locale, today);
 
   const options = pickupOptions(input, format);
+
+  // The card option: Stripe is set up and the total is from 15 Kč to the most that can be paid in advance.
+  const { card, db } = getServices();
+  const prepaidMax = card.available ? (await loadSettings(db)).prepaidTotalMinor : 0;
 
   return (
     <div id="kosik" className="mt-10 scroll-mt-4 space-y-4">
@@ -100,6 +108,19 @@ export async function CartSection({ state, input, products, locale, turnstile, p
           0,
         );
         const setBy = plan.setBy === null ? null : products.get(plan.setBy)?.name;
+
+        let cardHint: string | undefined;
+        if (card.available && total >= CARD_MIN_MINOR && total <= prepaidMax) {
+          const cutoffs = plan.lines.flatMap((line) => (line.run ? [line.run.cutoffAt] : []));
+          const earliest = cutoffs.length > 0 ? new Date(Math.min(...cutoffs.map((c) => c.getTime()))) : null;
+          const refund =
+            earliest === null
+              ? ""
+              : earliest > input.now
+                ? tCheckout("payRefund", { when: format.when({ date: pragueDate(earliest), time: pragueTime(earliest) }) })
+                : tCheckout("payRefundLate");
+          cardHint = [tCheckout("payHint", { limit: formatPrice(prepaidMax, locale) }), refund].filter(Boolean).join(" ");
+        }
 
         return (
           <section key={cartIndex} aria-labelledby={`cart-${cartIndex}`} className="rounded-lg bg-white p-4 shadow-sm">
@@ -186,6 +207,7 @@ export async function CartSection({ state, input, products, locale, turnstile, p
                 labels={checkoutLabels}
                 defaultName={prefill?.name}
                 defaultPhone={prefill?.phone ?? undefined}
+                cardHint={cardHint}
               />
             )}
 

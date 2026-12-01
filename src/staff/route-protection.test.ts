@@ -87,6 +87,13 @@ const STAFF_API: {
     load: () => import("@/app/api/staff/reservations/[id]/decline/route") as unknown as Promise<RouteModule>,
   },
   {
+    route: "/api/staff/reservations/[id]/refund",
+    method: "POST",
+    url: "/api/staff/reservations/1/refund",
+    params: { id: "1" },
+    load: () => import("@/app/api/staff/reservations/[id]/refund/route") as unknown as Promise<RouteModule>,
+  },
+  {
     route: "/api/staff/reservations/[id]/pickup",
     method: "POST",
     url: "/api/staff/reservations/1/pickup",

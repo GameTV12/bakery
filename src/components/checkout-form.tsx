@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import type { CheckoutAnswer } from "@/app/api/checkout/route";
 import { chooseTime } from "@/cart/actions";
+import { leaveForPayment } from "./leave-for-payment";
 import type { TurnstileWidget } from "@/lib/turnstile";
 import { NAME_MAX, NOTE_MAX } from "@/reservations/fields";
 import { useTelegramCustomer } from "./telegram-mini-app";
@@ -32,6 +33,8 @@ export type CheckoutLabels = {
   /** Nothing is available in the next 14 days. */
   nowhere: string;
   failed: string;
+  /** The second button, shown when `cardHint` is given. */
+  payByCard: string;
 };
 
 /** Which message an error answer of POST /api/checkout gets. */
@@ -81,6 +84,8 @@ export function CheckoutForm(props: {
   /** The signed-in Customer's name and phone: what the fields start with (the Customer may change them). */
   defaultName?: string;
   defaultPhone?: string;
+  /** What the Customer is told about paying by card; given only when the card option is offered. */
+  cardHint?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -100,12 +105,16 @@ export function CheckoutForm(props: {
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    // The button that was pressed adds its own `pay=card`.
+    const body = new FormData(event.currentTarget, (event.nativeEvent as SubmitEvent).submitter);
     setPending(true);
     setMessage(null);
     try {
-      const response = await fetch("/api/checkout", { method: "POST", body: new FormData(event.currentTarget) });
+      const response = await fetch("/api/checkout", { method: "POST", body });
       const answer: CheckoutAnswer | null = await response.json().catch(() => null);
       if (answer && "url" in answer) {
+        // Inside Telegram the payment opens in the browser and the app shows the confirmation page.
+        if (answer.payUrl && !leaveForPayment(answer.payUrl)) return;
         router.push(answer.url);
         return; // stay "pending" until the page changes
       }
@@ -163,6 +172,20 @@ export function CheckoutForm(props: {
       >
         {pending ? labels.submitting : labels.submit}
       </button>
+      {props.cardHint && (
+        <div className="mt-4">
+          <button
+            type="submit"
+            name="pay"
+            value="card"
+            disabled={pending}
+            className="rounded border border-amber-800 px-4 py-2 font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+          >
+            {pending ? labels.submitting : labels.payByCard}
+          </button>
+          <p className="mt-1 text-sm text-stone-600">{props.cardHint}</p>
+        </div>
+      )}
     </form>
   );
 }

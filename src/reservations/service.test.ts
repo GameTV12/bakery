@@ -7,9 +7,11 @@ import { bakePlan } from "@/bake-plan/service";
 import { type Pickup, runFor } from "@/lib/availability";
 import { resetClock, setNow } from "@/lib/clock";
 import { listDay } from "./desk";
+import { createFakeCard } from "@/payments/stripe-fake";
 import { cancelReservation, createReservation, getReservation, type NewReservation } from "./service";
 
 const db = getDb();
+const card = createFakeCard();
 const NOW = "2026-12-01T10:00:00+01:00"; // Tuesday
 /** Tomorrow noon: the 06:00 run's Cutoff (12 h before) is still ahead, so nothing limits the quantity. */
 const PICKUP = { date: "2026-12-02", time: "12:00" };
@@ -361,7 +363,7 @@ describe("cancelling", () => {
     const result = await created(request({ lines: [{ productId: scarce, quantity: 4 }], pickup }));
     expect(await available(scarce, pickup)).toBe(1);
 
-    expect(await cancelReservation(db, result.accessToken)).toBe(true);
+    expect(await cancelReservation(db, card, result.accessToken)).toBe(true);
 
     expect((await getReservation(db, result.accessToken))?.status).toBe("cancelled");
     expect(await available(scarce, pickup)).toBe(5);
@@ -369,26 +371,26 @@ describe("cancelling", () => {
 
   it("changes nothing the second time", async () => {
     const result = await created(request());
-    await cancelReservation(db, result.accessToken);
-    expect(await cancelReservation(db, result.accessToken)).toBe(false);
+    await cancelReservation(db, card, result.accessToken);
+    expect(await cancelReservation(db, card, result.accessToken)).toBe(false);
     expect((await getReservation(db, result.accessToken))?.status).toBe("cancelled");
   });
 
   it("cannot cancel a picked-up Reservation", async () => {
     const result = await created(request());
     await db.update(reservations).set({ status: "picked_up" });
-    expect(await cancelReservation(db, result.accessToken)).toBe(false);
+    expect(await cancelReservation(db, card, result.accessToken)).toBe(false);
     expect((await getReservation(db, result.accessToken))?.status).toBe("picked_up");
   });
 
   it("cancels a pending Reservation too", async () => {
     const result = await created(request({ lines: [{ productId: at1Kc, quantity: 11 }] }));
     expect(result.status).toBe("pending");
-    expect(await cancelReservation(db, result.accessToken)).toBe(true);
+    expect(await cancelReservation(db, card, result.accessToken)).toBe(true);
   });
 
   it("finds nothing for a token that is not one", async () => {
-    expect(await cancelReservation(db, "x")).toBe(false);
+    expect(await cancelReservation(db, card, "x")).toBe(false);
   });
 });
 
@@ -400,7 +402,7 @@ describe("No-shows", () => {
     setNow("2026-12-01T20:59:00+01:00");
 
     expect((await getReservation(db, result.accessToken))?.status).toBe("confirmed");
-    expect(await cancelReservation(db, result.accessToken)).toBe(true);
+    expect(await cancelReservation(db, card, result.accessToken)).toBe(true);
     expect((await getReservation(db, result.accessToken))?.status).toBe("cancelled");
   });
 
@@ -412,7 +414,7 @@ describe("No-shows", () => {
     setNow(at);
 
     expect((await getReservation(db, result.accessToken))?.status).toBe("no_show");
-    expect(await cancelReservation(db, result.accessToken)).toBe(false);
+    expect(await cancelReservation(db, card, result.accessToken)).toBe(false);
     expect((await getReservation(db, result.accessToken))?.status).toBe("no_show");
   });
 
@@ -427,7 +429,7 @@ describe("No-shows", () => {
     const pickedUp = await created(request({ pickup: today }));
     await db.update(reservations).set({ status: "picked_up" });
     const cancelled = await created(request({ pickup: today }));
-    await cancelReservation(db, cancelled.accessToken);
+    await cancelReservation(db, card, cancelled.accessToken);
     setNow("2026-12-02T09:00:00+01:00");
 
     expect((await getReservation(db, pickedUp.accessToken))?.status).toBe("picked_up");

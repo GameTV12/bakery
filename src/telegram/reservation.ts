@@ -145,7 +145,7 @@ async function sendCode(chat: Chat, accessToken: string): Promise<void> {
  */
 export async function cancelPress(chat: Chat, messageId: number | null, press: Extract<Press, { kind: "cancel" }>, answer: Answer): Promise<void> {
   const view = await getReservation(chat.db, press.accessToken, chat.locale);
-  const cancelled = view !== null && (await cancelReservation(chat.db, press.accessToken));
+  const cancelled = view !== null && (await cancelReservation(chat.db, chat.card, press.accessToken));
   await answer(cancelled ? undefined : chat.texts.cannotCancel);
   if (messageId !== null) await removeButtons(chat, messageId);
   if (view && cancelled) await send(chat, chat.texts.cancelled(view.pickupCode));

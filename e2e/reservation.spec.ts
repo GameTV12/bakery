@@ -7,10 +7,10 @@ import { decodeQr } from "../tests/support/qr";
 // a Reservation cancels it, so the availability the other spec files see is as the seed left it.
 //
 // The rate limit is 10 checkouts per IP per hour, and every e2e request comes from one IP at one
-// fixed instant, so all of them fall in one window. This file makes 6 checkout attempts per run
-// (reservation 1, over-limit 1, race 2 for the second customer A and 1 for B, call-us 1), and
+// fixed instant, so all of them fall in one window. This file makes 7 checkout attempts per run
+// (reservation 1, over-limit 1, the card button 1, race 2 for the second customer A and 1 for B, call-us 1), and
 // mini-app.spec.ts makes 2 (a reservation, and one with expired init data), which leaves room for
-// 2 more. Keep the total at 10 or fewer.
+// 1 more. Keep the total at 10 or fewer.
 test.use({ locale: "cs-CZ" });
 
 const card = (page: Page, name: string) =>
@@ -67,7 +67,7 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   await expect(page.getByRole("button", { name: "Zrušit rezervaci" })).toHaveCount(0);
 });
 
-test("a Reservation over the Guest limit waits for the bakery to call", async ({ page }) => {
+test("a Reservation over the Guest limit waits for the bakery to call, and paying by card confirms it", async ({ page }) => {
   await page.goto("/");
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
   const cart = cartRegion(page);
@@ -76,13 +76,56 @@ test("a Reservation over the Guest limit waits for the bakery to call", async ({
     await expect(cart).toContainText(`${pieces} ks`);
   }
 
+  // The card option is offered with its rule: the 06:00 run's Cutoff (12 hours before) has passed, so no automatic refund.
+  await expect(page.getByRole("button", { name: "Zaplatit předem kartou" })).toBeVisible();
+  await expect(page.getByText("Uzávěrka už prošla, platba se při zrušení automaticky nevrací.")).toBeVisible();
+
   await reserve(page);
 
   await expect(page.getByTestId("status")).toHaveText("Čeká na potvrzení");
   await expect(page.getByText("Pekárna vám zavolá")).toBeVisible();
+  await expect(page.getByTestId("payment")).toHaveCount(0);
+
+  // Paying by card (the fake Stripe pays at once and sends the Customer to the success page) confirms it.
+  await page.getByRole("button", { name: "Zaplatit předem kartou" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
+  await expect(page).toHaveURL(/\/rezervace\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("payment")).toHaveText("Zaplaceno předem kartou");
+  await expect(page.getByRole("button", { name: "Zaplatit předem kartou" })).toHaveCount(0);
+  await expect(page.getByTestId("refund-rule")).toContainText("Uzávěrka už prošla");
+
+  // Cancelling after the Cutoff gives nothing back automatically: the page says to call.
+  await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+  await expect(page.getByTestId("payment")).toHaveText("Zaplaceno předem kartou");
+  await expect(page.getByTestId("refund-rule")).toContainText("zavolejte nám na +420 700 000 000");
+});
+
+test("the checkout form's own card button reserves and pays at once; cancelling before the Cutoff gives the money back", async ({ page }) => {
+  await page.goto("/");
+  await card(page, "Houska").getByRole("button", { name: "Přidat do košíku" }).click();
+  const cart = cartRegion(page);
+  for (let pieces = 2; pieces <= 3; pieces++) {
+    await cart.getByRole("button", { name: "Přidat jeden kus" }).click();
+    await expect(cart).toContainText(`${pieces} ks`); // 3 x 6 Kč: over the 15 Kč that Stripe takes
+  }
+  // Tomorrow's 06:00 run has its Cutoff (12 hours before) still ahead, at 18:00 today.
+  await cart.locator('select[name="date"]').selectOption({ label: "zítra" });
+  await cart.getByRole("button", { name: "Změnit čas" }).click();
+  await expect(cart).toContainText("Vyzvednutí: zítra");
+  await expect(page.getByText(/Při zrušení do .* peníze vrátíme automaticky/)).toBeVisible();
+
+  await fillIn(page);
+  await page.getByRole("button", { name: "Zaplatit předem kartou" }).click();
+
+  await expect(page).toHaveURL(/\/rezervace\/[0-9a-f-]{36}$/);
+  await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
+  await expect(page.getByTestId("payment")).toHaveText("Zaplaceno předem kartou");
+  await expect(page.getByTestId("refund-rule")).toContainText("Při zrušení do");
 
   await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
   await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+  await expect(page.getByTestId("payment")).toHaveText("Platba byla vrácena");
 });
 
 test("a cart above 2,500 Kč asks the Customer to call, and creates nothing", async ({ page }) => {

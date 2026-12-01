@@ -8,6 +8,7 @@ import { cancelReservation, isAccessToken } from "./service";
 export async function cancelFromConfirmation(formData: FormData): Promise<void> {
   const token = formData.get("token");
   if (typeof token !== "string" || !isAccessToken(token)) return;
-  await cancelReservation(getServices().db, token);
+  const { db, card } = getServices();
+  await cancelReservation(db, card, token);
   redirect(`/rezervace/${token.toLowerCase()}`);
 }

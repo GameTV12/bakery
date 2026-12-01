@@ -1,17 +1,22 @@
 import { type NextRequest, NextResponse } from "next/server";
+import type { Database } from "@/db/client";
 import { CART_COOKIE, CART_COOKIE_OPTIONS, cartFromCookieValue } from "@/cart/cookie";
+import { LOCALE_COOKIE, resolveLocale } from "@/i18n/locale";
 import { getCustomer } from "@/identity/customer";
 import type { Pickup } from "@/lib/availability";
 import { removeCart, serialize } from "@/lib/cart";
 import { formText as text } from "@/lib/form-data";
 import { CHECKOUT_LIMIT, clientIp, rateLimit } from "@/lib/rate-limit";
 import { getServices } from "@/lib/services";
+import { startCardPayment } from "@/payments/service";
+import type { CardPayments } from "@/payments/stripe";
 import { createReservation, type InvalidField } from "@/reservations/service";
 import { currentAccount } from "@/telegram/init-data";
 
 /** Every JSON body of this route. The checkout form reads it (a type-only import). */
 export type CheckoutAnswer =
-  | { url: string; status: "confirmed" | "pending" }
+  /** `payUrl`: the Stripe page, when the Customer chose to pay by card and it could be started. */
+  | { url: string; status: "confirmed" | "pending"; payUrl?: string }
   | { error: "rate_limited" | "telegram" | "turnstile" | "bad_request" | "no_cart" | "call_us" }
   | { error: "unavailable"; next: Pickup | null; productIds: number[] }
   | { error: "invalid"; fields: InvalidField[] };
@@ -22,15 +27,32 @@ function answer(body: CheckoutAnswer, status = 200): NextResponse<CheckoutAnswer
 
 // A Route Handler is a public endpoint: every field is checked before it is used.
 
+/** The Stripe page of a new Reservation, or undefined when it cannot be paid by card or Stripe fails. */
+async function cardPage(db: Database, card: CardPayments, accessToken: string, request: NextRequest): Promise<string | undefined> {
+  const locale = resolveLocale({
+    cookie: request.cookies.get(LOCALE_COOKIE)?.value,
+    acceptLanguage: request.headers.get("accept-language"),
+  });
+  try {
+    const started = await startCardPayment(db, card, accessToken, locale);
+    return started.kind === "redirect" ? started.url : undefined;
+  } catch (error) {
+    console.error(`checkout: the card payment could not be started (${error instanceof Error ? error.name : "error"})`);
+    return undefined;
+  }
+}
+
 /**
  * Web checkout of one cart. The order is fixed: the rate limit (429), then the init data of the Telegram Mini App, if the
  * form has any (401: it is not valid), then Turnstile (403), then the signed-in Customer of the session, then the cart
  * from the cookie, then the Reservation service. It answers with JSON: 200 with the
  * confirmation URL, 409 when the pickup no longer works (with the next one), 422 when a field is
- * wrong or the cart is too large (the Customer must phone), 400 when there is no such cart.
+ * wrong or the cart is too large (the Customer must phone), 400 when there is no such cart. With the field `pay=card`
+ * the Reservation is created as always and its card payment is started too: the answer then has `payUrl`. When that
+ * fails the answer is the ordinary one (the confirmation page has the pay button).
  */
 export async function POST(request: NextRequest): Promise<NextResponse<CheckoutAnswer>> {
-  const { db, turnstile } = getServices();
+  const { db, turnstile, card } = getServices();
   const ip = clientIp(request.headers);
 
   if (!(await rateLimit(db, "checkout", ip, CHECKOUT_LIMIT)).allowed) {
@@ -77,7 +99,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<CheckoutA
 
   switch (result.kind) {
     case "created": {
-      const response = answer({ url: `/rezervace/${result.accessToken}`, status: result.status });
+      const payUrl = text(form, "pay") === "card" ? await cardPage(db, card, result.accessToken, request) : undefined;
+      const response = answer({ url: `/rezervace/${result.accessToken}`, status: result.status, ...(payUrl && { payUrl }) });
       response.cookies.set(CART_COOKIE, serialize(removeCart(state, cartIndex)), CART_COOKIE_OPTIONS);
       return response;
     }

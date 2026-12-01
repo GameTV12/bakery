@@ -9,7 +9,7 @@ const SCRIPT = "https://telegram.org/js/telegram-web-app.js";
 /** Where Telegram's script keeps the launch parameters, so that a reload of the Mini App still has them. */
 const LAUNCH_PARAMS_KEY = "__telegram__initParams";
 
-type WebApp = { initData?: string; ready(): void; expand(): void };
+type WebApp = { initData?: string; ready(): void; expand(): void; openLink?(url: string): void };
 
 const TelegramContext = createContext<TelegramCustomer | null>(null);
 
@@ -29,6 +29,17 @@ function openedFromTelegram(): boolean {
 }
 
 const webApp = (): WebApp | undefined => (window as unknown as { Telegram?: { WebApp?: WebApp } }).Telegram?.WebApp;
+
+/**
+ * Opens an address outside the Mini App, in the Customer's browser: Stripe cannot be shown inside Telegram's frame.
+ * False (nothing done) when this page is not a Mini App.
+ */
+export function openInTelegram(url: string): boolean {
+  const app = webApp();
+  if (!app?.openLink || document.documentElement.dataset.telegram === undefined) return false;
+  app.openLink(url);
+  return true;
+}
 
 let loading: Promise<void> | undefined;
 
