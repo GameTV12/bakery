@@ -92,6 +92,25 @@ describe("the real card client", () => {
     expect(formOf(firstCall(fetchFn)[1]).locale).toBe(expected);
   });
 
+  it.each([
+    ["en", "Bakery8 – reservation R-1234"],
+    ["vi", "Bakery8 – đơn đặt trước R-1234"],
+    ["uk", "Bakery8 – резервація R-1234"],
+    ["ru", "Bakery8 – бронирование R-1234"],
+  ] as const)("names the line of the payment page in the language %s", async (locale, name) => {
+    const fetchFn = answer(SESSION);
+    await real(fetchFn as never).createCheckout({
+      reservationId: 7,
+      pickupCode: "R-1234",
+      amountMinor: 5000,
+      locale,
+      successUrl: "https://x/ok",
+      cancelUrl: "https://x/no",
+      expiresAt: new Date("2026-12-01T11:00:00+01:00"),
+    });
+    expect(formOf(firstCall(fetchFn)[1])["line_items[0][price_data][product_data][name]"]).toBe(name);
+  });
+
   it("reads a session: its status, whether it is paid, the Reservation, the PaymentIntent and the amount", async () => {
     const paid = { ...SESSION, status: "complete", payment_status: "paid", payment_intent: "pi_1", url: null };
     const fetchFn = answer(paid);

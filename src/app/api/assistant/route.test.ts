@@ -171,7 +171,7 @@ describe("POST /api/assistant", () => {
 
     const body = await (await send({ message: "poppy seed tart", conversation: null }, { cart })).json();
 
-    expect(body.notes).toEqual(["Poppy seed tart: 1 ks nejdříve zítra v 9:00."]);
+    expect(body.notes).toEqual(["Poppy seed tart: 1 pc earliest tomorrow at 9:00."]);
     expect(body.cards).toMatchObject([{ productId: rohlik, name: "Rohlík" }]);
   });
 

@@ -30,7 +30,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["pšenično-ražný chlieb", "podlouhlý chléb na krájení", "světlejší chléb se žitnou moukou", "chléb s tenkou kůrkou", "jemný chléb ke svačině", "krájený chléb", "chlieb na krájanie"],
     ["wheat and rye bread", "mixed flour bread", "sliced bread loaf", "long soft bread with a thin crust", "sandwich bread", "mild everyday bread"],
     ["bánh mì lúa mì và lúa mạch đen", "ổ bánh mì dài để cắt lát", "bánh mì vỏ mỏng", "bánh mì mềm làm sandwich", "bánh mì làm từ hai loại bột", "bánh mì nhẹ ăn hằng ngày"],
-    ["пшенично-житній хліб", "довгий хліб для нарізки", "хліб з тонкою скоринкою", "хліб для бутербродів", "м'який хліб із двох видів борошна", "буханець для нарізки"],
+    ["пшенично-житній хліб", "довгий хліб для нарізки", "хліб з тонкою скоринкою", "хліб для бутербродів", "м’який хліб із двох видів борошна", "буханець для нарізки"],
     ["пшенично-ржаной хлеб", "длинный хлеб для нарезки", "хлеб с тонкой корочкой", "хлеб для бутербродов", "мягкий хлеб из двух видов муки", "нарезной батон"],
   ),
   "spaldovy-bochnik": words(
@@ -51,7 +51,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["bramborový chleba s kmínem", "chléb s bramborami", "vláčný chléb s kmínem", "podlouhlý bochník s bramborami", "chléb, který dlouho vydrží čerstvý", "měkký chléb z brambor", "zemiakový chlieb"],
     ["potato bread", "soft bread with potatoes", "long loaf with caraway", "bread that stays fresh for long", "moist potato loaf", "caraway potato bread"],
     ["bánh mì khoai tây", "bánh mì mềm có khoai tây", "ổ bánh mì dài có hạt caraway", "bánh mì giữ được lâu tươi", "bánh mì ẩm mềm", "bánh mì khoai tây luộc"],
-    ["картопляний хліб", "м'який хліб з картоплею", "довгий буханець з кмином", "хліб, що довго лишається свіжим", "вологий хліб з вареної картоплі", "картопляний буханець"],
+    ["картопляний хліб", "м’який хліб з картоплею", "довгий буханець з кмином", "хліб, що довго лишається свіжим", "вологий хліб з вареної картоплі", "картопляний буханець"],
     ["картофельный хлеб", "мягкий хлеб с картофелем", "длинный каравай с тмином", "хлеб, который долго остаётся свежим", "влажный хлеб из варёного картофеля", "картофельный каравай"],
   ),
   "slunecnicovy-chleb": words(
@@ -71,7 +71,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
   "orechovy-chleb": words(
     ["ořechový chleba", "chléb s vlašskými ořechy", "chléb s rozinkami", "sladší chléb k sýrům", "malý kulatý chléb s ořechy", "chléb na snídani s rozinkami", "orechový chlieb s hrozienkami"],
     ["walnut bread", "bread with raisins and walnuts", "fruit and nut loaf", "small round bread for cheese", "bread with nuts for breakfast", "raisin walnut loaf"],
-    ["bánh mì óc chó", "bánh mì nho khô và óc chó", "ổ bánh mì tròn nhỏ có hạt", "bánh mì ăn kèm phô mai", "bánh mì ăn sáng có nho khô", "bánh mì hạt và nho khô"],
+    ["bánh mì óc chó", "bánh mì nho khô và óc chó", "ổ bánh mì tròn nhỏ có quả hạch", "bánh mì ăn kèm phô mai", "bánh mì ăn sáng có nho khô", "bánh mì quả hạch và nho khô"],
     ["хліб з волоськими горіхами", "хліб з родзинками", "горіховий хліб", "невеликий круглий хліб до сиру", "хліб з горіхами на сніданок", "хліб з горіхами та родзинками"],
     ["хлеб с грецкими орехами", "хлеб с изюмом", "ореховый хлеб", "небольшой круглый хлеб к сыру", "хлеб с орехами на завтрак", "хлеб с орехами и изюмом"],
   ),
@@ -81,7 +81,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["rohlík", "rožok", "podlouhlé pečivo do půlměsíce", "klasický rohlík ke snídani", "křupavé pečivo s měkkou střídou", "kipferl", "ohnutý rohlíček"],
     ["roll", "crescent-shaped roll", "classic Czech bread roll", "kipferl", "crispy roll with a soft inside", "breakfast roll"],
     ["bánh mì cuộn hình lưỡi liềm", "bánh mì nhỏ vỏ giòn ruột mềm", "bánh sừng bò kiểu Séc", "bánh mì ăn sáng", "bánh mì dài cong như trăng khuyết", "bánh mì kiểu kipferl"],
-    ["рогалик", "кіфлик", "булочка у формі півмісяця", "класична чеська булочка до сніданку", "хрустка булочка з м'яким м'якушем", "довга зігнута булочка"],
+    ["рогалик", "кіфлик", "булочка у формі півмісяця", "класична чеська булочка до сніданку", "хрустка булочка з м’яким м’якушем", "довга зігнута булочка"],
     ["рогалик", "кифлик", "булочка в форме полумесяца", "классическая чешская булочка к завтраку", "хрустящая булочка с мягким мякишем", "длинная изогнутая булочка"],
   ),
   houska: words(
@@ -95,21 +95,21 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["kaiserka", "kajzerka", "kulatá žemle s hvězdou", "žemle s pěticípým vzorem", "kaiser žemľa", "měkká bulka s křupavou kůrkou", "bulka na obložení"],
     ["kaiser roll", "round roll with a star pattern", "five-point pattern bun", "crusty round roll", "crispy outside soft inside roll", "Vienna-style kaiser bun"],
     ["bánh mì kaiser", "bánh mì tròn có hình ngôi sao", "bánh mì vỏ giòn ruột mềm", "bánh mì làm sandwich", "bánh mì tròn có hoa văn năm cánh", "bánh mì nhỏ kiểu Áo"],
-    ["кайзерка", "кругла булочка із зіркою", "булочка з п'ятипроменевим візерунком", "булочка для бутербродів", "булочка з хрусткою скоринкою й м'яким м'якушем", "кайзер булочка"],
+    ["кайзерка", "кругла булочка із зіркою", "булочка з п’ятипроменевим візерунком", "булочка для бутербродів", "булочка з хрусткою скоринкою й м’яким м’якушем", "кайзер булочка"],
     ["кайзерка", "круглая булочка со звездой", "булочка с пятиконечным узором", "булочка для бутербродов", "булочка с хрустящей корочкой и мягким мякишем", "кайзер булочка"],
   ),
   zemle: words(
     ["žemle", "žemľa", "bílá žemle s rýhou", "podlouhlá žemle na obložení", "měkká bílá bulka", "žemle k obloženým houskám", "bílé pečivo se zářezem"],
     ["white bread roll", "long soft roll with a deep score", "sandwich roll", "plain white roll", "soft Czech žemle", "roll for filled sandwiches"],
     ["bánh mì trắng dài có đường rạch sâu", "bánh mì mềm làm sandwich", "bánh mì trắng thường", "bánh mì cuộn trắng mềm", "bánh mì kiểu Séc", "bánh mì kẹp nhân"],
-    ["біла булочка з глибоким надрізом", "довга м'яка булочка", "булочка для бутербродів", "проста біла булочка", "чеська булочка жемле", "булочка до начинених бутербродів"],
+    ["біла булочка з глибоким надрізом", "довга м’яка булочка", "булочка для бутербродів", "проста біла булочка", "чеська булочка жемле", "булочка до начинених бутербродів"],
     ["белая булочка с глубоким надрезом", "длинная мягкая булочка", "булочка для бутербродов", "простая белая булочка", "чешская булочка жемле", "булочка для бутербродов с начинкой"],
   ),
   "bramborova-bulka": words(
     ["bramborová bulka", "zemiaková žemľa", "bulka na hamburger", "měkká bulka z brambor", "kulatá bulka s pomoučeným vrškem", "bulka s hladkou kůrkou", "pečivo na burger"],
     ["potato bun", "burger bun", "soft round bun with a floury top", "bun for sandwiches", "smooth round potato roll", "soft potato roll"],
     ["bánh mì khoai tây", "bánh mì kẹp burger", "bánh mì tròn mềm phủ bột mì", "bánh mì kẹp nhân", "bánh mì tròn vỏ mịn", "bánh bao nướng khoai tây"],
-    ["картопляна булочка", "булочка для гамбургера", "м'яка кругла булочка з борошном зверху", "булочка для бутербродів", "кругла булочка з гладкою скоринкою", "булочка з картоплею"],
+    ["картопляна булочка", "булочка для гамбургера", "м’яка кругла булочка з борошном зверху", "булочка для бутербродів", "кругла булочка з гладкою скоринкою", "булочка з картоплею"],
     ["картофельная булочка", "булочка для гамбургера", "мягкая круглая булочка с мукой сверху", "булочка для бутербродов", "круглая булочка с гладкой корочкой", "булочка с картофелем"],
   ),
   "celozrnny-rohlik": words(
@@ -137,7 +137,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["bánh mì bageta", "malá bageta na bánh mì", "vietnamská bageta", "bageta na vietnamské sendviče", "lehká bageta s tenkou kůrkou", "bánh mì", "bagetka na sendvič"],
     ["banh mi baguette", "Vietnamese baguette", "small light baguette for banh mi", "baguette for Vietnamese sandwiches", "thin crispy crust baguette", "airy sandwich baguette"],
     ["bánh mì", "ổ bánh mì Việt Nam", "bánh mì nhỏ nhẹ vỏ mỏng giòn", "bánh mì không nhân", "ổ bánh mì để kẹp thịt", "bánh mì ruột xốp"],
-    ["багет бань мі", "в'єтнамський багет", "невеликий легкий багет для бань мі", "багет для в'єтнамських сендвічів", "багет з тонкою хрусткою скоринкою", "повітряний багет для сендвіча"],
+    ["багет бань мі", "в’єтнамський багет", "невеликий легкий багет для бань мі", "багет для в’єтнамських сендвічів", "багет з тонкою хрусткою скоринкою", "повітряний багет для сендвіча"],
     ["багет бань ми", "вьетнамский багет", "небольшой лёгкий багет для бань ми", "багет для вьетнамских сэндвичей", "багет с тонкой хрустящей корочкой", "воздушный багет для сэндвича"],
   ),
 
@@ -185,7 +185,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["яблочный штрудель", "штрудель с яблоками и корицей", "длинный рулет с яблоками и изюмом", "тонкое тесто с яблоками", "яблочный рулет с сахарной пудрой", "чешский яблочный штрудель"],
   ),
   vanocka: words(
-    ["vánočka", "vianočka", "pletený sladký chlebíček", "sladké pečivo s rozinkami a mandlemi", "vánoční pečivo", "pletenec s mandlovými lupínky", "kynutý pletenec"],
+    ["vánočka", "vianočka", "pletené sladké pečivo", "sladké pečivo s rozinkami a mandlemi", "vánoční pečivo", "pletenec s mandlovými lupínky", "kynutý pletenec"],
     ["braided sweet bread", "Christmas braid", "sweet yeast bread with raisins and almonds", "plaited loaf with almond flakes", "Czech Christmas bread", "festive sweet loaf"],
     ["bánh mì ngọt bện", "bánh Giáng sinh bện", "bánh mì ngọt nho khô và hạnh nhân", "ổ bánh bện rắc hạnh nhân lát", "bánh mì Giáng sinh kiểu Séc", "bánh ngọt dịp lễ"],
     ["різдвяна плетінка", "солодкий плетений хліб", "солодка випічка з родзинками та мигдалем", "плетений буханець з мигдальними пластівцями", "чеський різдвяний хліб", "святкова солодка булка"],
@@ -218,7 +218,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["ečpočmak", "trojúhelníková buchta s masem", "trojuholníkový koláč s mäsom", "kynutá buchta s dírou uprostřed", "pečivo s mletým masem, bramborami a cibulí", "plněný trojúhelník z kynutého těsta", "slaná buchta s dírou"],
     ["echpochmak", "triangle pastry with meat", "triangular yeast bun with beef and potatoes", "savoury pie with a hole in the middle", "meat pasty with onion", "filled triangle with a steam hole"],
     ["bánh echpochmak", "bánh tam giác nhân thịt bò", "bánh bao nướng tam giác có lỗ ở giữa", "bánh nướng nhân thịt khoai tây và hành", "bánh mặn nhân thịt", "bánh nhân thịt có lỗ thoát hơi"],
-    ["ечпочмак", "трикутна булочка з м'ясом", "трикутний пиріг з яловичиною та картоплею", "дріжджовий пиріжок з дірочкою зверху", "випічка з м'ясом, картоплею та цибулею", "пиріг з отвором для пари"],
+    ["ечпочмак", "трикутна булочка з м’ясом", "трикутний пиріг з яловичиною та картоплею", "дріжджовий пиріжок з дірочкою зверху", "випічка з м’ясом, картоплею та цибулею", "пиріг з отвором для пари"],
     ["эчпочмак", "треугольная булочка с мясом", "треугольный пирожок с говядиной и картофелем", "дрожжевой пирожок с дыркой", "выпечка с мясом, картофелем и луком", "пирог с отверстием для пара"],
   ),
   "pirozky-brambory": words(
@@ -232,7 +232,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
     ["pirožky s masem", "malé pečené taštičky s mäsom", "malé pirožky s mletým masem", "pečené pirožky s cibulkou", "pirožky z kynutého těsta s masem", "slané pečivo s masem", "masové pirožky"],
     ["meat pirozhki", "baked buns filled with minced meat", "small yeast pies with meat and onion", "savoury meat pastry", "pirozhki with meat", "meat pies"],
     ["bánh pirozhki nhân thịt", "bánh nướng nhỏ nhân thịt xay", "bánh men nở nhân thịt và hành", "bánh mặn nhân thịt", "bánh nướng nhân thịt", "bánh nhỏ nhân thịt"],
-    ["пиріжки з м'ясом", "печені пиріжки з фаршем", "маленькі дріжджові пиріжки з м'ясом і цибулею", "солона випічка з м'ясом", "м'ясні пиріжки", "пиріжки з м'ясною начинкою"],
+    ["пиріжки з м’ясом", "печені пиріжки з фаршем", "маленькі дріжджові пиріжки з м’ясом і цибулею", "солона випічка з м’ясом", "м’ясні пиріжки", "пиріжки з м’ясною начинкою"],
     ["пирожки с мясом", "печёные пирожки с фаршем", "маленькие дрожжевые пирожки с мясом и луком", "солёная выпечка с мясом", "мясные пирожки", "пирожки с мясной начинкой"],
   ),
   klobasnik: words(
@@ -289,7 +289,7 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
   "dort-medovnik": words(
     ["medovník", "medový dort", "medovník s krémem ze zakysané smetany", "vrstvený dort s ořechy", "medová torta", "dort z tenkých medových korpusů", "kulatý dort pro osm osob"],
     ["honey cake", "medovik", "layered cake with sour cream filling and nuts", "cake of thin honey layers", "round honey cake for eight", "thin-layered honey cake"],
-    ["bánh mật ong nhiều lớp", "bánh medovik", "bánh kem mật ong nhân kem chua và hạt", "bánh lớp mỏng mật ong", "bánh mật ong tròn cho tám người", "bánh mật ong có hạt"],
+    ["bánh mật ong nhiều lớp", "bánh medovik", "bánh kem mật ong nhân kem chua và quả hạch", "bánh lớp mỏng mật ong", "bánh mật ong tròn cho tám người", "bánh mật ong có quả hạch"],
     ["медівник", "медовий торт", "шаруватий торт з кремом зі сметани та горіхами", "торт з тонких медових коржів", "круглий медовий торт на вісім осіб", "медовий торт зі сметанним кремом"],
     ["медовик", "медовый торт", "слоёный торт со сметанным кремом и орехами", "торт из тонких медовых коржей", "круглый медовый торт на восемь персон", "торт медовик со сметаной"],
   ),
@@ -303,14 +303,14 @@ export const DEMO_DESCRIPTORS: Record<string, DemoDescriptors> = {
   "dort-mrkvovy": words(
     ["mrkvový dort", "mrkvová torta", "carrot cake", "dort s ořechy a smetanovým sýrem", "mrkvový dort s krémem", "kulatý dort pro osm osob", "dort z mrkve"],
     ["carrot cake", "cake with cream cheese frosting", "round carrot cake for eight", "cake with carrots and nuts", "carrot cake with cream cheese"],
-    ["bánh cà rốt", "bánh kem cà rốt và hạt", "bánh phủ kem phô mai", "bánh cà rốt tròn cho tám người", "bánh có cà rốt và hạt", "carrot cake kem phô mai"],
+    ["bánh cà rốt", "bánh kem cà rốt và quả hạch", "bánh phủ kem phô mai", "bánh cà rốt tròn cho tám người", "bánh có cà rốt và quả hạch", "carrot cake kem phô mai"],
     ["морквяний торт", "торт з морквою та горіхами", "торт із кремом з вершкового сиру", "круглий морквяний торт на вісім осіб", "морквяний торт з вершковим сиром", "торт із моркви з кремом"],
     ["морковный торт", "торт с морковью и орехами", "торт с кремом из сливочного сыра", "круглый морковный торт на восемь персон", "морковный торт со сливочным сыром", "торт из моркови с кремом"],
   ),
   "dort-orechovy": words(
     ["ořechový dort", "orechová torta", "dort s lískovými ořechy", "dort s karamelovým krémem", "ořechový dort s karamelem", "kulatý dort pro osm osob", "dort z ořechových korpusů"],
     ["hazelnut cake", "nut cake with caramel cream", "cake with roasted hazelnuts", "caramel nut layer cake", "round nut cake for eight", "cake with nut layers"],
-    ["bánh kem hạt phỉ", "bánh hạt nhân kem caramel", "bánh có hạt phỉ rang", "bánh nhiều lớp hạt và caramel", "bánh hạt tròn cho tám người", "bánh kem hạt"],
+    ["bánh kem hạt phỉ", "bánh quả hạch nhân kem caramel", "bánh có hạt phỉ rang", "bánh nhiều lớp quả hạch và caramel", "bánh quả hạch tròn cho tám người", "bánh kem quả hạch"],
     ["горіховий торт", "торт з фундуком", "торт з карамельним кремом", "горіховий торт з карамеллю", "круглий горіховий торт на вісім осіб", "торт з горіховими коржами"],
     ["ореховый торт", "торт с фундуком", "торт с карамельным кремом", "ореховый торт с карамелью", "круглый ореховый торт на восемь персон", "торт с ореховыми коржами"],
   ),

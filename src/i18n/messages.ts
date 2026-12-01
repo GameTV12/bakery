@@ -6,14 +6,15 @@ import vi from "../../messages/vi.json";
 import type { Locale } from "./locale";
 
 /**
- * The message namespaces that exist in all five languages: what the Telegram bot says, the pickup words it shares
- * with the site and the sign-in buttons. Until ticket 21 the rest of the app shows the Czech messages (src/i18n/request.ts). Typed so that
- * a key that is missing in a language is a compile error.
+ * The messages of the app: every namespace in every language, typed after the Czech file so that a key that is missing
+ * in another language is a compile error (and `src/i18n/messages.test.ts` checks the rest). Server code only: it holds
+ * all five files, so the client gets the namespaces it needs through `NextIntlClientProvider`, never this module.
+ * Staff screens ask for `DEFAULT_LOCALE`, because Staff stays Czech.
  */
-type SharedMessages = Pick<typeof cs, "Pickup" | "ProductPhoto" | "SignIn" | "Telegram">;
+export type Messages = typeof cs;
 
-const SHARED_MESSAGES: Record<Locale, SharedMessages> = { cs, en, vi, uk, ru };
+const MESSAGES: Record<Locale, Messages> = { cs, en, vi, uk, ru };
 
-export function sharedMessages(locale: Locale): SharedMessages {
-  return SHARED_MESSAGES[locale];
+export function messagesFor(locale: Locale): Messages {
+  return MESSAGES[locale];
 }

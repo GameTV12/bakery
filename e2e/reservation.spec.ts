@@ -44,6 +44,15 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   const code = (await page.getByTestId("pickup-code").textContent())!;
   expect(code).toMatch(/^R-\d{4}$/);
 
+  // The language switcher is on this page too: the status changes with it, and the choice survives a reload.
+  await page.getByRole("navigation", { name: "Jazyk" }).getByRole("button", { name: "English" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Confirmed");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Reservation ${code}`);
+  await page.reload();
+  await expect(page.getByTestId("status")).toHaveText("Confirmed");
+  await page.getByRole("navigation", { name: "Language" }).getByRole("button", { name: "Čeština" }).click();
+  await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
+
   // The QR code encodes the same code that is written next to it.
   const qr = page.getByRole("img", { name: `QR kód ${code}` });
   expect(await decodeQr((await qr.getAttribute("src"))!)).toBe(code);
@@ -221,8 +230,30 @@ test("a Customer who loses the race for the last pieces gets the next time and k
   await expect(page.getByTestId("status")).toHaveText("Zrušeno");
 });
 
-test("an unknown confirmation link is a 404", async ({ page }) => {
-  const response = await page.goto("/rezervace/7f1c4b9e-5a3d-4c8e-9b2a-1d6e8f0a2b3c");
-  expect(response?.status()).toBe(404);
-  expect((await page.goto("/rezervace/abc"))?.status()).toBe(404);
+test.describe("an unknown confirmation link", () => {
+  test("is a 404 in the language of the browser, with the switcher and a link to the menu", async ({ page }) => {
+    const response = await page.goto("/rezervace/7f1c4b9e-5a3d-4c8e-9b2a-1d6e8f0a2b3c");
+    expect(response?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Stránka nenalezena" })).toBeVisible();
+    await expect(page.getByRole("link", { name: "Zpět na nabídku" })).toBeVisible();
+
+    await page.getByRole("navigation", { name: "Jazyk" }).getByRole("button", { name: "Русский" }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Страница не найдена" })).toBeVisible();
+
+    // A link that is not even a token is the same page, and the same status.
+    expect((await page.goto("/rezervace/abc"))?.status()).toBe(404);
+    await expect(page.getByRole("heading", { level: 1, name: "Страница не найдена" })).toBeVisible();
+  });
+
+  test.describe("English browser", () => {
+    test.use({ locale: "en-US" });
+
+    test("says so in English", async ({ page }) => {
+      const response = await page.goto("/rezervace/7f1c4b9e-5a3d-4c8e-9b2a-1d6e8f0a2b3c");
+      expect(response?.status()).toBe(404);
+      await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Language" })).toBeVisible();
+      await expect(page.getByRole("link", { name: "Back to the menu" })).toBeVisible();
+    });
+  });
 });

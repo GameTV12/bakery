@@ -204,6 +204,7 @@ export async function CartSection({ state, input, products, locale, turnstile, p
                 date={pickup.date}
                 time={pickup.time}
                 turnstile={turnstile}
+                locale={locale}
                 labels={checkoutLabels}
                 defaultName={prefill?.name}
                 defaultPhone={prefill?.phone ?? undefined}

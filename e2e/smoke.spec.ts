@@ -122,6 +122,13 @@ test.describe("language from the browser", () => {
     test("shows English", async ({ page }) => {
       await page.goto("/");
       await expect(page.locator("html")).toHaveAttribute("lang", "en");
+      // The words of the page, not of the catalog: the heading, the buttons, the chat and the footer.
+      await expect(page.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Add to cart" }).first()).toBeVisible();
+      await expect(page.getByRole("heading", { name: "AI assistant" })).toBeVisible();
+      await expect(page.getByRole("navigation", { name: "Language" })).toBeVisible();
+      await expect(page.getByText("Bakery8 – a fictional bakery, demo. Do not enter real data.")).toBeVisible();
+      await expect(page.getByRole("button", { name: "Přidat do košíku" })).toHaveCount(0);
     });
   });
 });
@@ -136,14 +143,22 @@ test.describe("language switcher", () => {
       await expect(nav.getByRole("button", { name })).toBeVisible();
     }
 
+    await expect(page.getByRole("heading", { level: 1, name: "Nabídka" })).toBeVisible();
+
     await nav.getByRole("button", { name: "Українська" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "uk");
+    // The words of the page change with it (the switcher itself is called "Мова" now).
+    await expect(page.getByRole("heading", { level: 1, name: "Меню" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Додати в кошик" }).first()).toBeVisible();
+    await expect(page.getByRole("button", { name: "Přidat do košíku" })).toHaveCount(0);
 
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", "uk");
+    await expect(page.getByRole("heading", { level: 1, name: "Меню" })).toBeVisible();
 
-    await nav.getByRole("button", { name: "English" }).click();
+    await page.getByRole("navigation", { name: "Мова" }).getByRole("button", { name: "English" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible();
   });
 });
 

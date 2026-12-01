@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardPayButton } from "@/components/card-pay-button";
+import { ReservationHeader } from "@/components/reservation-header";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { formatPrice } from "@/i18n/price";
 import { STATUS_LABEL } from "@/i18n/reservation-status";
@@ -30,7 +31,6 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
   if (!reservation) notFound();
 
   const t = await getTranslations("Reservation");
-  const tHeader = await getTranslations("Header");
   const format = await getPickupFormatter(locale, pragueDate(now()));
 
   // A closed code may be reused by another Reservation, so only open Reservations show theirs. A No-show is not open.
@@ -49,13 +49,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
 
   return (
     <>
-      <header className="border-b border-amber-200 bg-white px-4 py-4">
-        <div className="mx-auto max-w-3xl">
-          <Link href="/" className="text-2xl font-bold text-amber-900">
-            {tHeader("name")}
-          </Link>
-        </div>
-      </header>
+      <ReservationHeader />
 
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
         <h1 className="mb-2 text-3xl font-bold">{open ? t("title", { code: reservation.pickupCode }) : t("titleClosed")}</h1>

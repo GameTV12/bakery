@@ -2,6 +2,7 @@ import { cookies, headers } from "next/headers";
 import { getRequestConfig } from "next-intl/server";
 import { now, TIME_ZONE } from "@/lib/clock";
 import { LOCALE_COOKIE, resolveLocale, STAFF_AREA_HEADER } from "./locale";
+import { messagesFor } from "./messages";
 
 export default getRequestConfig(async () => {
   const cookieStore = await cookies();
@@ -14,8 +15,8 @@ export default getRequestConfig(async () => {
 
   return {
     locale,
-    // Until ticket 21 every language shows the Czech messages.
-    messages: (await import("../../messages/cs.json")).default,
+    // A Staff request resolved to Czech above, so Staff screens never see another language.
+    messages: messagesFor(locale),
     timeZone: TIME_ZONE,
     now: now(),
   };

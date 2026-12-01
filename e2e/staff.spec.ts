@@ -895,7 +895,12 @@ test("the owner edits the catalog, the Standard Schedule, one day's Counter Stoc
   // The Products by category, with their prices.
   await expect(page.getByRole("heading", { name: "Výrobky", level: 1 })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Rohlík\s/ })).toContainText("4,50 Kč");
+  // The demo Products come translated: no "Chybí překlady" badge, and the English text is in the editor.
+  await expect(page.getByText("Chybí překlady")).toHaveCount(0);
   await fitsTheScreen(page);
+  await page.getByRole("link", { name: /^Rohlík\s/ }).click();
+  await expect(page.getByLabel("Název (English)")).toHaveValue("Rohlík (crescent roll)");
+  await page.goBack();
 
   // A new Product: it is saved, translated by the fake model, and its own page opens.
   await page.getByRole("link", { name: "Přidat výrobek" }).click();
@@ -991,5 +996,6 @@ test("the owner edits the catalog, the Standard Schedule, one day's Counter Stoc
   const menu = await english.newPage();
   await menu.goto("/");
   await expect(menu.getByText("Gingerbread house").first()).toBeVisible();
+  await expect(menu.getByText("Rohlík (crescent roll)").first()).toBeVisible(); // a demo translation
   await english.close();
 });

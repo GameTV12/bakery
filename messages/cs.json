@@ -1,7 +1,8 @@
 {
   "Header": {
     "name": "Bakery8",
-    "tagline": "Vinohrady, 5 min od metra Jiřího z Poděbrad"
+    "tagline": "Vinohrady, 5 min od metra Jiřího z Poděbrad",
+    "description": "Fiktivní pekárna ve Vinohradech: nabídka a rezervace výrobků."
   },
   "SignIn": {
     "label": "Přihlášení",
@@ -63,7 +64,7 @@
     "nowhere": "Tuto rezervaci už nelze v nejbližších {days} dnech vyzvednout.",
     "failed": "Něco se nepovedlo. Zkuste to prosím znovu.",
     "payByCard": "Zaplatit předem kartou",
-    "payHint": "Kartou, Apple Pay nebo Google Pay. Rezervace zaplacená předem do {limit} je potvrzená hned.",
+    "payHint": "Kartou, Apple Pay nebo Google Pay. Rezervaci do {limit} zaplacenou předem potvrdíme hned.",
     "payRefund": "Při zrušení do {when} peníze vrátíme automaticky.",
     "payRefundLate": "Uzávěrka už prošla, platba se při zrušení automaticky nevrací."
   },
@@ -95,7 +96,7 @@
     "paymentPaid": "Zaplaceno předem kartou",
     "paymentRefunded": "Platba byla vrácena",
     "payByCard": "Zaplatit předem kartou",
-    "paying": "Převádím na platbu…",
+    "paying": "Přesměrovávám na platbu…",
     "payPendingHint": "Po zaplacení rezervaci potvrdíme hned.",
     "payFailed": "Platbu se nepodařilo zahájit. Zkuste to prosím znovu.",
     "payRateLimited": "Příliš mnoho pokusů. Zkuste to prosím později.",
@@ -114,7 +115,13 @@
     "transferSymbol": "Variabilní symbol",
     "transferMessage": "Zpráva",
     "refundUntilTransfer": "Při zrušení do {when} vám peníze pošleme zpět převodem.",
-    "refundCancelledTransfer": "Peníze vám pošleme zpět převodem."
+    "refundCancelledTransfer": "Peníze vám pošleme zpět převodem.",
+    "cardLine": "Bakery8 – rezervace {code}"
+  },
+  "NotFound": {
+    "title": "Stránka nenalezena",
+    "text": "Tuto stránku nemůžeme najít. Odkaz je chybný, nebo rezervace už neexistuje.",
+    "link": "Zpět na nabídku"
   },
   "StaffSignIn": {
     "title": "Přihlášení pro obsluhu",
@@ -209,11 +216,11 @@
   },
   "BakePlan": {
     "title": "Plán pečení",
-    "run": "{name} {time} — {total} ({counter} + {reserved, plural, one {# rezervace} few {# rezervace} other {# rezervací}})",
+    "run": "{name} {time} — {total} ({counter} + {reserved, plural, one {# rezervace} few {# rezervace} many {# rezervace} other {# rezervací}})",
     "locked": "🔒 Konečné",
     "cutoff": "Uzávěrka {time}",
     "newPieces": "+{count} ks nově",
-    "changes": "+{count, plural, one {# nová rezervace} few {# nové rezervace} other {# nových rezervací}} od {since}",
+    "changes": "+{count, plural, one {# nová rezervace} few {# nové rezervace} many {# nové rezervace} other {# nových rezervací}} od {since}",
     "cancelled": " · zrušeno: {count}",
     "onlyCancelled": "Od vaší poslední návštěvy ({since}) zrušeno: {count}",
     "nothingChanged": "Od vaší poslední návštěvy ({since}) se nic nezměnilo.",
@@ -304,7 +311,7 @@
     "save": "Uložit",
     "saving": "Ukládám…",
     "saved": "Uloženo.",
-    "notFound": "Tahle položka už neexistuje. Načtěte stránku znovu."
+    "notFound": "Tato položka už neexistuje. Načtěte stránku znovu."
   },
   "Products": {
     "title": "Výrobky",
@@ -518,7 +525,6 @@
     "cart": "🛒 Košík, celkem {total}",
     "cartLine": "{count}× {name} – {price}",
     "cartEmpty": "🛒 Košík je prázdný.",
-    "overloaded": "AI pomocník je teď přetížený, vyberte prosím z menu",
     "rateLimited": "Příliš mnoho zpráv. Zkuste to prosím za chvíli.",
     "tooLong": "Zpráva je moc dlouhá, napište prosím nejvýše {max} znaků.",
     "textOnly": "Rozumím jen textu a hlasovým zprávám. Napište nebo namluvte mi prosím, co byste si dali.",

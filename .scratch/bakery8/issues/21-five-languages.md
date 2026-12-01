@@ -8,11 +8,11 @@
 
 **Tests first:** a locale-completeness test.
 
-- [ ] Every UI string exists in all five languages.
-- [ ] The seeded catalog has names and descriptions in all five languages.
-- [ ] Browser-language detection and the switcher work on every Customer page.
-- [ ] Telegram texts follow the user's Telegram language code.
-- [ ] A Vitest test loads all five locale files and fails on any of these, running in CI:
+- [x] Every UI string exists in all five languages.
+- [x] The seeded catalog has names and descriptions in all five languages.
+- [x] Browser-language detection and the switcher work on every Customer page.
+- [x] Telegram texts follow the user's Telegram language code.
+- [x] A Vitest test loads all five locale files and fails on any of these, running in CI:
   - missing or extra keys;
   - empty strings;
   - placeholders that differ from the Czech ones.
@@ -30,3 +30,10 @@
 - From ticket 14: `messages/en.json`, `vi.json`, `uk.json` and `ru.json` exist with the namespaces `Pickup`, `ProductPhoto` and `Telegram`; extend them. `src/i18n/messages.ts` (`sharedMessages`) maps a language to its file and `src/i18n/messages.test.ts` is the completeness test for these namespaces: generalise both. The bot already follows the Telegram language code; `assistantTexts` must pick the language too, and then tests that expect Czech notices change (`src/telegram/languages.test.ts`, the web route's test). `Telegram.overloaded` repeats `Assistant.overloaded` and can go then.
 
 - From ticket 16: `Checkout.telegram` is already in all five `messages/*.json`; in en, vi, uk and ru it is the only key of `Checkout` and nothing reads it yet.
+
+- From ticket 21 (built on 2026-12-01):
+  - `messages/*.json` have every key in five languages, Staff's too; Staff screens stay Czech. `messagesFor(locale)` (`src/i18n/messages.ts`, server only) replaces `sharedMessages`. A new key needs all five files: `localeProblems` (`tests/support/messages.ts`) fails otherwise, also on invalid ICU and on a plural without a category of the language.
+  - The demo catalog's translations are in `src/db/demo-translations.ts`; a new demo Product or category without one makes the seed throw. They reach a database only with a reseed.
+  - The translations were written by the coding agent (the Gateway cannot be called from there) and checked by a second agent pass. No native speaker has read them. The Czech was read by the AI only: three sentences in `cs.json` and three Product descriptions changed.
+  - The Customer's pages are the menu and the confirmation page with its own 404, all with the switcher. Any other unknown URL still shows Next's English 404. Stripe's line name and the Turnstile widget follow the page's language; the widget has only run in fakes mode.
+  - Not translated on purpose: Staff page titles and the message of the QR Platba.

@@ -89,14 +89,14 @@ describe("the toasts of the presses", () => {
 describe("the language of the notices", () => {
   const rye = (language: string) => answer({ reply: "Dobře.", language, requests: [request(1, "new", "rye bread", { quantity: 1 })], matches: [match(1, bot.menu.chleb, 90)] });
 
-  it("is the language of the message, not of the Telegram: the name in the notice follows what the Customer wrote", async () => {
+  it("is the language of the message, not of the Telegram: the sentence and the name in the notice follow what the Customer wrote", async () => {
     bot.useModel(scripted(rye("en"), rye("cs")));
 
     await say("rye bread", jana);
     await say("žitný chléb", tom);
 
     expect(shown(bot.telegram).map((s) => s.text.split("\n\n")[1])).toEqual([
-      "Rye bread: 1 ks v nejbližších 14 dnech nelze rezervovat.",
+      "Rye bread: 1 pc cannot be reserved in the next 14 days.",
       "Žitný chléb: 1 ks v nejbližších 14 dnech nelze rezervovat.",
     ]);
   });
@@ -106,7 +106,7 @@ describe("the language of the notices", () => {
 
     await say("rye bread", tom);
 
-    expect(shown(bot.telegram)[0].text.split("\n\n")[1]).toBe("Rye bread: 1 ks v nejbližších 14 dnech nelze rezervovat.");
+    expect(shown(bot.telegram)[0].text.split("\n\n")[1]).toBe("Rye bread: 1 pc cannot be reserved in the next 14 days.");
   });
 
   it("leaves the cards in the language of the Telegram", async () => {

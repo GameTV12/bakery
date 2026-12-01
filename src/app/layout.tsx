@@ -3,10 +3,10 @@ import { getLocale, getTranslations } from "next-intl/server";
 import { TelegramMiniApp } from "@/components/telegram-mini-app";
 import "./globals.css";
 
-export const metadata: Metadata = {
-  title: "Bakery8",
-  description: "Fiktivní pekárna ve Vinohradech: nabídka a rezervace výrobků.",
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const t = await getTranslations("Header");
+  return { title: t("name"), description: t("description") };
+}
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const locale = await getLocale();

@@ -3,6 +3,8 @@ import path from "node:path";
 import { and, count, eq } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from "@/catalog/fields";
+import { LOCALES } from "@/i18n/locale";
 import { NO_IDENTITY } from "@/identity/identity";
 import { createAuth } from "@/lib/auth";
 import { pragueDate, pragueTime, resetClock, setNow } from "@/lib/clock";
@@ -111,6 +113,86 @@ describe("the demo catalog", () => {
     expect(bun?.description.cs).toMatch(/trojúhelník/i);
     expect(bun?.description.cs).toMatch(/mas/i);
     expect(bun?.description.cs).toMatch(/dír/i);
+  });
+});
+
+describe("the translations of the demo catalog", () => {
+  beforeAll(() => seedAt(E2E_FIXED_NOW));
+
+  it("gives every category a name in all five languages", async () => {
+    const categories = await db.select().from(schema.categories);
+    expect(categories).toHaveLength(5);
+    for (const category of categories) {
+      for (const locale of LOCALES) {
+        expect(category.name[locale]?.trim() ?? "", `${category.slug} ${locale}`).not.toBe("");
+      }
+    }
+  });
+
+  it("gives English category names that are not each other's duplicate or part of each other", async () => {
+    const names = (await db.select().from(schema.categories)).map((c) => c.name.en!.toLowerCase());
+    expect(new Set(names).size).toBe(names.length);
+    for (const a of names) {
+      for (const b of names.filter((other) => other !== a)) expect(a, `${a} / ${b}`).not.toContain(b);
+    }
+  });
+
+  it("gives every Product a name and a description in all five languages, within the limits", async () => {
+    const products = await loadProducts();
+    expect(products.length).toBeGreaterThanOrEqual(38);
+    for (const p of products) {
+      for (const locale of LOCALES) {
+        const name = p.name[locale] ?? "";
+        const description = p.description[locale] ?? "";
+        expect(name.trim(), `${p.slug} ${locale} name`).not.toBe("");
+        expect(description.trim(), `${p.slug} ${locale} description`).not.toBe("");
+        expect(name.length, `${p.slug} ${locale} name`).toBeLessThanOrEqual(PRODUCT_NAME_MAX);
+        expect(description.length, `${p.slug} ${locale} description`).toBeLessThanOrEqual(PRODUCT_DESCRIPTION_MAX);
+        expect(name, `${p.slug} ${locale} name`).toBe(name.trim());
+        expect(description, `${p.slug} ${locale} description`).toBe(description.trim());
+      }
+    }
+  });
+
+  it("is a real translation: no description is the Czech text, and no two Products share a name in any language", async () => {
+    const products = await loadProducts();
+    for (const locale of LOCALES) {
+      const names = products.map((p) => p.name[locale]!.toLowerCase());
+      expect(new Set(names).size, `names in ${locale}`).toBe(names.length);
+    }
+    for (const p of products) {
+      for (const locale of LOCALES.filter((l) => l !== "cs")) {
+        expect(p.description[locale], `${p.slug} ${locale}`).not.toBe(p.description.cs);
+      }
+    }
+  });
+
+  it("writes the Ukrainian and Russian names in Cyrillic", async () => {
+    for (const p of await loadProducts()) {
+      expect(p.name.uk, `${p.slug} uk`).toMatch(/\p{Script=Cyrillic}/u);
+      expect(p.name.ru, `${p.slug} ru`).toMatch(/\p{Script=Cyrillic}/u);
+    }
+  });
+
+  it("has the English names of the Products that tests and the menu rely on", async () => {
+    const byName = new Map((await loadProducts()).map((p) => [p.slug, p.name]));
+    expect(byName.get("zitny-chleb")?.en).toBe("Rye bread");
+    expect(byName.get("rohlik")?.en).toBe("Rohlík (crescent roll)");
+    expect(byName.get("makovy-kolac")?.en).toBe("Poppy seed kolache");
+  });
+
+  it("puts a translation the owner changed back on a reseed", async () => {
+    const [rohlik] = await db.select().from(schema.products).where(eq(schema.products.slug, "rohlik"));
+    await db
+      .update(schema.products)
+      .set({ name: { ...rohlik.name, en: "Changed" }, description: { ...rohlik.description, vi: "" } })
+      .where(eq(schema.products.id, rohlik.id));
+
+    await seedAt(E2E_FIXED_NOW);
+
+    const [again] = await db.select().from(schema.products).where(eq(schema.products.slug, "rohlik"));
+    expect(again.name).toEqual(rohlik.name);
+    expect(again.description).toEqual(rohlik.description);
   });
 });
 

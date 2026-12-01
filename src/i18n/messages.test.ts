@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { localeProblems } from "../../tests/support/messages";
 import cs from "../../messages/cs.json";
 import en from "../../messages/en.json";
 import ru from "../../messages/ru.json";
@@ -7,36 +8,82 @@ import vi from "../../messages/vi.json";
 import { LOCALES } from "./locale";
 
 const FILES = { cs, en, vi, uk, ru };
-/** The namespaces that exist in all five languages. */
-const SHARED = ["Pickup", "ProductPhoto", "SignIn", "Telegram"] as const;
 
-/** Every key of a namespace with its text ("Telegram.start" -> "..."). */
-function flatten(namespace: unknown, prefix = ""): [string, string][] {
-  return Object.entries(namespace as Record<string, unknown>).flatMap(([key, value]) =>
-    typeof value === "string" ? [[`${prefix}${key}`, value] as [string, string]] : flatten(value, `${prefix}${key}.`),
-  );
-}
+describe("localeProblems", () => {
+  const czech = {
+    Menu: { add: "Přidat do košíku", earliest: "Nejdříve: {when}" },
+    Packing: { count: "{count, plural, one {# rezervace} few {# rezervace} many {# rezervace} other {# rezervací}}" },
+  };
 
-/** The placeholders of a message, sorted: "{count}× {name}" -> ["count", "name"]. */
-const placeholders = (text: string) => [...new Set([...text.matchAll(/\{(\w+)\}/g)].map((m) => m[1]))].sort();
+  it("finds nothing in a file that is complete", () => {
+    const english = {
+      Menu: { add: "Add to cart", earliest: "Earliest: {when}" },
+      Packing: { count: "{count, plural, one {# reservation} other {# reservations}}" },
+    };
+    expect(localeProblems("en", czech, english)).toEqual([]);
+  });
 
-describe("the message files of the bot", () => {
-  describe.each(SHARED)("the namespace %s", (namespace) => {
-    const czech = new Map(flatten(cs[namespace]));
+  it("finds a key that is missing", () => {
+    const own = { Menu: { add: "Add to cart" }, Packing: czech.Packing };
+    expect(localeProblems("vi", czech, own)).toEqual(["vi: missing key Menu.earliest"]);
+  });
 
-    it.each(["en", "vi", "uk", "ru"] as const)("has in %s the keys and the placeholders of Czech, and nothing empty", (locale) => {
-      const own = new Map(flatten(FILES[locale][namespace]));
+  it("finds a key that Czech does not have", () => {
+    const own = { ...czech, Menu: { ...czech.Menu, extra: "More" } };
+    expect(localeProblems("cs", czech, own)).toEqual(["cs: extra key Menu.extra"]);
+  });
 
-      expect([...own.keys()].sort()).toEqual([...czech.keys()].sort());
-      for (const [key, text] of own) {
-        expect(text.trim(), `${locale} ${namespace}.${key}`).not.toBe("");
-        expect(placeholders(text), `${locale} ${namespace}.${key}`).toEqual(placeholders(czech.get(key)!));
-      }
-    });
+  it.each([
+    ["an empty text", ""],
+    ["a blank text", "   "],
+    ["a number", 5],
+    ["a null", null],
+  ])("finds %s", (_name, value) => {
+    const own = { ...czech, Menu: { ...czech.Menu, add: value } };
+    expect(localeProblems("cs", czech, own)).toEqual(["cs: Menu.add is empty or not a text"]);
+  });
 
-    it("has no empty text in Czech", () => {
-      for (const [key, text] of czech) expect(text.trim(), key).not.toBe("");
-    });
+  it("finds placeholders that differ from Czech, also inside plural and select branches", () => {
+    const own = {
+      Menu: { add: "Add", earliest: "Earliest: {time}" },
+      Packing: { count: "{total, plural, one {# reservation} other {# reservations}}" },
+    };
+    expect(localeProblems("en", czech, own)).toEqual([
+      "en: Menu.earliest has the placeholders {time}, Czech has {when}",
+      "en: Packing.count has the placeholders {total}, Czech has {count}",
+    ]);
+
+    const withSelect = { Menu: { add: "{kind, select, a {x {name}} other {y}}" } };
+    expect(localeProblems("en", { Menu: { add: "{kind, select, a {x} other {y {name}}}" } }, withSelect)).toEqual([]);
+    expect(localeProblems("en", { Menu: { add: "{kind, select, a {x} other {y}}" } }, withSelect)).toEqual([
+      "en: Menu.add has the placeholders {kind}, {name}, Czech has {kind}",
+    ]);
+  });
+
+  it("finds a message that is not valid ICU", () => {
+    const own = { ...czech, Menu: { ...czech.Menu, earliest: "Earliest: {when" } };
+    const problems = localeProblems("en", czech, own);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toMatch(/^en: Menu\.earliest is not valid ICU/);
+  });
+
+  it("finds a plural that lacks a category of the language", () => {
+    const own = {
+      ...czech,
+      Packing: { count: "{count, plural, one {# резервация} few {# резервации} other {# резерваций}}" },
+    };
+    expect(localeProblems("ru", czech, own)).toEqual(["ru: Packing.count has no plural category many"]);
+  });
+
+  it("asks for no category that the language does not have", () => {
+    const own = { ...czech, Packing: { count: "{count, plural, other {{count} đặt chỗ}}" } };
+    expect(localeProblems("vi", czech, own)).toEqual([]);
+  });
+});
+
+describe("the message files", () => {
+  it.each(LOCALES)("messages/%s.json has every key of Czech, with the same placeholders, valid and nothing empty", (locale) => {
+    expect(localeProblems(locale, cs, FILES[locale])).toEqual([]);
   });
 
   it("fits what Telegram allows: a command description of 1 to 256 characters", () => {
@@ -47,10 +94,5 @@ describe("the message files of the bot", () => {
         expect(description.length, `${locale} ${key}`).toBeLessThanOrEqual(256);
       }
     }
-  });
-
-  it("says the same overloaded sentence in Czech as the web chat does", () => {
-    expect(cs.Telegram.overloaded).toBe(cs.Assistant.overloaded);
-    expect(cs.Telegram.overloaded).toBe("AI pomocník je teď přetížený, vyberte prosím z menu");
   });
 });

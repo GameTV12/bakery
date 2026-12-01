@@ -1,12 +1,11 @@
 /**
- * Everything the bot says itself, in the Customer's Telegram language (the messages of `Telegram`, `Pickup` and
- * `ProductPhoto` exist in all five languages). The assistant's reply is the model's own text, so it is not here. Nor
- * are the notices (`assistantTexts`): they are Czech sentences until ticket 21, and so far only the Product names in
- * them follow the language of the message.
+ * Everything the bot says itself, in the Customer's Telegram language. The assistant's reply is the model's own text,
+ * so it is not here. Nor are the notices (`assistantTexts`): they are in the language of the message. The sentence for
+ * a model that is down is the web chat's (`Assistant.overloaded`), so the two channels say the same.
  */
 
 import { createTranslator } from "next-intl";
-import { sharedMessages } from "@/i18n/messages";
+import { messagesFor } from "@/i18n/messages";
 import type { Locale } from "@/i18n/locale";
 import { pickupFormatter } from "@/i18n/pickup";
 import type { Pickup } from "@/lib/availability";
@@ -15,10 +14,11 @@ import { BAKERY_PHONE } from "@/lib/bakery";
 import type { ContactKeyboard } from "@/lib/telegram";
 
 export function botTexts(locale: Locale, today: string) {
-  const messages = sharedMessages(locale);
+  const messages = messagesFor(locale);
   const t = createTranslator({ locale, messages, namespace: "Telegram" });
   const tPickup = createTranslator({ locale, messages, namespace: "Pickup" });
   const tPhoto = createTranslator({ locale, messages, namespace: "ProductPhoto" });
+  const tAssistant = createTranslator({ locale, messages, namespace: "Assistant" });
   const { when, day, time } = pickupFormatter(tPickup, locale, today);
 
   return {
@@ -44,7 +44,7 @@ export function botTexts(locale: Locale, today: string) {
     cart: (total: string) => t("cart", { total }),
     cartLine: (count: number, name: string, price: string) => t("cartLine", { count, name, price }),
     cartEmpty: t("cartEmpty"),
-    overloaded: t("overloaded"),
+    overloaded: tAssistant("overloaded"),
     rateLimited: t("rateLimited"),
     tooLong: (max: number) => t("tooLong", { max }),
     textOnly: t("textOnly"),

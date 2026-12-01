@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CheckoutAnswer } from "@/app/api/checkout/route";
 import { chooseTime } from "@/cart/actions";
 import { leaveForPayment } from "./leave-for-payment";
+import type { Locale } from "@/i18n/locale";
 import type { TurnstileWidget } from "@/lib/turnstile";
 import { NAME_MAX, NOTE_MAX } from "@/reservations/fields";
 import { useTelegramCustomer } from "./telegram-mini-app";
@@ -80,6 +81,7 @@ export function CheckoutForm(props: {
   date: string;
   time: string;
   turnstile: TurnstileWidget;
+  locale: Locale;
   labels: CheckoutLabels;
   /** The signed-in Customer's name and phone: what the fields start with (the Customer may change them). */
   defaultName?: string;
@@ -158,7 +160,7 @@ export function CheckoutForm(props: {
           {labels.note}
           <textarea name="note" rows={2} maxLength={NOTE_MAX} className={field} />
         </label>
-        <TurnstileField config={props.turnstile} resetCount={resetCount} />
+        <TurnstileField config={props.turnstile} locale={props.locale} resetCount={resetCount} />
       </fieldset>
       {message && (
         <p role="alert" className="mt-3 text-sm font-medium text-red-800">

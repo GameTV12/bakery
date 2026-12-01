@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { and, eq, notInArray, sql } from "drizzle-orm";
 import { hashPassword } from "better-auth/crypto";
+import { TRANSLATED_LOCALES, type TranslatedLocale } from "../i18n/locale";
 import { servingRun } from "../lib/availability";
 import { addDays, now, pragueDate, pragueTime } from "../lib/clock";
 import type { Database, Tx } from "./client";
@@ -12,6 +13,7 @@ import {
   type DemoRun,
 } from "./demo-data";
 import { DEMO_DESCRIPTORS } from "./demo-descriptors";
+import { DEMO_CATEGORY_TRANSLATIONS, DEMO_PRODUCT_TRANSLATIONS } from "./demo-translations";
 import { productPhotoPath } from "./photos";
 import {
   account,
@@ -39,12 +41,11 @@ type Status = "pending" | "confirmed" | "picked_up" | "cancelled";
 const HOUR = 3_600_000;
 
 /**
- * Resets the demo to a state relative to now(): all Reservations, the catalog (Czech texts only: the
- * translations go, and the search descriptors are the demo's own from demo-descriptors.ts), the Standard
- * Schedule with the days' own numbers, the settings (opening hours, after-Cutoff share, limits) and the
- * owner account. Safe to run any number of times, but it deletes every Reservation and every catalog change
- * that is not in the demo data.
- * Production seeds it by hand.
+ * Resets the demo to a state relative to now(): all Reservations, the catalog (the Czech texts, the translations of
+ * demo-translations.ts and the search descriptors of demo-descriptors.ts: whatever the owner changed in them goes),
+ * the Standard Schedule with the days' own numbers, the settings (opening hours, after-Cutoff share, limits) and the
+ * owner account. Safe to run any number of times, but it deletes every Reservation and every catalog change that is
+ * not in the demo data. Production seeds it by hand.
  */
 export async function seedDemo(db: Database): Promise<void> {
   const instant = now();
@@ -65,13 +66,23 @@ export async function seedDemo(db: Database): Promise<void> {
   });
 }
 
+/** One text per translated language, taken from a demo translation with `pick` (the Czech text is not in it). */
+function textsInTranslatedLocales<T>(
+  translation: Record<TranslatedLocale, T>,
+  pick: (text: T) => string,
+): Record<TranslatedLocale, string> {
+  return Object.fromEntries(TRANSLATED_LOCALES.map((locale) => [locale, pick(translation[locale])])) as Record<TranslatedLocale, string>;
+}
+
 type CatalogEntry = { id: number; priceMinor: number; runs: DemoRun[] };
 
 /** Upserts categories and Products by slug (so IDs stay stable) and removes the rest. */
 async function seedCatalog(tx: Tx): Promise<Map<string, CatalogEntry>> {
   const catalog = new Map<string, CatalogEntry>();
   for (const [categoryIndex, category] of DEMO_CATALOG.entries()) {
-    const categoryValues = { name: { cs: category.name }, sortOrder: categoryIndex + 1 };
+    const categoryTranslation = DEMO_CATEGORY_TRANSLATIONS[category.slug];
+    if (!categoryTranslation) throw new Error(`Demo category ${category.slug} has no translations`);
+    const categoryValues = { name: { cs: category.name, ...categoryTranslation }, sortOrder: categoryIndex + 1 };
     const [row] = await tx
       .insert(categories)
       .values({ slug: category.slug, ...categoryValues })
@@ -79,10 +90,12 @@ async function seedCatalog(tx: Tx): Promise<Map<string, CatalogEntry>> {
       .returning({ id: categories.id });
 
     for (const [productIndex, p] of category.products.entries()) {
+      const translation = DEMO_PRODUCT_TRANSLATIONS[p.slug];
+      if (!translation) throw new Error(`Demo Product ${p.slug} has no translations`);
       const values = {
         categoryId: row.id,
-        name: { cs: p.name },
-        description: { cs: p.description },
+        name: { cs: p.name, ...textsInTranslatedLocales(translation, (text) => text.name) },
+        description: { cs: p.description, ...textsInTranslatedLocales(translation, (text) => text.description) },
         priceMinor: p.priceMinor,
         madeToOrder: p.madeToOrder,
         sortOrder: productIndex + 1,

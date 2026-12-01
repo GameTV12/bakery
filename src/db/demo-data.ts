@@ -1,6 +1,6 @@
 /**
- * The demo data of Bakery8, a fictional bakery in Prague: the catalog (Czech only: the owner's
- * Product editor generates the translations; the search descriptors are in demo-descriptors.ts), the
+ * The demo data of Bakery8, a fictional bakery in Prague: the catalog (the Czech texts, which are the
+ * source: the translations are in demo-translations.ts and the search descriptors in demo-descriptors.ts), the
  * Standard Schedule and the demo Reservations. src/db/seed.ts writes it to the database.
  */
 
@@ -108,7 +108,7 @@ export const DEMO_CATALOG: DemoCategory[] = [
       product("kaiserka", "Kaiserka", 7, "Kulatá žemle s pěticípým vzorem na vršku, křupavá zvenku a měkká uvnitř.", [
         run(DAILY, "06:30", 12, 60),
       ]),
-      product("zemle", "Žemle", 5, "Podlouhlá bílá žemle s hlubokou rýhou uprostřed, měkká a vhodná na obložené housky.", [
+      product("zemle", "Žemle", 5, "Podlouhlá bílá žemle s hlubokou rýhou uprostřed, měkká a vhodná na obložení.", [
         run(DAILY, "06:00", 12, 80),
       ]),
       product("bramborova-bulka", "Bramborová bulka", 12, "Měkká kulatá bulka z bramborového těsta s hladkou kůrkou a pomoučeným vrškem, na hamburgery i obložení.", [
@@ -134,7 +134,7 @@ export const DEMO_CATALOG: DemoCategory[] = [
     slug: "sladke",
     name: "Sladké pečivo",
     products: [
-      product("maslovy-croissant", "Máslový croissant", 39, "Půlměsíčkový croissant z listového těsta s máslem, zlatavý, vláčný a křupavý.", [
+      product("maslovy-croissant", "Máslový croissant", 39, "Croissant ve tvaru půlměsíce z listového těsta s máslem, zlatavý, vláčný a křupavý.", [
         run(DAILY, "06:30", 12, 40),
         run(DAILY, "13:00", 3, 20),
       ]),
@@ -153,7 +153,7 @@ export const DEMO_CATALOG: DemoCategory[] = [
       product("jablecny-zavin", "Jablečný závin", 49, "Dlouhý závin z tenkého těsta plněný jablky, skořicí a rozinkami, posypaný moučkovým cukrem.", [
         run(MON_SAT, "08:00", 10, 12),
       ]),
-      product("vanocka", "Vánočka", 129, "Pletený sladký kynutý chlebíček s rozinkami a mandlemi, posypaný mandlovými lupínky.", [
+      product("vanocka", "Vánočka", 129, "Pletené sladké kynuté pečivo s rozinkami a mandlemi, posypané mandlovými lupínky.", [
         run(FRI_SUN, "06:00", 24, 8),
       ]),
       product("skoricovy-snek", "Skořicový šnek", 42, "Spirálovitě stočený šnek z kynutého těsta se skořicovou náplní a cukrovou polevou.", [

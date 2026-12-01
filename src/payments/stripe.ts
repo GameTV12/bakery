@@ -5,8 +5,10 @@
  * The SDK is loaded when it is first needed, so the pages that only import the services stay light.
  */
 
+import { createTranslator } from "next-intl";
 import type Stripe from "stripe";
 import type { Locale } from "@/i18n/locale";
+import { messagesFor } from "@/i18n/messages";
 import { now } from "@/lib/clock";
 
 const TIMEOUT_MS = 10_000;
@@ -61,6 +63,11 @@ async function sdk(): Promise<typeof Stripe> {
 
 /** Stripe has no Ukrainian: its page picks the language of the browser. */
 const STRIPE_LOCALE: Record<Locale, string> = { cs: "cs", en: "en", ru: "ru", vi: "vi", uk: "auto" };
+
+/** The name of the one line on Stripe's page, in the Customer's language: "Bakery8 – rezervace R-1234". */
+function cardLine(locale: Locale, code: string): string {
+  return createTranslator({ locale, messages: messagesFor(locale), namespace: "Reservation" })("cardLine", { code });
+}
 
 const RESERVATION_ID = /^\d{1,9}$/;
 
@@ -139,7 +146,7 @@ export function createRealCard(
             price_data: {
               currency: "czk",
               unit_amount: params.amountMinor,
-              product_data: { name: `Bakery8 – rezervace ${params.pickupCode}` },
+              product_data: { name: cardLine(params.locale, params.pickupCode) },
             },
           },
         ],
