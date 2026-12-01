@@ -3,6 +3,7 @@ import {
   counterPath,
   dayStockPath,
   deskPath,
+  eveningPath,
   limitsPath,
   newProductPath,
   overviewPath,
@@ -18,6 +19,7 @@ import {
   schedulePath,
   settingsPath,
   signInPath,
+  suggestionsPath,
 } from "./paths";
 
 describe("signInPath", () => {
@@ -65,6 +67,19 @@ describe("the settings paths", () => {
     for (const path of [settingsPath(), newProductPath(), productPath(7), schedulePath(7), dayStockPath("2026-12-02"), limitsPath()]) {
       expect(safeStaffPath(path)).toBe(path);
     }
+  });
+});
+
+describe("the end-of-day paths", () => {
+  it("are the evening form and the suggestions, for one day or, without a day, for the default one", () => {
+    expect(eveningPath()).toBe("/staff/vecer");
+    expect(eveningPath("2026-12-01")).toBe("/staff/vecer?den=2026-12-01");
+    expect(suggestionsPath()).toBe("/staff/nastaveni/navrhy");
+    expect(suggestionsPath("2026-12-02")).toBe("/staff/nastaveni/navrhy?den=2026-12-02");
+  });
+
+  it("stay inside the Staff area, so sign-in may send the user back to them", () => {
+    for (const path of [eveningPath("2026-12-01"), suggestionsPath("2026-12-02")]) expect(safeStaffPath(path)).toBe(path);
   });
 });
 

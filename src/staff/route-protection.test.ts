@@ -27,6 +27,8 @@ const STAFF_PAGES = [
   { route: "/staff/peceni", url: "/staff/peceni" },
   { route: "/staff/peceni", url: "/staff/peceni?den=2026-12-02" },
   { route: "/staff/peceni/tisk", url: "/staff/peceni/tisk?den=2026-12-02" },
+  { route: "/staff/vecer", url: "/staff/vecer" },
+  { route: "/staff/vecer", url: "/staff/vecer?den=2026-11-30" },
   { route: "/staff/prehled", url: "/staff/prehled" },
   { route: "/staff/prehled", url: "/staff/prehled?nove=1" },
   { route: "/staff/nastaveni", url: "/staff/nastaveni" },
@@ -36,6 +38,8 @@ const STAFF_PAGES = [
   { route: "/staff/nastaveni/rozvrh/[id]", url: "/staff/nastaveni/rozvrh/1" },
   { route: "/staff/nastaveni/den", url: "/staff/nastaveni/den" },
   { route: "/staff/nastaveni/den", url: "/staff/nastaveni/den?den=2026-12-02" },
+  { route: "/staff/nastaveni/navrhy", url: "/staff/nastaveni/navrhy" },
+  { route: "/staff/nastaveni/navrhy", url: "/staff/nastaveni/navrhy?den=2026-12-04" },
   { route: "/staff/nastaveni/limity", url: "/staff/nastaveni/limity" },
 ];
 

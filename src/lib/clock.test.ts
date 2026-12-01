@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { addDays, isoWeekday, now, pragueDate, pragueInstant, pragueTime, resetClock, setNow } from "./clock";
+import { addDays, clockTimeOf, isCalendarDate, isoWeekday, now, pragueDate, pragueInstant, pragueTime, resetClock, setNow } from "./clock";
 
 afterEach(() => {
   resetClock();
@@ -143,6 +143,33 @@ describe("clock", () => {
       expect(isoWeekday("2026-12-05")).toBe(6);
       expect(isoWeekday("2026-12-06")).toBe(7);
       expect(isoWeekday("2026-12-07")).toBe(1);
+    });
+  });
+
+  describe("clockTimeOf", () => {
+    it("pads a one-digit hour, as a browser without a time input sends it", () => {
+      expect(clockTimeOf("6:00")).toBe("06:00");
+      expect(clockTimeOf("9:30")).toBe("09:30");
+    });
+
+    it("leaves everything else as it is", () => {
+      expect(clockTimeOf("06:00")).toBe("06:00");
+      expect(clockTimeOf("24:00")).toBe("24:00");
+      expect(clockTimeOf("abc")).toBe("abc");
+      expect(clockTimeOf("")).toBe("");
+    });
+  });
+
+  describe("isCalendarDate", () => {
+    it("takes real dates written YYYY-MM-DD", () => {
+      expect(isCalendarDate("2026-12-01")).toBe(true);
+      expect(isCalendarDate("2028-02-29")).toBe(true);
+    });
+
+    it("refuses days that do not exist and other writings", () => {
+      for (const text of ["2026-02-30", "2027-02-29", "2026-13-01", "2026-12-1", "1.12.2026", "", "tomorrow"]) {
+        expect(isCalendarDate(text), text).toBe(false);
+      }
     });
   });
 });

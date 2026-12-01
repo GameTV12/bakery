@@ -147,6 +147,39 @@ export const bakeRunOverrides = pgTable(
   ],
 );
 
+/**
+ * What Staff recorded about one Bake Run in the evening (a Run Result): the pieces left over, or the time it
+ * sold out. `counterStock` and `counterPieces` are the numbers the run had that day (the Standard Schedule may
+ * change later): the Counter Stock, and what was really left for the counter (a late cancellation adds to it).
+ */
+export const runResults = pgTable(
+  "run_results",
+  {
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    /** The Prague calendar date of the run, YYYY-MM-DD. */
+    bakeDate: date("bake_date", { mode: "string" }).notNull(),
+    /** "HH:mm", Prague wall clock. */
+    ovenTime: text("oven_time").notNull(),
+    counterStock: integer("counter_stock").notNull(),
+    counterPieces: integer("counter_pieces").notNull(),
+    /** Pieces left over at closing; null when the run sold out. */
+    leftover: integer("leftover"),
+    /** "HH:mm", the time it sold out; null when pieces were left. */
+    soldOutAt: text("sold_out_at"),
+  },
+  (t) => [
+    primaryKey({ columns: [t.productId, t.bakeDate, t.ovenTime] }),
+    check("run_results_oven_time_format", sql`${t.ovenTime} ~ ${sql.raw(HH_MM)}`),
+    check("run_results_sold_out_at_format", sql`${t.soldOutAt} IS NULL OR ${t.soldOutAt} ~ ${sql.raw(HH_MM)}`),
+    check("run_results_one_of_leftover_sold_out", sql`(${t.leftover} IS NULL) <> (${t.soldOutAt} IS NULL)`),
+    check("run_results_counter_pieces_positive", sql`${t.counterPieces} > 0`),
+    check("run_results_counter_stock_not_negative", sql`${t.counterStock} >= 0`),
+    check("run_results_leftover_in_range", sql`${t.leftover} IS NULL OR (${t.leftover} >= 0 AND ${t.leftover} <= ${t.counterPieces})`),
+  ],
+);
+
 /** No-show is never stored: it is derived when a pending or confirmed Reservation's pickup day has closed. */
 export const reservationStatus = pgEnum("reservation_status", [
   "pending",

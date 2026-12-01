@@ -137,6 +137,7 @@
     "counter": "Counter",
     "packing": "Packing",
     "plan": "Bake Plan",
+    "evening": "Evening",
     "overview": "Overview",
     "signedIn": "Account: {name}",
     "signOut": "Sign out",
@@ -240,6 +241,29 @@
     "print": "Print",
     "back": "Back to the plan"
   },
+  "Evening": {
+    "title": "Evening: results of the runs",
+    "hint": "For each run fill in one of the two: how many pieces were left at the counter, or the time it sold out.",
+    "pickupHint": "Do not count pieces of Reservations that nobody picked up.",
+    "navigation": "Day",
+    "empty": "Nothing to record for this day. Runs that are out of the oven and had something for the counter show up here.",
+    "run": "{name} {time}",
+    "counter": "For the counter: {count} pcs",
+    "leftover": "Pieces left",
+    "soldOut": "Sold out at",
+    "recordedLeftover": "Recorded: {left} of {count} left",
+    "recordedSoldOut": "Recorded: sold out at {time}",
+    "submit": "Record",
+    "submitting": "Recording…",
+    "saved": "Recorded.",
+    "errors": {
+      "empty": "Fill in how many pieces were left, or the time the run sold out.",
+      "both": "Fill in only one of the two.",
+      "leftover": "Pieces left must be a whole number from 0 to {max}.",
+      "soldOutAt": "The time it sold out must be from {from} to {to} and not in the future.",
+      "day": "Only today and the week before can be recorded."
+    }
+  },
   "Overview": {
     "title": "14-day overview",
     "filters": "Filter",
@@ -307,6 +331,7 @@
     "products": "Products",
     "schedule": "Standard Schedule",
     "day": "Counter for one day",
+    "suggestions": "Suggestions",
     "limits": "Limits",
     "save": "Save",
     "saving": "Saving…",
@@ -411,6 +436,42 @@
       "counterStock": "Enter 0 to {max} pcs for the counter.",
       "day": "Only today and later days can be changed, up to a year ahead.",
       "madeToOrder": "A made-to-order product has nothing for the counter: enter 0."
+    }
+  },
+  "Suggestions": {
+    "title": "Suggestions for the counter",
+    "hint": "Based on the results of the last four same weekdays. Accept a suggestion in one click, or edit the number.",
+    "navigation": "Day",
+    "date": "Day",
+    "show": "Show",
+    "tomorrow": "Tomorrow",
+    "empty": "No bake runs for the counter on this day.",
+    "run": "{name} {time}",
+    "current": "Now {count} pcs",
+    "standard": "Standard {count} pcs",
+    "own": "This day only",
+    "locked": "🔒 After cutoff: a change for every such day does not reach this day, choose \"This day only\".",
+    "history": "The last same weekdays",
+    "historyLeftover": "{date}: {left} of {count} left",
+    "historySoldOut": "{date}: sold out at {time}",
+    "stock": "Suggestion (pcs)",
+    "stockOf": ": {name} {time}",
+    "scope": "Applies to",
+    "everyWeekday": "{weekday, select, 1 {Every Monday} 2 {Every Tuesday} 3 {Every Wednesday} 4 {Every Thursday} 5 {Every Friday} 6 {Every Saturday} 7 {Every Sunday} other {Every Monday}}",
+    "onlyDay": "Only {date}",
+    "accept": "Accept",
+    "accepting": "Accepting…",
+    "accepted": "Accepted.",
+    "nothingToChange": "No suggestion differs from the current number.",
+    "unchanged": "No change",
+    "unchangedRun": "{name} {time}: {count} pcs",
+    "few": "Too little data",
+    "fewRun": "{name} {time}: so far {count} of {needed} results",
+    "errors": {
+      "counterStock": "Enter 0 to {max} pcs for the counter.",
+      "day": "Suggestions are for tomorrow up to a week ahead.",
+      "madeToOrder": "A made-to-order product has nothing for the counter: enter 0.",
+      "scope": "Choose what the number applies to."
     }
   },
   "Limits": {

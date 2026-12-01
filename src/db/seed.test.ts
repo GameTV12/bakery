@@ -6,6 +6,7 @@ import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from "@/catalog/fields";
 import { LOCALES } from "@/i18n/locale";
 import { NO_IDENTITY } from "@/identity/identity";
 import { createAuth } from "@/lib/auth";
+import { suggestions } from "@/end-of-day/service";
 import { pragueDate, pragueTime, resetClock, setNow } from "@/lib/clock";
 import { E2E_FIXED_NOW } from "../../tests/support/database";
 import { getDb } from "./client";
@@ -552,6 +553,65 @@ describe.each([
         expect(item.unitPriceMinor).toBe(products.find((p) => p.id === item.productId)?.priceMinor);
       }
     }
+  });
+});
+
+describe.each([
+  ["the e2e instant", E2E_FIXED_NOW],
+  ["the evening before a clock change", "2027-03-27T20:00:00+01:00"],
+  ["just before midnight in winter", "2026-12-01T23:59:00+01:00"],
+  ["the morning the clocks went back", "2026-10-25T05:30:00+01:00"],
+  ["the first minute of a summer day", "2027-07-15T00:01:00+02:00"],
+])("the demo history of Run Results seeded at %s", (_label, instant) => {
+  const today = pragueDate(new Date(instant));
+  let results: (typeof schema.runResults.$inferSelect)[];
+  let schedule: (typeof schema.standardSchedule.$inferSelect)[];
+  let products: Awaited<ReturnType<typeof loadProducts>>;
+
+  beforeAll(async () => {
+    await seedAt(instant);
+    results = await db.select().from(schema.runResults);
+    schedule = await db.select().from(schema.standardSchedule);
+    products = await loadProducts();
+  });
+
+  it("covers the 56 days before today, none of today or later", () => {
+    const dates = [...new Set(results.map((r) => r.bakeDate))].sort();
+    expect(dates).toHaveLength(56);
+    expect(dates[0]).toBe(addDays(today, -56));
+    expect(dates.at(-1)).toBe(addDays(today, -1));
+  });
+
+  it("has a valid row for every run that a Product baked ahead has on each of those days, and none for a cake", () => {
+    const bakedAhead = products.filter((p) => !p.madeToOrder);
+    const expected = [];
+    for (let back = 56; back >= 1; back--) {
+      const date = addDays(today, -back);
+      for (const p of bakedAhead) {
+        for (const run of schedule.filter((s) => s.productId === p.id && s.counterStock > 0 && s.weekdays.includes(isoWeekday(date)))) {
+          expected.push(`${p.id} ${date} ${run.ovenTime} ${run.counterStock}`);
+        }
+      }
+    }
+    expect(results.map((r) => `${r.productId} ${r.bakeDate} ${r.ovenTime} ${r.counterPieces}`).sort()).toEqual(expected.sort());
+    expect(results.every((r) => r.counterStock === r.counterPieces)).toBe(true);
+  });
+
+  it("makes a reseed give the same rows", async () => {
+    const before = results.map((r) => JSON.stringify(r)).sort();
+    await seedAt(instant);
+    expect((await db.select().from(schema.runResults)).map((r) => JSON.stringify(r)).sort()).toEqual(before);
+  });
+
+  it("makes tomorrow's suggestion higher than the current number for the 06:00 Rohlíky and lower for the 06:00 Housky", async () => {
+    setNow(instant);
+    const tomorrow = await suggestions(db, addDays(today, 1), "cs");
+    const rohlik = tomorrow.find((r) => r.name === "Rohlík" && r.ovenTime === "06:00")!;
+    const houska = tomorrow.find((r) => r.name === "Houska" && r.ovenTime === "06:00")!;
+    expect(rohlik.history).toHaveLength(4);
+    expect(rohlik.suggestion).toBeGreaterThan(rohlik.counterStock);
+    expect(houska.suggestion).not.toBeNull();
+    expect(houska.suggestion!).toBeLessThan(houska.counterStock);
   });
 });
 

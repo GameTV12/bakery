@@ -1,5 +1,5 @@
 import { ESLint } from "eslint";
-import { describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it } from "vitest";
 
 const eslint = new ESLint({ cwd: process.cwd() });
 
@@ -9,6 +9,11 @@ async function lint(code: string, filePath: string) {
 }
 
 describe("time check (ESLint)", () => {
+  // Pays for the cold load of the ESLint config once, so no single test goes over Vitest's 5 s.
+  beforeAll(async () => {
+    await lint("", "src/lib/sample.ts");
+  }, 30_000);
+
   const forbidden = {
     "Date.now()": "export const a = Date.now();",
     "new Date() without arguments": "export const a = new Date();",

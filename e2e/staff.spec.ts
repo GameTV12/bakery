@@ -887,6 +887,77 @@ test.describe("phone entry", () => {
   });
 });
 
+// The evening feedback and the suggestions (ticket 23). Now is 10:00, so the morning runs are out of the oven. The second test
+// sets tomorrow's Rohlík 06:00 for that day only and resets it, so the availability is as the seed made it.
+test.describe("end of day", () => {
+  test("Staff record the leftovers of a morning run on the evening form, and see them after a reload", async ({ page }) => {
+    await signInTo(page, "/staff/peceni");
+    await page.getByRole("navigation", { name: "Obsluha" }).getByRole("link", { name: "Večer" }).click();
+    await expect(page).toHaveURL(/\/staff\/vecer$/);
+    await expect(page.getByRole("heading", { name: "Večer: výsledky várek", level: 1 })).toBeVisible();
+    await expect(page.getByTestId("day")).toContainText("1. prosince 2026");
+    await expect(page.getByText("Nepočítejte kusy rezervací, které si nikdo nevyzvedl.")).toBeVisible();
+    // No link to the future, and the 14:30 run is still to be baked.
+    await expect(page.getByRole("link", { name: /Další den/ })).toHaveCount(0);
+    await expect(page.getByRole("heading", { name: "Rohlík 14:30" })).toHaveCount(0);
+
+    const rohlik = page.getByTestId("evening-run").filter({ has: page.getByRole("heading", { name: "Rohlík 6:00", exact: true }) });
+    await expect(rohlik.getByTestId("recorded")).toHaveCount(0);
+    await rohlik.getByLabel("Zbylo kusů").fill("abc");
+    await rohlik.getByRole("button", { name: "Zapsat" }).click();
+    await expect(rohlik.getByRole("alert")).toContainText("Zbylo musí být celé číslo od 0 do");
+    await expect(rohlik.getByLabel("Zbylo kusů")).toHaveValue("abc");
+
+    await rohlik.getByLabel("Zbylo kusů").fill("12");
+    await fitsTheScreen(page);
+    await rohlik.getByRole("button", { name: "Zapsat" }).click();
+    await expect(rohlik.getByRole("status")).toHaveText("Zapsáno.");
+    await expect(rohlik.getByTestId("recorded")).toHaveText(/^Zapsáno: zbylo 12 z \d+$/);
+
+    await page.reload();
+    await expect(rohlik.getByTestId("recorded")).toHaveText(/^Zapsáno: zbylo 12 z \d+$/);
+
+    // A time after now (10:00) is refused. The other answer replaces the first.
+    await rohlik.getByLabel("Vyprodáno v").fill("11:00");
+    await rohlik.getByRole("button", { name: "Zapsat" }).click();
+    await expect(rohlik.getByRole("alert")).toContainText("nesmí být v budoucnosti");
+    await rohlik.getByLabel("Vyprodáno v").fill("09:30");
+    await rohlik.getByRole("button", { name: "Zapsat" }).click();
+    await expect(rohlik.getByTestId("recorded")).toHaveText("Zapsáno: vyprodáno v 9:30");
+  });
+
+  test("the owner accepts the suggestion for the 06:00 Rohlíky for tomorrow only, sees it on the day page and sets it back", async ({ page }) => {
+    await signInTo(page, "/staff/nastaveni/navrhy");
+    await expect(page.getByRole("heading", { name: "Návrhy na pult", level: 1 })).toBeVisible();
+    await expect(page.getByTestId("day")).toContainText("2. prosince 2026");
+    await expect(page.getByRole("link", { name: /Předchozí den/ })).toHaveCount(0);
+
+    const card = page.getByTestId("suggestion").filter({ has: page.getByRole("heading", { name: "Rohlík 6:00", exact: true }) });
+    await expect(card).toContainText("Teď 120 ks");
+    await expect(card.getByText(/vyprodáno v \d+:\d{2}/)).toHaveCount(4);
+    await expect(card.getByLabel("Každou středu")).toBeChecked();
+    const suggested = Number(await card.getByLabel("Návrh (ks)").inputValue());
+    expect(suggested).toBeGreaterThan(120);
+    await fitsTheScreen(page);
+
+    await card.getByLabel("Jen 2. 12.").check();
+    await card.getByRole("button", { name: "Přijmout" }).click();
+    await expect(card.getByRole("status")).toHaveText("Přijato.");
+    await expect(card).toContainText("Jen tento den");
+
+    await page.goto("/staff/nastaveni/den?den=2026-12-02");
+    const dayRun = page.getByTestId("day-run").filter({ has: page.getByRole("heading", { name: "Rohlík 6:00", exact: true }) });
+    await expect(dayRun.getByLabel("Na pult (ks)")).toHaveValue(String(suggested));
+    await expect(dayRun).toContainText("Standardně 120 ks");
+    await expect(dayRun).toContainText("Jen tento den");
+
+    // As the seed made it.
+    await dayRun.getByRole("button", { name: "Zpět na standard" }).click();
+    await expect(dayRun.getByLabel("Na pult (ks)")).toHaveValue("120");
+    await expect(dayRun).not.toContainText("Jen tento den");
+  });
+});
+
 // LAST on purpose: it changes the demo (a new Product with a run, one day's own Counter Stock, the
 // after-Cutoff share), and the tests above and the other specs rely on the demo as it was seeded.
 test("the owner edits the catalog, the Standard Schedule, one day's Counter Stock and the limits", async ({ page, browser, baseURL }) => {

@@ -137,6 +137,7 @@
     "counter": "Giao hàng",
     "packing": "Đóng gói",
     "plan": "Kế hoạch nướng",
+    "evening": "Buổi tối",
     "overview": "Tổng quan",
     "signedIn": "Tài khoản: {name}",
     "signOut": "Đăng xuất",
@@ -240,6 +241,29 @@
     "print": "In",
     "back": "Quay lại kế hoạch"
   },
+  "Evening": {
+    "title": "Buổi tối: kết quả các mẻ",
+    "hint": "Với mỗi mẻ, hãy điền một trong hai: số chiếc còn lại ở quầy, hoặc giờ bán hết.",
+    "pickupHint": "Đừng tính các chiếc của đơn đặt trước mà không ai đến lấy.",
+    "navigation": "Ngày",
+    "empty": "Ngày này chưa có gì để ghi. Các mẻ đã ra lò và có hàng cho quầy sẽ hiện ở đây.",
+    "run": "{name} {time}",
+    "counter": "Cho quầy: {count} chiếc",
+    "leftover": "Số chiếc còn lại",
+    "soldOut": "Bán hết lúc",
+    "recordedLeftover": "Đã ghi: còn {left} trên {count}",
+    "recordedSoldOut": "Đã ghi: bán hết lúc {time}",
+    "submit": "Ghi",
+    "submitting": "Đang ghi…",
+    "saved": "Đã ghi.",
+    "errors": {
+      "empty": "Hãy điền số chiếc còn lại hoặc giờ mẻ bán hết.",
+      "both": "Chỉ điền một trong hai.",
+      "leftover": "Số chiếc còn lại phải là số nguyên từ 0 đến {max}.",
+      "soldOutAt": "Giờ bán hết phải từ {from} đến {to} và không nằm trong tương lai.",
+      "day": "Chỉ ghi được hôm nay và một tuần trước đó."
+    }
+  },
   "Overview": {
     "title": "Tổng quan 14 ngày",
     "filters": "Bộ lọc",
@@ -307,6 +331,7 @@
     "products": "Sản phẩm",
     "schedule": "Lịch chuẩn",
     "day": "Quầy cho một ngày",
+    "suggestions": "Gợi ý",
     "limits": "Giới hạn",
     "save": "Lưu",
     "saving": "Đang lưu…",
@@ -411,6 +436,42 @@
       "counterStock": "Vui lòng nhập từ 0 đến {max} cái cho quầy.",
       "day": "Chỉ có thể đổi hôm nay và các ngày sau, tối đa trước một năm.",
       "madeToOrder": "Sản phẩm làm theo đơn không có gì cho quầy: hãy nhập 0."
+    }
+  },
+  "Suggestions": {
+    "title": "Gợi ý cho quầy",
+    "hint": "Dựa trên kết quả bốn ngày cùng thứ gần nhất. Nhấn một lần để nhận gợi ý, hoặc sửa số.",
+    "navigation": "Ngày",
+    "date": "Ngày",
+    "show": "Hiện",
+    "tomorrow": "Ngày mai",
+    "empty": "Ngày này không có mẻ nào cho quầy.",
+    "run": "{name} {time}",
+    "current": "Hiện {count} chiếc",
+    "standard": "Chuẩn {count} chiếc",
+    "own": "Chỉ ngày này",
+    "locked": "🔒 Sau hạn chót: thay đổi cho mọi ngày như vậy không áp dụng cho ngày này, hãy chọn \"Chỉ ngày này\".",
+    "history": "Các ngày cùng thứ gần nhất",
+    "historyLeftover": "{date}: còn {left} trên {count}",
+    "historySoldOut": "{date}: bán hết lúc {time}",
+    "stock": "Gợi ý (chiếc)",
+    "stockOf": ": {name} {time}",
+    "scope": "Áp dụng cho",
+    "everyWeekday": "{weekday, select, 1 {Mỗi thứ Hai} 2 {Mỗi thứ Ba} 3 {Mỗi thứ Tư} 4 {Mỗi thứ Năm} 5 {Mỗi thứ Sáu} 6 {Mỗi thứ Bảy} 7 {Mỗi Chủ nhật} other {Mỗi thứ Hai}}",
+    "onlyDay": "Chỉ {date}",
+    "accept": "Nhận",
+    "accepting": "Đang nhận…",
+    "accepted": "Đã nhận.",
+    "nothingToChange": "Không có gợi ý nào khác số hiện tại.",
+    "unchanged": "Không đổi",
+    "unchangedRun": "{name} {time}: {count} chiếc",
+    "few": "Ít dữ liệu",
+    "fewRun": "{name} {time}: mới có {count} trên {needed} kết quả",
+    "errors": {
+      "counterStock": "Nhập từ 0 đến {max} chiếc cho quầy.",
+      "day": "Gợi ý có cho ngày mai và tối đa một tuần tới.",
+      "madeToOrder": "Sản phẩm làm theo đơn không có hàng cho quầy: nhập 0.",
+      "scope": "Hãy chọn con số áp dụng cho khoảng nào."
     }
   },
   "Limits": {

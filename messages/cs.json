@@ -137,6 +137,7 @@
     "counter": "Výdej",
     "packing": "Balení",
     "plan": "Plán pečení",
+    "evening": "Večer",
     "overview": "Přehled",
     "signedIn": "Účet: {name}",
     "signOut": "Odhlásit",
@@ -240,6 +241,29 @@
     "print": "Vytisknout",
     "back": "Zpět na plán"
   },
+  "Evening": {
+    "title": "Večer: výsledky várek",
+    "hint": "U každé várky vyplňte jedno ze dvou: kolik kusů zbylo na pultu, nebo v kolik se vyprodala.",
+    "pickupHint": "Nepočítejte kusy rezervací, které si nikdo nevyzvedl.",
+    "navigation": "Den",
+    "empty": "Na tento den není co zapsat. Objeví se tu várky, které už vyšly z pece a měly něco na pult.",
+    "run": "{name} {time}",
+    "counter": "Na pult: {count} ks",
+    "leftover": "Zbylo kusů",
+    "soldOut": "Vyprodáno v",
+    "recordedLeftover": "Zapsáno: zbylo {left} z {count}",
+    "recordedSoldOut": "Zapsáno: vyprodáno v {time}",
+    "submit": "Zapsat",
+    "submitting": "Zapisuji…",
+    "saved": "Zapsáno.",
+    "errors": {
+      "empty": "Vyplňte, kolik kusů zbylo, nebo v kolik se várka vyprodala.",
+      "both": "Vyplňte jen jedno ze dvou.",
+      "leftover": "Zbylo musí být celé číslo od 0 do {max}.",
+      "soldOutAt": "Čas vyprodání musí být od {from} do {to} a nesmí být v budoucnosti.",
+      "day": "Zapsat jde jen dnešek a týden zpět."
+    }
+  },
   "Overview": {
     "title": "Přehled na 14 dní",
     "filters": "Filtr",
@@ -307,6 +331,7 @@
     "products": "Výrobky",
     "schedule": "Standardní rozvrh",
     "day": "Pult na jeden den",
+    "suggestions": "Návrhy",
     "limits": "Limity",
     "save": "Uložit",
     "saving": "Ukládám…",
@@ -411,6 +436,42 @@
       "counterStock": "Na pult zadejte 0 až {max} kusů.",
       "day": "Změnit jde jen dnešek a další dny, nejvýše rok dopředu.",
       "madeToOrder": "Výrobek na zakázku nemá nic na pult: zadejte 0."
+    }
+  },
+  "Suggestions": {
+    "title": "Návrhy na pult",
+    "hint": "Podle výsledků posledních čtyř stejných dnů v týdnu. Návrh přijmete jedním kliknutím, nebo číslo upravíte.",
+    "navigation": "Den",
+    "date": "Den",
+    "show": "Zobrazit",
+    "tomorrow": "Zítra",
+    "empty": "Na tento den nejsou žádné várky na pult.",
+    "run": "{name} {time}",
+    "current": "Teď {count} ks",
+    "standard": "Standardně {count} ks",
+    "own": "Jen tento den",
+    "locked": "🔒 Po uzávěrce: změna pro každý takový den se tohoto dne netýká, vyberte „Jen tento den“.",
+    "history": "Poslední stejné dny",
+    "historyLeftover": "{date}: zbylo {left} z {count}",
+    "historySoldOut": "{date}: vyprodáno v {time}",
+    "stock": "Návrh (ks)",
+    "stockOf": ": {name} {time}",
+    "scope": "Platí pro",
+    "everyWeekday": "{weekday, select, 1 {Každé pondělí} 2 {Každé úterý} 3 {Každou středu} 4 {Každý čtvrtek} 5 {Každý pátek} 6 {Každou sobotu} 7 {Každou neděli} other {Každé pondělí}}",
+    "onlyDay": "Jen {date}",
+    "accept": "Přijmout",
+    "accepting": "Přijímám…",
+    "accepted": "Přijato.",
+    "nothingToChange": "Žádný návrh se neliší od současného počtu.",
+    "unchanged": "Beze změny",
+    "unchangedRun": "{name} {time}: {count} ks",
+    "few": "Málo údajů",
+    "fewRun": "{name} {time}: zatím {count} z {needed} výsledků",
+    "errors": {
+      "counterStock": "Na pult zadejte 0 až {max} kusů.",
+      "day": "Návrhy jsou od zítřka do týdne dopředu.",
+      "madeToOrder": "Výrobek na zakázku nemá nic na pult: zadejte 0.",
+      "scope": "Vyberte, pro jakou dobu číslo platí."
     }
   },
   "Limits": {

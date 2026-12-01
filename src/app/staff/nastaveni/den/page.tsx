@@ -55,7 +55,7 @@ export default async function DayStockPage({ searchParams }: { searchParams: Pro
         <p className="mb-2 text-stone-700">{t("hint")}</p>
         <p className="mb-4 text-stone-700">{t("lockedHint")}</p>
 
-        <StaffDayNav day={day} today={today} path={dayStockPath} label={t("navigation")} noPast />
+        <StaffDayNav day={day} today={today} path={dayStockPath} label={t("navigation")} first={today} />
         <form action={dayStockPath()} method="get" className="mb-6 flex flex-wrap items-end gap-2">
           <label>
             <span className="block font-semibold">{t("date")}</span>

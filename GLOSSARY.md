@@ -61,3 +61,11 @@ _Avoid_: Buffer, surplus, spare stock
 **Standard Schedule**:
 The weekly pattern of **Bake Runs** that the owner sets up, each with its time, **Cutoff** and usual **Counter Stock**. Every day's **Bake Plan** starts from it.
 _Avoid_: Standard plan, routine, template
+
+**Run Result**:
+What Staff record about a **Bake Run** in the evening: the pieces left over, or the time its **Counter Stock** sold out (Czech: _výsledek várky_).
+_Avoid_: Sales report, stock count, end-of-day report
+
+**Suggestion**:
+The **Counter Stock** that the **Run Results** of the last four same weekdays point to (Czech: _návrh_).
+_Avoid_: Forecast, recommendation, prediction

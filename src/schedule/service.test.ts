@@ -17,6 +17,7 @@ import {
   removeRun,
   type RunInput,
   setDayStock,
+  setWeekdayStock,
   updateRun,
 } from "./service";
 
@@ -497,6 +498,39 @@ describe("a run that is past its Cutoff is final", () => {
   });
 });
 
+describe("the days before today are final too", () => {
+  // Yesterday (Monday) was baked with 60 and nobody recorded its Run Result yet: a change of the schedule must not reach it.
+  const setUp = () => entry(rohlik, { ovenTime: "14:30", cutoffHours: 2, counterStock: 60 });
+  const MONDAY = 1;
+
+  it("keeps yesterday's numbers when a weekday's Counter Stock changes", async () => {
+    await setUp();
+
+    await setWeekdayStock(db, { productId: rohlik, weekday: MONDAY, ovenTime: "14:30", counterStock: 80 });
+
+    expect(await planRun(YESTERDAY)).toMatchObject({ counter: 60, locked: true });
+    expect(await planRun("2026-12-07")).toMatchObject({ counter: 80 });
+  });
+
+  it("keeps the numbers of the last 7 days when an entry is edited, and nothing older", async () => {
+    const id = await setUp();
+
+    await updateRun(db, id, input({ counterStock: 90 }));
+
+    expect(await planRun("2026-11-24")).toMatchObject({ counter: 60 }); // 7 days back
+    expect(await planRun("2026-11-23")).toMatchObject({ counter: 90 }); // 8 days back
+  });
+
+  it("keeps a past day's own number", async () => {
+    await setUp();
+    await db.insert(bakeRunOverrides).values({ productId: rohlik, bakeDate: YESTERDAY, ovenTime: "14:30", counterStock: 50, cutoffHours: null });
+
+    await setWeekdayStock(db, { productId: rohlik, weekday: MONDAY, ovenTime: "14:30", counterStock: 80 });
+
+    expect(await planRun(YESTERDAY)).toMatchObject({ counter: 50 });
+  });
+});
+
 describe("a run that is removed takes its day's own numbers with it", () => {
   it("starts a run that is added again from its own numbers, not from the ones left behind", async () => {
     const id = await entry(rohlik, { ovenTime: "14:30", counterStock: 60 });
@@ -850,5 +884,124 @@ describe("taking turns with Reservations", () => {
 
     expect(await removal).toEqual({ kind: "invalid", errors: ["reserved"] });
     expect(await runsOf(rohlik)).toHaveLength(1);
+  });
+});
+
+describe("the Counter Stock of one weekday", () => {
+  const TUESDAY = 2;
+  const NEXT_TUESDAY = "2026-12-08";
+  const setWeekday = (counterStock: number | null, over: Partial<{ productId: number; weekday: number; ovenTime: string }> = {}) =>
+    setWeekdayStock(db, { productId: rohlik, weekday: TUESDAY, ovenTime: "14:30", counterStock, ...over });
+  /** The runs of Rohlík as [weekdays, Cutoff, Counter Stock], by weekdays. */
+  const shape = async () =>
+    (await runsOf(rohlik)).sort((a, b) => a.weekdays[0] - b.weekdays[0]).map((r) => [r.weekdays, r.cutoffHours, r.counterStock]);
+
+  it("splits the weekday off a run of several, with the Cutoff of that run", async () => {
+    await entry(rohlik, { cutoffHours: 5, counterStock: 60 });
+
+    expect(await setWeekday(45)).toEqual({ kind: "saved" });
+
+    expect(await shape()).toEqual([
+      [[1, 3, 4, 5, 6, 7], 5, 60],
+      [[2], 5, 45],
+    ]);
+    expect(await planRun(NEXT_TUESDAY)).toMatchObject({ counter: 45 });
+    expect(await planRun("2026-12-09")).toMatchObject({ counter: 60 });
+  });
+
+  it("joins the run of the Product that already has that Cutoff and number, and the emptied entry goes", async () => {
+    await entry(rohlik, { weekdays: [1, 3, 4, 5, 6, 7], counterStock: 60 });
+    await entry(rohlik, { weekdays: [2], counterStock: 45 });
+
+    expect(await setWeekday(60)).toEqual({ kind: "saved" });
+
+    expect(await shape()).toEqual([[EVERY_DAY, 2, 60]]);
+  });
+
+  it("does not join a run with another Cutoff", async () => {
+    await entry(rohlik, { weekdays: [1, 3, 4, 5, 6, 7], cutoffHours: 2, counterStock: 60 });
+    await entry(rohlik, { weekdays: [2], cutoffHours: 3, counterStock: 45 });
+
+    await setWeekday(60);
+
+    expect(await shape()).toEqual([
+      [[1, 3, 4, 5, 6, 7], 2, 60],
+      [[2], 3, 60],
+    ]);
+  });
+
+  it("changes the entry in place when it has only that weekday", async () => {
+    const id = await entry(rohlik, { weekdays: [2], counterStock: 60 });
+    await entry(rohlik, { weekdays: [1, 3], cutoffHours: 4, counterStock: 20 });
+
+    await setWeekday(45);
+
+    expect(await runsOf(rohlik)).toMatchObject([
+      { id, weekdays: [2], cutoffHours: 2, counterStock: 45 },
+      { weekdays: [1, 3], cutoffHours: 4, counterStock: 20 },
+    ]);
+  });
+
+  it("changes nothing when the number is the same", async () => {
+    const id = await entry(rohlik, { counterStock: 60 });
+
+    expect(await setWeekday(60)).toEqual({ kind: "saved" });
+
+    expect(await runsOf(rohlik)).toMatchObject([{ id, weekdays: EVERY_DAY, counterStock: 60 }]);
+  });
+
+  it("leaves the other oven times and the other Products alone", async () => {
+    await entry(rohlik, { ovenTime: "06:00", counterStock: 100 });
+    await entry(rohlik, { ovenTime: "14:30", counterStock: 60 });
+    await entry(kolac, { ovenTime: "14:30", counterStock: 30 });
+
+    await setWeekday(45);
+
+    expect((await runsOf(rohlik)).map((r) => [r.ovenTime, r.weekdays.length, r.counterStock])).toEqual([
+      ["06:00", 7, 100],
+      ["14:30", 6, 60],
+      ["14:30", 1, 45],
+    ]);
+    expect(await runsOf(kolac)).toMatchObject([{ weekdays: EVERY_DAY, counterStock: 30 }]);
+  });
+
+  it("keeps the own number of a day, and the numbers of a run that is past its Cutoff", async () => {
+    await entry(rohlik, { cutoffHours: 2, counterStock: 60 });
+    await setDayStock(db, { productId: rohlik, date: NEXT_TUESDAY, ovenTime: "14:30", counterStock: 10 });
+    setNow(`${TODAY}T13:00:00+01:00`); // today's Cutoff was at 12:30
+
+    await setWeekday(45);
+
+    expect(await planRun(TODAY)).toMatchObject({ locked: true, counter: 60 });
+    expect(await planRun(NEXT_TUESDAY)).toMatchObject({ counter: 10 });
+    expect(await planRun("2026-12-15")).toMatchObject({ counter: 45 });
+    expect(await planRun(TOMORROW)).toMatchObject({ counter: 60 });
+  });
+
+  it.each([
+    ["below 0", -1],
+    ["above the largest", 10_000],
+    ["not a whole number", 2.5],
+    ["a number the form could not read", null],
+  ])("refuses a Counter Stock that is %s", async (_name, counterStock) => {
+    await entry(rohlik, { counterStock: 60 });
+    expect(await setWeekday(counterStock)).toEqual({ kind: "invalid", errors: ["counterStock"] });
+    expect(await shape()).toEqual([[EVERY_DAY, 2, 60]]);
+  });
+
+  it("refuses Counter Stock for a Product that is made to order", async () => {
+    await entry(rohlik, { counterStock: 0 });
+    await db.update(products).set({ madeToOrder: true }).where(eq(products.id, rohlik));
+    expect(await setWeekday(5)).toEqual({ kind: "invalid", errors: ["madeToOrder"] });
+    expect(await setWeekday(0)).toEqual({ kind: "saved" });
+  });
+
+  it("is not found for a Product, an oven time or a weekday that has no run", async () => {
+    await entry(rohlik, { weekdays: [1, 3] });
+    expect(await setWeekday(45)).toEqual({ kind: "not_found" }); // no run on Tuesdays
+    expect(await setWeekday(45, { weekday: 1, ovenTime: "06:00" })).toEqual({ kind: "not_found" });
+    expect(await setWeekday(45, { productId: 99_999, weekday: 1 })).toEqual({ kind: "not_found" });
+    expect(await setWeekday(45, { weekday: 9 })).toEqual({ kind: "not_found" });
+    expect(await shape()).toEqual([[[1, 3], 2, 60]]);
   });
 });

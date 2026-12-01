@@ -13,6 +13,7 @@ import {
   type DemoRun,
 } from "./demo-data";
 import { DEMO_DESCRIPTORS } from "./demo-descriptors";
+import { demoRunResults } from "./demo-history";
 import { DEMO_CATEGORY_TRANSLATIONS, DEMO_PRODUCT_TRANSLATIONS } from "./demo-translations";
 import { productPhotoPath } from "./photos";
 import {
@@ -24,6 +25,7 @@ import {
   products,
   reservationItems,
   reservations,
+  runResults,
   settings,
   standardSchedule,
   user,
@@ -43,7 +45,7 @@ const HOUR = 3_600_000;
 /**
  * Resets the demo to a state relative to now(): all Reservations, the catalog (the Czech texts, the translations of
  * demo-translations.ts and the search descriptors of demo-descriptors.ts: whatever the owner changed in them goes),
- * the Standard Schedule with the days' own numbers, the settings (opening hours, after-Cutoff share, limits) and the
+ * the Standard Schedule with the days' own numbers, eight weeks of Run Results, the settings (opening hours, after-Cutoff share, limits) and the
  * owner account. Safe to run any number of times, but it deletes every Reservation and every catalog change that is
  * not in the demo data. Production seeds it by hand.
  */
@@ -55,12 +57,14 @@ export async function seedDemo(db: Database): Promise<void> {
     await tx.delete(bankMovements); // the matched ones went with their Reservations; the unmatched ones are the old demo's
     await tx.delete(bakePlanVisits); // the demo starts as if nobody had opened a plan
     await tx.delete(bakeRunOverrides); // the schedule below is the demo's, with no day of its own
+    await tx.delete(runResults); // the history below is the demo's
     const catalog = await seedCatalog(tx);
     await seedSchedule(tx, catalog);
     await tx
       .insert(settings)
       .values({ id: 1, ...DEMO_SETTINGS })
       .onConflictDoUpdate({ target: settings.id, set: DEMO_SETTINGS });
+    await seedRunResults(tx, catalog, instant);
     await seedReservations(tx, catalog, instant);
     await seedOwner(tx, ownerHash);
   });
@@ -120,6 +124,21 @@ async function seedSchedule(tx: Tx, catalog: Map<string, CatalogEntry>): Promise
   await tx.insert(standardSchedule).values(
     [...catalog.values()].flatMap((p) => p.runs.map((r) => ({ productId: p.id, ...r }))),
   );
+}
+
+/** Eight weeks of Run Results before today, so the suggestions of the evening feedback have something to say. */
+async function seedRunResults(tx: Tx, catalog: Map<string, CatalogEntry>, instant: Date): Promise<void> {
+  const rows = demoRunResults(
+    pragueDate(instant),
+    DEMO_CATALOG.flatMap((category) => category.products),
+    DEMO_SETTINGS,
+  ).map(({ slug, ...row }) => {
+    const entry = catalog.get(slug);
+    if (!entry) throw new Error(`Demo history: unknown Product ${slug}`);
+    return { productId: entry.id, ...row };
+  });
+  // Chunks, so that one statement stays far below the 65,535 parameters Postgres allows.
+  for (let from = 0; from < rows.length; from += 1000) await tx.insert(runResults).values(rows.slice(from, from + 1000));
 }
 
 /** "R-" and four digits: distinct for the first 9000 Reservations, as 7919 and 9000 share no factor. */

@@ -9,6 +9,7 @@ const PHONE_PATH = "/staff/telefon";
 const PACKING_PATH = "/staff/baleni";
 const PLAN_PATH = "/staff/peceni";
 const OVERVIEW_PATH = "/staff/prehled";
+const EVENING_PATH = "/staff/vecer";
 const SETTINGS_PATH = "/staff/nastaveni";
 
 /** The sign-in page, remembering where to come back to (`next`), optionally with the wrong-credentials flag. */
@@ -54,6 +55,11 @@ export function planPrintPath(day?: string): string {
   return day ? `${PLAN_PATH}/tisk?den=${day}` : `${PLAN_PATH}/tisk`;
 }
 
+/** The evening form (the Run Results of a day), for one day (`YYYY-MM-DD`) or, without a day, for today. */
+export function eveningPath(day?: string): string {
+  return day ? `${EVENING_PATH}?den=${day}` : EVENING_PATH;
+}
+
 /** The owner's 14-day overview; `onlyNew` keeps the Reservations that came in since yesterday. */
 export function overviewPath(onlyNew = false): string {
   return onlyNew ? `${OVERVIEW_PATH}?nove=1` : OVERVIEW_PATH;
@@ -82,6 +88,11 @@ export function schedulePath(productId?: number): string {
 /** The Counter Stock of one day (`YYYY-MM-DD`) or, without a day, of today. */
 export function dayStockPath(day?: string): string {
   return day ? `${SETTINGS_PATH}/den?den=${day}` : `${SETTINGS_PATH}/den`;
+}
+
+/** The suggested Counter Stock of one day (`YYYY-MM-DD`) or, without a day, of tomorrow. */
+export function suggestionsPath(day?: string): string {
+  return day ? `${SETTINGS_PATH}/navrhy?den=${day}` : `${SETTINGS_PATH}/navrhy`;
 }
 
 /** The limits of Reservations and the after-Cutoff share. */

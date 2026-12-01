@@ -15,9 +15,9 @@ import { bakeRunOverrides, categories, products, reservationItems, reservations,
 import { localize } from "@/i18n/localized";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import { bookableDates, cutoffAt, runOfDay, runsOn } from "@/lib/availability";
-import { addDays, isoWeekday, now, pragueDate } from "@/lib/clock";
+import { addDays, isCalendarDate, isClockTime, isoWeekday, now, pragueDate } from "@/lib/clock";
 import type { SaveResult } from "@/lib/save-result";
-import { COUNTER_STOCK_MAX, CUTOFF_HOURS_MAX, OVERRIDE_DAYS_AHEAD } from "./fields";
+import { COUNTER_STOCK_MAX, CUTOFF_HOURS_MAX, FINAL_DAYS_BACK, OVERRIDE_DAYS_AHEAD } from "./fields";
 
 /** What the run form sends: null is a number the form could not read. */
 export type RunInput = { ovenTime: string; weekdays: number[]; cutoffHours: number | null; counterStock: number | null };
@@ -28,19 +28,13 @@ type Run = { ovenTime: string; weekdays: number[]; cutoffHours: number; counterS
 type Slot = { ovenTime: string; weekdays: number[] };
 type EntryRow = typeof standardSchedule.$inferSelect;
 
-const OVEN_TIME = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
-const DATE_FORMAT = /^\d{4}-\d{2}-\d{2}$/;
-
 const isWholeNumber = (value: number | null, min: number, max: number): value is number =>
   value !== null && Number.isInteger(value) && value >= min && value <= max;
-
-/** Is this text a real calendar date, YYYY-MM-DD? (2026-02-30 is not.) */
-const isDate = (text: string) => DATE_FORMAT.test(text) && addDays(text, 0) === text;
 
 /** The wrong fields of a run, all of them, in the order of the form. */
 function fieldErrors(input: RunInput, madeToOrder: boolean): RunError[] {
   const errors: RunError[] = [];
-  if (!OVEN_TIME.test(input.ovenTime)) errors.push("ovenTime");
+  if (!isClockTime(input.ovenTime)) errors.push("ovenTime");
   const { weekdays } = input;
   if (weekdays.length === 0 || new Set(weekdays).size !== weekdays.length || !weekdays.every((d) => isWholeNumber(d, 1, 7))) {
     errors.push("weekdays");
@@ -110,13 +104,16 @@ type Entry = Run & { id: number | null; productId: number };
 
 /**
  * A run that is past its Cutoff on a day is final, so a change of the schedule must not reach it:
- * for every bookable day, a run that the Product has before the change, whose Cutoff (with the numbers
+ * for every bookable day and the `FINAL_DAYS_BACK` days before today (Staff may still record their Run Results
+ * against the numbers those days were baked with), a run that the Product has before the change, whose Cutoff (with the numbers
  * of that day) has passed, and that is still there after it with a different Counter Stock or Cutoff,
  * gets the numbers it had as that day's own. A run that is gone after the change keeps nothing.
  */
 async function keepFinalRuns(tx: Tx, at: Date, productId: number, before: EntryRow[], after: Entry[]): Promise<void> {
-  const overrides = await loadRunOverrides(tx, pragueDate(at));
-  const final = bookableDates({ now: at }).flatMap((date) => {
+  const first = addDays(pragueDate(at), -FINAL_DAYS_BACK);
+  const overrides = await loadRunOverrides(tx, first);
+  const days = [...Array.from({ length: FINAL_DAYS_BACK }, (_, i) => addDays(first, i)), ...bookableDates({ now: at })];
+  const final = days.flatMap((date) => {
     const later = runsOn(after, date, overrides);
     return runsOn(before, date, overrides).flatMap((was) => {
       const stays = later.find((run) => run.ovenTime === was.ovenTime);
@@ -221,6 +218,52 @@ export async function updateRun(db: Database, runId: number, input: RunInput): P
   });
 }
 
+export type WeekdayStockError = "counterStock" | "madeToOrder";
+
+/**
+ * Sets the Counter Stock of one weekday of a run of the Standard Schedule: the entry that bakes at that oven
+ * time on that weekday, with its Cutoff. The weekday joins another entry of the Product at that oven time that
+ * has the same Cutoff and the new Counter Stock (so the schedule does not fall apart into many rows); otherwise
+ * an entry that has only this weekday is changed in place, and otherwise the weekday is split off as a new
+ * entry. It goes through `replaceEntries`, so a run past its Cutoff keeps its numbers and a day's own number stays.
+ * Not found: the Product has no run at that oven time on that weekday.
+ */
+export function setWeekdayStock(
+  db: Database,
+  input: { productId: number; weekday: number; ovenTime: string; counterStock: number | null },
+): Promise<SaveResult<WeekdayStockError>> {
+  const { productId, weekday, ovenTime, counterStock } = input;
+  return changeSchedule(db, productId, async (tx, at) => {
+    const [product] = await readProduct(tx, productId);
+    if (!product) return { kind: "not_found" };
+    if (!isWholeNumber(counterStock, 0, COUNTER_STOCK_MAX)) return { kind: "invalid", errors: ["counterStock"] };
+    if (product.madeToOrder && counterStock > 0) return { kind: "invalid", errors: ["madeToOrder"] };
+
+    const before = await entriesOf(tx, productId);
+    // The last of two entries for one weekday and oven time is the one the rules use.
+    const own = before.findLast((e) => e.ovenTime === ovenTime && e.weekdays.includes(weekday));
+    if (!own) return { kind: "not_found" };
+    if (own.counterStock === counterStock) return { kind: "saved" };
+
+    const sameNumbers = before.find(
+      (e) => e.id !== own.id && e.ovenTime === ovenTime && e.cutoffHours === own.cutoffHours && e.counterStock === counterStock,
+    );
+    let after: Entry[];
+    if (sameNumbers) {
+      const joined = { ...runFields(sameNumbers), weekdays: [...sameNumbers.weekdays, weekday].sort((a, b) => a - b) };
+      after = withRun(before, productId, sameNumbers.id, joined);
+    } else if (own.weekdays.length === 1) {
+      after = withRun(before, productId, own.id, { ...runFields(own), counterStock });
+    } else {
+      after = withRun(before, productId, null, { ovenTime, weekdays: [weekday], cutoffHours: own.cutoffHours, counterStock });
+    }
+    // Only numbers change here, never a weekday of a run that a Reservation may hold, so "reserved" cannot come.
+    const saved = await replaceEntries(tx, at, productId, before, after);
+    if (saved.kind === "invalid") throw new Error("A change of the Counter Stock left a Reservation without its Bake Run");
+    return saved;
+  });
+}
+
 /** Removes a run, unless a Reservation needs it. The days' own numbers of the run go with it. */
 export async function removeRun(db: Database, runId: number): Promise<SaveResult<"reserved">> {
   const [found] = await db.select({ productId: standardSchedule.productId }).from(standardSchedule).where(eq(standardSchedule.id, runId));
@@ -297,7 +340,7 @@ export async function setDayStock(
 ): Promise<SaveResult<DayStockError>> {
   const { productId, date, ovenTime, counterStock } = input;
   const today = pragueDate(now());
-  const wrongDay = !isDate(date) || date < today || date > addDays(today, OVERRIDE_DAYS_AHEAD);
+  const wrongDay = !isCalendarDate(date) || date < today || date > addDays(today, OVERRIDE_DAYS_AHEAD);
 
   return db.transaction(async (tx) => {
     const [product] = await readProduct(tx, productId);
@@ -330,7 +373,7 @@ export async function clearDayStock(
   db: Database,
   { productId, date, ovenTime }: { productId: number; date: string; ovenTime: string },
 ): Promise<SaveResult<"final">> {
-  if (!isDate(date)) return { kind: "not_found" };
+  if (!isCalendarDate(date)) return { kind: "not_found" };
   const at = now();
   return db.transaction(async (tx) => {
     await lockBakeRuns(tx, [productId], [date]);

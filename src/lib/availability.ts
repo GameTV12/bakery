@@ -5,7 +5,7 @@
  * Dates are Prague calendar dates (YYYY-MM-DD) and times are Prague wall-clock "HH:mm".
  */
 
-import { addDays, isoWeekday, pragueDate, pragueInstant } from "./clock";
+import { addDays, isoWeekday, minutesOf, pragueDate, pragueInstant } from "./clock";
 
 /** How many days a Customer can reserve ahead: today and the 13 days after it. */
 export const BOOKABLE_DAYS = 14;
@@ -60,11 +60,6 @@ export type AvailabilityInput = OpeningHours & {
 export type Pickup = { date: string; time: string };
 export type CartLine = { productId: number; quantity: number };
 
-function toMinutes(time: string): number {
-  const [h, m] = time.split(":").map(Number);
-  return h * 60 + m;
-}
-
 function toTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
@@ -72,7 +67,7 @@ function toTime(minutes: number): string {
 /** The pickup times of a day: from opening to 15 minutes before closing, in 15-minute steps. */
 export function pickupTimes(hours: OpeningHours): string[] {
   const times: string[] = [];
-  for (let m = toMinutes(hours.opensAt); m + SLOT_MINUTES <= toMinutes(hours.closesAt); m += SLOT_MINUTES) {
+  for (let m = minutesOf(hours.opensAt); m + SLOT_MINUTES <= minutesOf(hours.closesAt); m += SLOT_MINUTES) {
     times.push(toTime(m));
   }
   return times;

@@ -1,5 +1,6 @@
 "use server";
 
+import { clockTimeOf } from "@/lib/clock";
 import { formInteger, formText } from "@/lib/form-data";
 import { getServices } from "@/lib/services";
 import { type FormResult, formResult } from "@/staff/form-result";
@@ -9,16 +10,13 @@ import { addRun, clearDayStock, type DayStockError, removeRun, type RunError, se
 
 // Server actions are public POST endpoints: each one checks the session first and every field after.
 
-/** "6:00" is as good as "06:00" (a browser without a time input sends what was typed). */
-const ovenTimeOf = (text: string) => (/^\d:\d{2}$/.test(text) ? `0${text}` : text);
-
 /** The run form: with a `run` id it changes that run, otherwise it adds one to the Product `product`. */
 export async function saveRun(_previous: FormResult<RunError | "notFound"> | null, form: FormData): Promise<FormResult<RunError | "notFound">> {
   const productId = formInteger(form, "product");
   await requireStaff(productId === null ? schedulePath() : schedulePath(productId));
 
   const run = {
-    ovenTime: ovenTimeOf(formText(form, "ovenTime").trim()),
+    ovenTime: clockTimeOf(formText(form, "ovenTime").trim()),
     // A box that is not a number stays NaN and is refused by the service.
     weekdays: form.getAll("weekday").map((day) => Number(day)),
     cutoffHours: formInteger(form, "cutoffHours"),

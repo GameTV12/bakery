@@ -10,3 +10,8 @@ export function longDateLabel(date: string, locale: Locale = DEFAULT_LOCALE): st
     timeZone: "UTC", // a calendar date, not an instant: noon UTC is the same day everywhere
   }).format(new Date(`${date}T12:00:00Z`));
 }
+
+/** A Prague calendar date (YYYY-MM-DD) as the day and the month: "8. 12.". */
+export function dayMonthLabel(date: string, locale: Locale = DEFAULT_LOCALE): string {
+  return new Intl.DateTimeFormat(locale, { day: "numeric", month: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+}

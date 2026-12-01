@@ -73,6 +73,12 @@ export function addDays(date: string, days: number): string {
   return new Date(Date.parse(`${date}T12:00:00Z`) + days * DAY).toISOString().slice(0, 10);
 }
 
+/** Is this text a real calendar date, YYYY-MM-DD? (2026-02-30 is not.) */
+export function isCalendarDate(text: string): boolean {
+  // Month 13 is not a Date at all (addDays would throw), February 30 is a Date in March.
+  return /^\d{4}-\d{2}-\d{2}$/.test(text) && !Number.isNaN(Date.parse(`${text}T12:00:00Z`)) && addDays(text, 0) === text;
+}
+
 /** ISO weekday of a Prague date: 1 = Monday ... 7 = Sunday. */
 export function isoWeekday(date: string): number {
   return new Date(`${date}T12:00:00Z`).getUTCDay() || 7;
@@ -92,3 +98,18 @@ export function pragueInstant(date: string, time: string): Date {
   }
   return new Date(asUtc - HOUR);
 }
+
+/** "6:00" is as good as "06:00" (a browser without a time input sends what was typed). Anything else stays as it is. */
+export const clockTimeOf = (text: string): string => (/^\d:\d{2}$/.test(text) ? `0${text}` : text);
+
+/** Is this text a wall-clock time, "HH:mm" with two digits each (00:00 to 23:59)? */
+export const isClockTime = (text: string): boolean => /^([01][0-9]|2[0-3]):[0-5][0-9]$/.test(text);
+
+/** The minutes since midnight of an "HH:mm" time. */
+export function minutesOf(time: string): number {
+  const [hours, minutes] = time.split(":").map(Number);
+  return hours * 60 + minutes;
+}
+
+/** When a run starts selling: the later of opening and its oven time ("HH:mm" times compare as text). */
+export const sellingStart = (ovenTime: string, opensAt: string): string => (ovenTime > opensAt ? ovenTime : opensAt);
