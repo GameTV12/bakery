@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { authBaseUrl } from "./auth";
+import { authBaseUrl } from "./auth-url";
 
 describe("authBaseUrl: the address cookies and origin checks are built for", () => {
   it.each([

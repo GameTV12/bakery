@@ -16,12 +16,12 @@
 This ticket adds the identity fakes.
 
 - [ ] Sign-in works on the production URL with Google (openid, email, profile) and with Telegram (OpenID Connect, phone scope).
-- [ ] A Telegram ID token is rejected when it has the wrong issuer, the wrong audience, an expired time or a bad signature. A token without a phone claim gives no verified phone.
-- [ ] No-shows count over the last 90 days. Table test at 0, 1, 2 and 3 No-shows: from 2 on, every new Reservation of that identity is "Čeká na potvrzení".
-- [ ] A verified identity (Google, Telegram, or a phone number entered by Staff) becomes a Regular once it has a picked-up Reservation and no No-shows in the last 90 days.
-- [ ] Regulars may reserve up to 1,000 Kč without paying: 1,000 Kč is confirmed, 1,001 Kč is pending.
-- [ ] Guests always get the limits for new Customers. A Guest's No-shows on number X count only against later Guest Reservations with X, never against a signed-in Regular who has X (the ADR 0002 scenario).
-- [ ] When two sources verify the same phone number (a Staff call and a Telegram contact), their histories merge. For example, one picked-up Reservation and one No-show end up on one identity.
+- [x] A Telegram ID token is rejected when it has the wrong issuer, the wrong audience, an expired time or a bad signature. A token without a phone claim gives no verified phone.
+- [x] No-shows count over the last 90 days. Table test at 0, 1, 2 and 3 No-shows: from 2 on, every new Reservation of that identity is "Čeká na potvrzení".
+- [x] A verified identity (Google, Telegram, or a phone number entered by Staff) becomes a Regular once it has a picked-up Reservation and no No-shows in the last 90 days.
+- [x] Regulars may reserve up to 1,000 Kč without paying: 1,000 Kč is confirmed, 1,001 Kč is pending.
+- [x] Guests always get the limits for new Customers. A Guest's No-shows on number X count only against later Guest Reservations with X, never against a signed-in Regular who has X (the ADR 0002 scenario).
+- [x] When two sources verify the same phone number (a Staff call and a Telegram contact), their histories merge. For example, one picked-up Reservation and one No-show end up on one identity.
 
 ## Comments
 
@@ -36,3 +36,15 @@ This ticket adds the identity fakes.
 - From ticket 15: a Reservation from the bot has the channel "telegram" and `telegramUserId`, and its phone is always the sender's own contact, so both are verified identities. `phoneVerifiedBy` does not know this proof yet. `createReservation` may run inside another transaction (the bot's `reserveCart`), so the trust rule must use the transaction it is given.
 
 - From ticket 16: a Reservation from the Mini App has the channel "web" with a `telegramUserId` (checked init data). So the Telegram account is a verified identity on both channels (the Customer is not a Guest), but the phone is verified only with the channel "telegram". `currentAccount(initData)` in `src/telegram/init-data.ts` gives the account of a request.
+
+- From ticket 17 (built on 2026-12-01):
+  - Built. The first box stays open: sign-in has never run against the real Google and Telegram. It needs a deploy with `GOOGLE_CLIENT_ID`/`_SECRET` and `TELEGRAM_LOGIN_CLIENT_ID`/`_SECRET` in Vercel (setup wizard stages 7, 11 and 12). A provider without its keys has no button.
+  - The rule: `standingOf` in `src/reservations/trust.ts` gives `{ regular, recentNoShows }`, and `decideByLimits(lines, limits, standing)` decides. An identity is a set of users, Telegram accounts and verified phones that grows until nothing new is found, so histories merge through a shared phone.
+  - Sign-in: `src/identity/`. `getCustomer(headers)` is the signed-in Customer (null for Staff). Reservations have `user_id`, and the table `telegram_phones` keeps the phone that a Telegram account shared. Migration 0010.
+  - Choices:
+    - The piece limit per Product is for new Customers only; a Regular has just the 1,000 Kč ceiling.
+    - The Telegram account is the `id` claim of the ID token, not `sub`, because the bot and the Mini App store that number.
+    - Accounts are never linked by e-mail, so a Google account with the owner's address does not get into the owner's user. One person who signs in with Google and with Telegram is two identities.
+    - In the Mini App the init data wins and the session is ignored.
+    - The sign-in buttons need JavaScript (as checkout does): Next would run the fake provider's redirect on the server and lose the cookie.
+  - Known limits, left on purpose: a person who signs out is a Guest again with the limits of a new Customer (ADR 0002); a phone number that Telegram gives to somebody else brings its history along.

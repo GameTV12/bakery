@@ -3,18 +3,24 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { CART_COOKIE } from "@/cart/cookie";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getDb } from "@/db/client";
-import { categories, products, rateLimitHits, reservations, standardSchedule } from "@/db/schema";
+import { categories, products, rateLimitHits, reservations, standardSchedule, user } from "@/db/schema";
+import { createFakeIdentity } from "@/identity/fake";
+import { getAuth } from "@/lib/auth";
 import { type CartState, parse, serialize } from "@/lib/cart";
 import { resetClock, setNow } from "@/lib/clock";
 import { overrideServices, resetServices } from "@/lib/services";
 import { createFakeTurnstile, FAKE_TURNSTILE_TOKEN } from "@/lib/turnstile";
 import { getReservation } from "@/reservations/service";
+import { signInWith } from "../../../../tests/support/customer";
 import { initDataOf, TEST_BOT_TOKEN } from "../../../../tests/support/init-data";
+import { staffCookie } from "../../../../tests/support/staff";
 import { POST } from "./route";
 
 const db = getDb();
 const NOW = "2026-12-01T10:00:00+01:00";
 const IP = "203.0.113.7";
+// getAuth() keeps the first instance it builds, so it is one identity for the whole file.
+const identity = createFakeIdentity(db);
 
 let rohlik: number;
 let velky: number;
@@ -43,9 +49,10 @@ beforeAll(async () => {
 beforeEach(async () => {
   vi.stubEnv("TELEGRAM_BOT_TOKEN", TEST_BOT_TOKEN);
   setNow(NOW);
-  overrideServices({ turnstile: createFakeTurnstile() });
+  overrideServices({ turnstile: createFakeTurnstile(), identity });
   await db.delete(reservations);
   await db.delete(rateLimitHits);
+  await db.delete(user);
 });
 
 afterEach(() => {
@@ -61,7 +68,7 @@ const cartOf = (productId: number, quantity: number): CartState["carts"][number]
 
 function checkout(
   fields: Record<string, string> = {},
-  { cart = { carts: [cartOf(rohlik, 2)] }, ip = IP }: { cart?: CartState; ip?: string } = {},
+  { cart = { carts: [cartOf(rohlik, 2)] }, ip = IP, cookie }: { cart?: CartState; ip?: string; cookie?: string } = {},
 ) {
   const form = new FormData();
   const all = {
@@ -80,7 +87,7 @@ function checkout(
       method: "POST",
       body: form,
       headers: {
-        cookie: `${CART_COOKIE}=${encodeURIComponent(serialize(cart))}`,
+        cookie: [`${CART_COOKIE}=${encodeURIComponent(serialize(cart))}`, cookie].filter(Boolean).join("; "),
         "x-forwarded-for": ip,
       },
     }),
@@ -192,5 +199,44 @@ describe("POST /api/checkout from the Telegram Mini App", () => {
     await db.delete(rateLimitHits);
     for (let i = 0; i < 10; i++) await checkout({ initData: "rubbish" });
     expect((await checkout({ initData: "rubbish" })).status).toBe(429);
+  });
+});
+
+describe("POST /api/checkout from a signed-in Customer", () => {
+  const stored = () => db.select().from(reservations);
+
+  it("ties the Reservation to the user and to the Telegram account they signed in with, with the channel web", async () => {
+    const { cookie } = await signInWith(getAuth(), "telegram");
+    const response = await checkout({}, { cookie });
+
+    expect(response.status).toBe(200);
+    const [signedIn] = await db.select().from(user);
+    expect(await stored()).toMatchObject([
+      { channel: "web", userId: signedIn.id, telegramUserId: 100200300, customerPhone: "+420777123456" },
+    ]);
+  });
+
+  it("ties the Reservation of a Google Customer to the user only", async () => {
+    const { cookie } = await signInWith(getAuth(), "google");
+    expect((await checkout({}, { cookie })).status).toBe(200);
+    const [signedIn] = await db.select().from(user);
+    expect(await stored()).toMatchObject([{ channel: "web", userId: signedIn.id, telegramUserId: null }]);
+  });
+
+  it("lets valid init data of the Mini App win over the session, which is then ignored", async () => {
+    const { cookie } = await signInWith(getAuth(), "google");
+    const lucie = { id: 279058397, first_name: "Lucie" };
+    expect((await checkout({ initData: initDataOf(lucie, new Date(NOW)) }, { cookie })).status).toBe(200);
+    expect(await stored()).toMatchObject([{ channel: "web", userId: null, telegramUserId: lucie.id }]);
+  });
+
+  it("treats a Staff member who looks at the shop as a Guest", async () => {
+    expect((await checkout({}, { cookie: await staffCookie() })).status).toBe(200);
+    expect(await stored()).toMatchObject([{ channel: "web", userId: null, telegramUserId: null }]);
+  });
+
+  it("treats a session that has expired or is garbage as a Guest", async () => {
+    expect((await checkout({}, { cookie: "better-auth.session_token=garbage" })).status).toBe(200);
+    expect(await stored()).toMatchObject([{ userId: null, telegramUserId: null }]);
   });
 });

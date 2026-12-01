@@ -1,13 +1,16 @@
+import { headers } from "next/headers";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { addToCart, changeQuantity, removeLine } from "@/cart/actions";
 import { readCart } from "@/cart/cookie";
 import { AssistantChat } from "@/components/assistant-chat";
 import { CartSection } from "@/components/cart-section";
+import { CustomerSignIn } from "@/components/customer-sign-in";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProductPhoto } from "@/components/product-photo";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getMenu } from "@/db/menu";
+import { getCustomer } from "@/identity/customer";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { formatPrice } from "@/i18n/price";
 import { BOOKABLE_DAYS, earliestPickup } from "@/lib/availability";
@@ -18,14 +21,20 @@ import { getServices } from "@/lib/services";
 // The menu depends on the request's language, the time and the cart: never prerender it.
 export const dynamic = "force-dynamic";
 
-export default async function MenuPage() {
+export default async function MenuPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   const locale = await getLocale();
   const tHeader = await getTranslations("Header");
   const t = await getTranslations("Menu");
   const tCart = await getTranslations("Cart");
-  const db = getServices().db;
+  const { db, identity } = getServices();
   const at = now();
-  const [menu, input, cart] = await Promise.all([getMenu(db, locale), loadAvailabilityInput(db, at), readCart()]);
+  const [menu, input, cart, customer, { error }] = await Promise.all([
+    getMenu(db, locale),
+    loadAvailabilityInput(db, at),
+    readCart(),
+    getCustomer(await headers()),
+    searchParams,
+  ]);
   const format = await getPickupFormatter(locale, pragueDate(at));
   const products = new Map(menu.flatMap((category) => category.products).map((p) => [p.id, p]));
   const pieces = pieceCount(cart);
@@ -41,7 +50,10 @@ export default async function MenuPage() {
             <p className="text-2xl font-bold text-amber-900">{tHeader("name")}</p>
             <p className="text-sm text-stone-600">{tHeader("tagline")}</p>
           </div>
-          <LanguageSwitcher />
+          <div className="flex flex-col gap-2 sm:items-end">
+            <LanguageSwitcher />
+            <CustomerSignIn customer={customer} providers={identity.providers} failed={error !== undefined} />
+          </div>
         </div>
       </header>
 
@@ -101,6 +113,7 @@ export default async function MenuPage() {
           products={products}
           locale={locale}
           turnstile={getServices().turnstile.widget}
+          prefill={customer && { name: customer.name, phone: customer.phone }}
         />
       </main>
 

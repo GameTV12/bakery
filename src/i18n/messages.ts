@@ -6,11 +6,11 @@ import vi from "../../messages/vi.json";
 import type { Locale } from "./locale";
 
 /**
- * The message namespaces that exist in all five languages: what the Telegram bot says and the pickup words it shares
- * with the site. Until ticket 21 the rest of the app shows the Czech messages (src/i18n/request.ts). Typed so that
+ * The message namespaces that exist in all five languages: what the Telegram bot says, the pickup words it shares
+ * with the site and the sign-in buttons. Until ticket 21 the rest of the app shows the Czech messages (src/i18n/request.ts). Typed so that
  * a key that is missing in a language is a compile error.
  */
-type SharedMessages = Pick<typeof cs, "Pickup" | "ProductPhoto" | "Telegram">;
+type SharedMessages = Pick<typeof cs, "Pickup" | "ProductPhoto" | "SignIn" | "Telegram">;
 
 const SHARED_MESSAGES: Record<Locale, SharedMessages> = { cs, en, vi, uk, ru };
 

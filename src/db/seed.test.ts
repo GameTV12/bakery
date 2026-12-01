@@ -3,6 +3,7 @@ import path from "node:path";
 import { and, count, eq } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { NO_IDENTITY } from "@/identity/identity";
 import { createAuth } from "@/lib/auth";
 import { pragueDate, pragueTime, resetClock, setNow } from "@/lib/clock";
 import { E2E_FIXED_NOW } from "../../tests/support/database";
@@ -586,7 +587,7 @@ describe("the demo owner account", () => {
 
   it("can sign in with the demo password through Better Auth, and a wrong password is rejected", async () => {
     await seedAt(E2E_FIXED_NOW);
-    const auth = createAuth(db);
+    const auth = createAuth(db, NO_IDENTITY);
     const result = await auth.api.signInEmail({
       body: { email: DEMO_OWNER.email, password: DEMO_OWNER.password },
     });
@@ -597,7 +598,7 @@ describe("the demo owner account", () => {
   });
 
   it("cannot be created through sign-up", async () => {
-    const auth = createAuth(db);
+    const auth = createAuth(db, NO_IDENTITY);
     await expect(
       auth.api.signUpEmail({
         body: { name: "Vetřelec", email: "vetrelec@example.test", password: "dlouhe-heslo-123" },
@@ -620,7 +621,7 @@ describe("the demo owner account", () => {
     await seedAt(E2E_FIXED_NOW);
     const [owner] = await db.select().from(schema.user).where(eq(schema.user.email, DEMO_OWNER.email));
     expect(owner.role).toBe("owner");
-    const result = await createAuth(db).api.signInEmail({
+    const result = await createAuth(db, NO_IDENTITY).api.signInEmail({
       body: { email: DEMO_OWNER.email, password: DEMO_OWNER.password },
     });
     expect(result.user.email).toBe(DEMO_OWNER.email);

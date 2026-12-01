@@ -3,6 +3,13 @@
     "name": "Bakery8",
     "tagline": "Vinohrady, 5 min od metra Jiřího z Poděbrad"
   },
+  "SignIn": {
+    "label": "Přihlášení",
+    "google": "Přihlásit se přes Google",
+    "telegram": "Přihlásit se přes Telegram",
+    "signOut": "Odhlásit se",
+    "failed": "Přihlášení se nepovedlo. Zkuste to prosím znovu."
+  },
   "Menu": {
     "title": "Nabídka",
     "empty": "Nabídka se právě připravuje.",

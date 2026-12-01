@@ -8,7 +8,7 @@ import { LOCALES } from "./locale";
 
 const FILES = { cs, en, vi, uk, ru };
 /** The namespaces that exist in all five languages. */
-const SHARED = ["Pickup", "ProductPhoto", "Telegram"] as const;
+const SHARED = ["Pickup", "ProductPhoto", "SignIn", "Telegram"] as const;
 
 /** Every key of a namespace with its text ("Telegram.start" -> "..."). */
 function flatten(namespace: unknown, prefix = ""): [string, string][] {

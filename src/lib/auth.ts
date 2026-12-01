@@ -1,49 +1,47 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import { nextCookies } from "better-auth/next-js";
+import { genericOAuth } from "better-auth/plugins";
 import type { Database } from "@/db/client";
 import * as schema from "@/db/schema";
-import { type Env } from "./container";
+import type { Identity } from "@/identity/identity";
+import { authBaseUrl } from "./auth-url";
 import { getServices } from "./services";
 
 /**
- * The address cookies and origin checks are built for. In production it is the public address
- * (PRODUCTION_URL) and its absence is an error: a production server must never fall back to
- * localhost. Elsewhere it is BETTER_AUTH_URL (the e2e server) or the local dev server.
+ * Better Auth on our Postgres. Sign-up with a password is off: the demo owner comes from the seed. Customers sign in
+ * with the providers of `identity` (Google, Telegram). The secret comes from BETTER_AUTH_SECRET (Better Auth refuses its
+ * built-in default in production).
  */
-export function authBaseUrl(env: Env = process.env): string {
-  if (env.VERCEL_ENV === "production") {
-    if (!env.PRODUCTION_URL) throw new Error("PRODUCTION_URL is not set: Better Auth needs the public address in production");
-    return env.PRODUCTION_URL;
-  }
-  return env.BETTER_AUTH_URL || "http://localhost:3000";
-}
-
-/**
- * Better Auth on our Postgres. Sign-up is off: the demo owner comes from the seed. The secret
- * comes from BETTER_AUTH_SECRET (Better Auth refuses its built-in default in production).
- */
-export function createAuth(db: Database) {
+export function createAuth(db: Database, identity: Identity) {
   return betterAuth({
     baseURL: authBaseUrl(),
     secret: process.env.BETTER_AUTH_SECRET,
     database: drizzleAdapter(db, { provider: "pg", schema }),
     emailAndPassword: { enabled: true, disableSignUp: true },
+    socialProviders: identity.socialProviders,
+    // Never link accounts by e-mail address. A Google account whose address is the owner's (or another Customer's) must
+    // not get into that user: Staff and the trust rule (ADR 0002) belong to the user, not to an address anyone can claim.
+    account: { accountLinking: { enabled: false } },
     user: {
       additionalFields: {
-        // "owner" for the demo owner. Customers who sign in later have no role.
+        // "owner" for the demo owner. Customers who sign in have no role.
         role: { type: "string", required: false, input: false },
       },
     },
-    // Lets server actions set the session cookie. It must be the last plugin.
-    plugins: [nextCookies()],
+    plugins: [
+      ...(identity.oauth.length > 0 ? [genericOAuth({ config: identity.oauth })] : []),
+      // Lets server actions set the session cookie. It must be the last plugin.
+      nextCookies(),
+    ],
   });
 }
 
 let instance: ReturnType<typeof createAuth> | undefined;
 
-/** The app's one Better Auth instance, built on the first call from the container's database. */
+/** The app's one Better Auth instance, built on the first call from the container's database and identity. */
 export function getAuth() {
-  instance ??= createAuth(getServices().db);
+  const { db, identity } = getServices();
+  instance ??= createAuth(db, identity);
   return instance;
 }

@@ -28,3 +28,5 @@
 - From ticket 08: `reservations.payment_state` ("unpaid", "paid", "refunded", default "unpaid") exists and nothing sets it yet: this ticket sets it to "paid" (and "refunded" after a refund). The Staff pickup view `/staff/vydej/[id]` already shows it (unpaid: the total is paid at the counter; paid: nothing to collect; refunded), through `DeskReservation.paymentState` in `src/reservations/desk.ts`.
 
 - From ticket 10: the most that can be paid in advance is `prepaidTotalMinor` in the settings (default 250,000 haléřů = 2,500 Kč), edited at `/staff/nastaveni/limity`. It is what `decideByLimits(lines, limits)` already uses for "call us" (above it nothing is created). Read it with `loadSettings(db)` from `src/settings/service.ts`.
+
+- From ticket 17: `decideByLimits(lines, limits, standing)` now also takes the standing of the Customer (`standingOf` in `src/reservations/trust.ts`). With `noShowLimit` recent No-shows everything up to `prepaidTotalMinor` is pending, and a Regular's unpaid ceiling is `regularTotalMinor`. Payment is not an input yet: this ticket decides whether a paid Reservation skips "pending", also for a Customer with No-shows.

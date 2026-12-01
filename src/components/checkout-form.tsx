@@ -78,6 +78,9 @@ export function CheckoutForm(props: {
   time: string;
   turnstile: TurnstileWidget;
   labels: CheckoutLabels;
+  /** The signed-in Customer's name and phone: what the fields start with (the Customer may change them). */
+  defaultName?: string;
+  defaultPhone?: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -135,11 +138,11 @@ export function CheckoutForm(props: {
         {telegram && <input type="hidden" name="initData" value={telegram.initData} />}
         <label className="flex flex-col text-sm text-stone-700">
           {labels.name}
-          <input ref={nameInput} type="text" name="name" required maxLength={NAME_MAX} autoComplete="name" className={field} />
+          <input ref={nameInput} type="text" name="name" defaultValue={props.defaultName} required maxLength={NAME_MAX} autoComplete="name" className={field} />
         </label>
         <label className="flex flex-col text-sm text-stone-700">
           {labels.phone}
-          <input ref={phoneInput} type="tel" name="phone" required autoComplete="tel" className={field} />
+          <input ref={phoneInput} type="tel" name="phone" defaultValue={props.defaultPhone} required autoComplete="tel" className={field} />
           <span className="mt-1 text-xs text-stone-600">{labels.phoneHint}</span>
         </label>
         <label className="flex flex-col text-sm text-stone-700">

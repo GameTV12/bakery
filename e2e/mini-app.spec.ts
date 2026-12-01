@@ -71,6 +71,8 @@ test("the Customer is recognised by the Telegram account, the page follows the t
       return [w.__ready, w.__expanded];
     });
     expect(calls).toEqual([true, true]);
+    // The Customer is known already: the site's sign-in is not shown.
+    await expect(page.getByRole("button", { name: /Přihlásit se přes/ })).toHaveCount(0);
 
     await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
 

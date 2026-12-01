@@ -7,6 +7,13 @@
   "ProductPhoto": {
     "label": "illustrative photo"
   },
+  "SignIn": {
+    "label": "Account",
+    "google": "Sign in with Google",
+    "telegram": "Sign in with Telegram",
+    "signOut": "Sign out",
+    "failed": "Signing in failed. Please try again."
+  },
   "Telegram": {
     "start": "Hello, I'm the assistant of the Bakery8 bakery. Tell me in your own words what you would like, for example “a poppy seed cake and 2 rolls”, or choose from the menu. Nothing goes into the cart until you press +.",
     "privacy": "Please don't write your name or phone number here.",

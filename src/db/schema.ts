@@ -93,11 +93,11 @@ export const settings = pgTable(
     newCustomerTotalMinor: integer("new_customer_total_minor").notNull().default(50_000),
     /** ... and up to this many pieces of one Product. */
     newCustomerPiecesPerProduct: integer("new_customer_pieces_per_product").notNull().default(10),
-    /** Regulars may reserve up to this total without paying (used from ticket 17). */
+    /** Regulars may reserve up to this total without paying (the trust rule). */
     regularTotalMinor: integer("regular_total_minor").notNull().default(100_000),
     /** This many No-shows ... */
     noShowLimit: integer("no_show_limit").notNull().default(2),
-    /** ... in this many days make every new Reservation wait for Staff (used from ticket 17). */
+    /** ... in this many days make every new Reservation wait for Staff (the trust rule). */
     noShowDays: integer("no_show_days").notNull().default(90),
     /** The most that can be paid in advance (ticket 18); above it the Customer is sent to the phone. */
     prepaidTotalMinor: integer("prepaid_total_minor").notNull().default(250_000),
@@ -177,6 +177,11 @@ export const reservations = pgTable(
      * a Customer of the Mini App (channel "web": the account is verified, the typed phone is not). Null otherwise.
      */
     telegramUserId: bigint("telegram_user_id", { mode: "number" }),
+    /**
+     * The signed-in Customer (Google or Telegram sign-in on the website) who made the Reservation. Null for a Guest,
+     * the bot, the Mini App and Staff. Like `telegramUserId` it is a verified identity (ADR 0002); the typed phone is not.
+     */
+    userId: text("user_id").references(() => user.id),
     customerName: text("customer_name").notNull(),
     /** E.164, e.g. +420700000101. */
     customerPhone: text("customer_phone").notNull(),
@@ -304,6 +309,19 @@ export const verification = pgTable(
   },
   (t) => [index("verification_identifier_idx").on(t.identifier)],
 );
+
+/**
+ * The phone number that a Telegram account shared when it signed in on the website (Telegram's verified `phone_number`
+ * claim, E.164). It links the account to that number for the trust rule (ADR 0002). Better Auth drops fields that a
+ * provider profile gives for a field with `input: false`, so the phone is a table of its own, not a field of `user`.
+ */
+export const telegramPhones = pgTable("telegram_phones", {
+  telegramUserId: bigint("telegram_user_id", { mode: "number" }).primaryKey(),
+  /** E.164, e.g. +420700000101. */
+  phone: text("phone").notNull(),
+  /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
+  verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
+});
 
 /**
  * When a Staff member last opened the Bake Plan of a day, for "new since your last visit". One row

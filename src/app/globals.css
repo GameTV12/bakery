@@ -62,6 +62,11 @@ html[data-telegram] .aria-pressed\:text-white[aria-pressed="true"] {
   }
 }
 
+/* Inside the Mini App the Customer is known already: no sign-in buttons. */
+html[data-telegram] [data-customer-sign-in] {
+  display: none;
+}
+
 /* The visible height of the Mini App (the keyboard and the panels already taken off), and the room for the phone's
    home indicator under the page and the cart pill. */
 html[data-telegram] body {

@@ -21,6 +21,7 @@
     "ai": "^7.0.184",
     "better-auth": "^1.7.29",
     "drizzle-orm": "^0.45.4",
+    "jose": "^6.2.18",
     "jsqr": "^1.4.0",
     "libphonenumber-js": "^1.13.17",
     "next": "16.4.6",

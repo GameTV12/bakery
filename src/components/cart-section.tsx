@@ -19,6 +19,8 @@ type Props = {
   products: Map<number, MenuProduct>;
   locale: Locale;
   turnstile: TurnstileWidget;
+  /** The signed-in Customer's name and phone (null: nothing known), put into the checkout form. */
+  prefill?: { name: string; phone: string | null } | null;
 };
 
 /**
@@ -59,7 +61,7 @@ function LineButton(props: {
 }
 
 /** The cart, or the carts after a split: lines, the pickup day and time, and what does not fit at that time. */
-export async function CartSection({ state, input, products, locale, turnstile }: Props) {
+export async function CartSection({ state, input, products, locale, turnstile, prefill }: Props) {
   if (state.carts.length === 0) return null;
   const t = await getTranslations("Cart");
   const tCheckout = await getTranslations("Checkout");
@@ -182,6 +184,8 @@ export async function CartSection({ state, input, products, locale, turnstile }:
                 time={pickup.time}
                 turnstile={turnstile}
                 labels={checkoutLabels}
+                defaultName={prefill?.name}
+                defaultPhone={prefill?.phone ?? undefined}
               />
             )}
 

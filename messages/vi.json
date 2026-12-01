@@ -7,6 +7,13 @@
   "ProductPhoto": {
     "label": "ảnh minh họa"
   },
+  "SignIn": {
+    "label": "Tài khoản",
+    "google": "Đăng nhập bằng Google",
+    "telegram": "Đăng nhập bằng Telegram",
+    "signOut": "Đăng xuất",
+    "failed": "Đăng nhập không thành công. Vui lòng thử lại."
+  },
   "Telegram": {
     "start": "Xin chào, tôi là trợ lý của tiệm bánh Bakery8. Hãy viết theo cách của bạn xem bạn muốn gì, ví dụ “bánh hạt anh túc và 2 bánh rohlík”, hoặc chọn từ thực đơn. Không có gì được thêm vào giỏ hàng cho đến khi bạn bấm +.",
     "privacy": "Vui lòng không viết tên hay số điện thoại của bạn ở đây.",

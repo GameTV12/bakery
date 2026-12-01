@@ -2,6 +2,8 @@ import { fakeAssistantAnswer } from "@/assistant/fake";
 import { ASSISTANT_ANSWER } from "@/assistant/prompt";
 import { fakeProductTexts, PRODUCT_TEXTS } from "@/catalog/texts";
 import { getDb, type Database } from "@/db/client";
+import { createFakeIdentity } from "@/identity/fake";
+import { createRealIdentity, type Identity } from "@/identity/identity";
 import { createContainer } from "./container";
 import { createFakeModel, createGatewayModel, DEFAULT_MODEL_ID, type Model } from "./model";
 import { createTelegram, type Telegram } from "./telegram";
@@ -10,8 +12,9 @@ import { createFakeTurnstile, createRealTurnstile, type Turnstile } from "./turn
 
 /**
  * Every outside service the app uses. Postgres is real everywhere, tests included. Turnstile, the
- * language model and the Telegram Bot API are real by default and fakes in fakes mode (the model goes
- * through the Vercel AI Gateway, `AI_MODEL` overrides its ID; the bot needs `TELEGRAM_BOT_TOKEN`). Later
+ * language model, the Telegram Bot API and the Customers' sign-in (Google, Telegram) are real by default and fakes in
+ * fakes mode (the model goes through the Vercel AI Gateway, `AI_MODEL` overrides its ID; the bot needs
+ * `TELEGRAM_BOT_TOKEN`; a sign-in provider is offered when its keys are set). Later
  * tickets add Stripe and Deepgram here, each with its fake.
  */
 export type Services = {
@@ -19,6 +22,7 @@ export type Services = {
   turnstile: Turnstile;
   model: Model;
   telegram: Telegram;
+  identity: Identity;
 };
 
 const services = createContainer<Services>({
@@ -30,12 +34,14 @@ const services = createContainer<Services>({
     }),
     model: createGatewayModel({ model: process.env.AI_MODEL || DEFAULT_MODEL_ID }),
     telegram: createTelegram({ token: process.env.TELEGRAM_BOT_TOKEN }),
+    identity: createRealIdentity(getDb()),
   }),
   fake: () => ({
     db: getDb(),
     turnstile: createFakeTurnstile(),
     model: createFakeModel({ [PRODUCT_TEXTS]: fakeProductTexts, [ASSISTANT_ANSWER]: fakeAssistantAnswer }),
     telegram: createFakeTelegram(),
+    identity: createFakeIdentity(getDb()),
   }),
 });
 

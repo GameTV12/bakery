@@ -1,5 +1,6 @@
 import { type NextRequest, NextResponse } from "next/server";
 import { CART_COOKIE, CART_COOKIE_OPTIONS, cartFromCookieValue } from "@/cart/cookie";
+import { getCustomer } from "@/identity/customer";
 import type { Pickup } from "@/lib/availability";
 import { removeCart, serialize } from "@/lib/cart";
 import { formText as text } from "@/lib/form-data";
@@ -23,7 +24,8 @@ function answer(body: CheckoutAnswer, status = 200): NextResponse<CheckoutAnswer
 
 /**
  * Web checkout of one cart. The order is fixed: the rate limit (429), then the init data of the Telegram Mini App, if the
- * form has any (401: it is not valid), then Turnstile (403), then the cart from the cookie, then the Reservation service. It answers with JSON: 200 with the
+ * form has any (401: it is not valid), then Turnstile (403), then the signed-in Customer of the session, then the cart
+ * from the cookie, then the Reservation service. It answers with JSON: 200 with the
  * confirmation URL, 409 when the pickup no longer works (with the next one), 422 when a field is
  * wrong or the cart is too large (the Customer must phone), 400 when there is no such cart.
  */
@@ -51,6 +53,11 @@ export async function POST(request: NextRequest): Promise<NextResponse<CheckoutA
     return answer({ error: "turnstile" }, 403);
   }
 
+  // Valid init data says who the Customer is and the session is ignored. Otherwise a signed-in Customer (not Staff) is
+  // known by the user and, after a sign-in with Telegram, the account. It is read after Turnstile: an answer that costs
+  // a database round trip is not worth giving to a bot.
+  const customer = account ? null : await getCustomer(request.headers);
+
   const state = await cartFromCookieValue(request.cookies.get(CART_COOKIE)?.value);
   const indexText = text(form, "cart");
   const cartIndex = /^\d{1,3}$/.test(indexText) ? Number(indexText) : -1;
@@ -59,7 +66,8 @@ export async function POST(request: NextRequest): Promise<NextResponse<CheckoutA
 
   const result = await createReservation(db, {
     channel: "web",
-    telegramUserId: account?.id,
+    telegramUserId: account?.id ?? customer?.telegramUserId ?? undefined,
+    userId: customer?.userId,
     name: text(form, "name"),
     phone: text(form, "phone"),
     note: text(form, "note"),

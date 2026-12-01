@@ -17,9 +17,10 @@ import { normalizePhone } from "@/lib/phone";
 import { loadSettings } from "@/settings/service";
 import { enteredByStaff } from "./channel";
 import { NAME_MAX, NOTE_MAX } from "./fields";
-import { decideByLimits, totalMinor } from "./limits";
+import { decideByLimits, type LimitDecision, totalMinor } from "./limits";
 import { generatePickupCode } from "./pickup-code";
 import { isNoShow, OPEN_STATUSES } from "./status";
+import { standingOf } from "./trust";
 
 export type Channel = (typeof reservations.channel.enumValues)[number];
 export type ReservationStatus = (typeof reservations.status.enumValues)[number];
@@ -34,6 +35,8 @@ export type NewReservation = {
   channel: Channel;
   /** The Telegram account of a Reservation from the bot (channel "telegram") or from the Mini App (channel "web"). */
   telegramUserId?: number;
+  /** The signed-in Customer of the website (Google or Telegram sign-in). */
+  userId?: string;
   name: string;
   /** As typed: it is normalised to E.164 here. */
   phone: string;
@@ -72,7 +75,8 @@ function isPickupShape({ date, time }: Pickup): boolean {
 }
 
 /**
- * Creates a Reservation. Prices come from the Products, never from the caller. The limits decide
+ * Creates a Reservation. Prices come from the Products, never from the caller. The limits and the Customer's
+ * standing (Regular, recent No-shows: the trust rule of ADR 0002, `standingOf`) decide
  * between confirmed, pending and "call us", except for a Reservation that Staff enter (the channel
  * "phone"): it is always confirmed, also above the largest limit. Validation, the availability and the
  * lock apply to every channel. The run's quantity is checked and the Reservation is
@@ -116,14 +120,15 @@ export async function createReservation(
 
   const generate = options.pickupCode ?? generatePickupCode;
   return db.transaction(async (tx): Promise<CreateResult> => {
-    // The limits are read inside the transaction, so a change the owner has just saved applies at once.
-    const decision = enteredByStaff(input.channel) ? "confirmed" : decideByLimits(priced, await loadSettings(tx));
+    const at = now();
+    // The limits and the Customer's record are read inside the transaction, so a change the owner has just saved, and
+    // a Reservation that was picked up a moment ago, apply at once.
+    const decision = enteredByStaff(input.channel) ? "confirmed" : await decideForCustomer(tx, input, phone, priced, at);
     if (decision === "call_us") return { kind: "call_us" };
 
     // The lock comes before the availability is read, so a Reservation that waits for it sees the winner's pieces.
     await lockBakeRuns(tx, productIds, [input.pickup.date]);
 
-    const at = now();
     const availability = await loadAvailabilityInput(tx, at);
     if (!isBookable(availability, input.pickup)) {
       return { kind: "unavailable", next: earliestPickup(availability, input.lines, input.pickup), productIds: [] };
@@ -144,6 +149,7 @@ export async function createReservation(
       status: decision,
       channel: input.channel,
       telegramUserId: input.telegramUserId ?? null,
+      userId: input.userId ?? null,
       customerName: name,
       customerPhone: phone,
       note: note === "" ? null : note,
@@ -169,6 +175,24 @@ export async function createReservation(
       status: decision,
     };
   });
+}
+
+/** The limits and the Customer's standing (the trust rule, ADR 0002) decide what happens to a Reservation. */
+async function decideForCustomer(
+  tx: Tx,
+  input: NewReservation,
+  phone: string,
+  priced: Parameters<typeof decideByLimits>[0],
+  at: Date,
+): Promise<LimitDecision> {
+  const limits = await loadSettings(tx);
+  const customer = {
+    channel: input.channel,
+    userId: input.userId ?? null,
+    telegramUserId: input.telegramUserId ?? null,
+    phone,
+  };
+  return decideByLimits(priced, limits, await standingOf(tx, customer, limits, at));
 }
 
 /**
