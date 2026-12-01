@@ -246,4 +246,16 @@ describe("the fake Bot API client", () => {
     await refused(fake.setMyCommands({ commands: [{ command: "menu", description: "" }] }), /DESCRIPTION_INVALID/);
     await refused(fake.setMyCommands({ commands: [{ command: "menu", description: "d" }], language_code: "eng" }), /language code/);
   });
+
+  it("checks the menu button like the server: a text, and an https address", async () => {
+    const fake = createFakeTelegram();
+    const button = (text: string, url: string) => ({ menu_button: { type: "web_app" as const, text, web_app: { url } } });
+
+    await fake.setChatMenuButton(button("Bakery8", "https://x.cz/"));
+    await refused(fake.setChatMenuButton(button("", "https://x.cz/")), /text/);
+    await refused(fake.setChatMenuButton(button("Bakery8", "http://x.cz/")), /URL/);
+    await refused(fake.setChatMenuButton(button("Bakery8", "x.cz")), /URL/);
+    await refused(fake.setChatMenuButton(button("Bakery8", "")), /URL/);
+    expect(fake.calls.map((call) => call.refusal)).toEqual([undefined, "limit", "limit", "limit", "limit"]);
+  });
 });

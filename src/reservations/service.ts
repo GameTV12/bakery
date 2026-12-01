@@ -32,7 +32,7 @@ const CODE_ATTEMPTS = 20;
 
 export type NewReservation = {
   channel: Channel;
-  /** The Telegram account of a Reservation from the bot; not for the other channels. */
+  /** The Telegram account of a Reservation from the bot (channel "telegram") or from the Mini App (channel "web"). */
   telegramUserId?: number;
   name: string;
   /** As typed: it is normalised to E.164 here. */

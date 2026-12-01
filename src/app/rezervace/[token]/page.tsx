@@ -55,13 +55,14 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         {qr && (
           <section className="mb-6 rounded-lg bg-white p-4 text-center shadow-sm">
             {/* A data URL: next/image has nothing to optimise. */}
+            {/* A literal white (bg-[#fff]): `white` follows the Telegram theme, and a QR code needs a light ground. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qr}
               alt={t("qrAlt", { code: reservation.pickupCode })}
               width={200}
               height={200}
-              className="mx-auto h-48 w-48"
+              className="mx-auto h-48 w-48 bg-[#fff]"
             />
             <p className="mt-2 text-sm text-stone-600">{t("code")}</p>
             <p data-testid="pickup-code" className="text-4xl font-bold tracking-wider text-amber-900">

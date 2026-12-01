@@ -8,8 +8,9 @@ import { decodeQr } from "../tests/support/qr";
 //
 // The rate limit is 10 checkouts per IP per hour, and every e2e request comes from one IP at one
 // fixed instant, so all of them fall in one window. This file makes 6 checkout attempts per run
-// (reservation 1, over-limit 1, race 2 for the second customer A and 1 for B, call-us 1), which
-// leaves room for 4 more. Keep the total at 10 or fewer.
+// (reservation 1, over-limit 1, race 2 for the second customer A and 1 for B, call-us 1), and
+// mini-app.spec.ts makes 2 (a reservation, and one with expired init data), which leaves room for
+// 2 more. Keep the total at 10 or fewer.
 test.use({ locale: "cs-CZ" });
 
 const card = (page: Page, name: string) =>

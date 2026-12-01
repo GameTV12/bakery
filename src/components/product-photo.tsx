@@ -21,7 +21,8 @@ export function ProductPhoto({ src, alt }: { src: string; alt: string }) {
         loading="lazy"
         className="h-full w-full object-cover"
       />
-      <span className="absolute bottom-2 left-2 rounded bg-stone-900/70 px-1.5 py-0.5 text-xs text-white">
+      {/* A literal white (text-[#fff]): `white` follows the Telegram theme. */}
+      <span className="absolute bottom-2 left-2 rounded bg-black/70 px-1.5 py-0.5 text-xs text-[#fff]">
         {t("label")}
       </span>
     </div>

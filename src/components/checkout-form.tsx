@@ -1,11 +1,12 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { CheckoutAnswer } from "@/app/api/checkout/route";
 import { chooseTime } from "@/cart/actions";
 import type { TurnstileWidget } from "@/lib/turnstile";
 import { NAME_MAX, NOTE_MAX } from "@/reservations/fields";
+import { useTelegramCustomer } from "./telegram-mini-app";
 import { TurnstileField } from "./turnstile-field";
 
 export type CheckoutLabels = {
@@ -22,6 +23,8 @@ export type CheckoutLabels = {
   invalidNote: string;
   invalidCart: string;
   turnstile: string;
+  /** The init data of the Telegram Mini App is no longer valid. */
+  telegram: string;
   rateLimited: string;
   callUs: string;
   /** The last pieces went to someone else and the pickup was moved to the next possible time. */
@@ -38,6 +41,8 @@ function messageFor(answer: Extract<CheckoutAnswer, { error: string }>, labels: 
       return labels.rateLimited;
     case "turnstile":
       return labels.turnstile;
+    case "telegram":
+      return labels.telegram;
     case "call_us":
       return labels.callUs;
     case "unavailable":
@@ -64,7 +69,8 @@ function messageFor(answer: Extract<CheckoutAnswer, { error: string }>, labels: 
  * POST /api/checkout, then goes to the confirmation page. The server shows it only when every line
  * fits at that pickup, and checks everything again. When someone else took the last pieces in the
  * meantime, it moves the cart's pickup to the next possible time (the `chooseTime` action) and
- * stays on the page with what the Customer typed.
+ * stays on the page with what the Customer typed. In the Telegram Mini App the form also sends the init data (the server
+ * checks it again) and gets the name and the phone of the account when they are known, unless the Customer typed already.
  */
 export function CheckoutForm(props: {
   cartIndex: number;
@@ -77,6 +83,17 @@ export function CheckoutForm(props: {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [resetCount, setResetCount] = useState(0);
+  const telegram = useTelegramCustomer();
+  const nameInput = useRef<HTMLInputElement>(null);
+  const phoneInput = useRef<HTMLInputElement>(null);
+
+  // The inputs stay uncontrolled: what arrives is put in only when the input is still empty.
+  const telegramName = telegram?.name ?? null;
+  const telegramPhone = telegram?.phone ?? null;
+  useEffect(() => {
+    if (telegramName && nameInput.current?.value === "") nameInput.current.value = telegramName;
+    if (telegramPhone && phoneInput.current?.value === "") phoneInput.current.value = telegramPhone;
+  }, [telegramName, telegramPhone]);
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -115,13 +132,14 @@ export function CheckoutForm(props: {
         <input type="hidden" name="cart" value={props.cartIndex} />
         <input type="hidden" name="date" value={props.date} />
         <input type="hidden" name="time" value={props.time} />
+        {telegram && <input type="hidden" name="initData" value={telegram.initData} />}
         <label className="flex flex-col text-sm text-stone-700">
           {labels.name}
-          <input type="text" name="name" required maxLength={NAME_MAX} autoComplete="name" className={field} />
+          <input ref={nameInput} type="text" name="name" required maxLength={NAME_MAX} autoComplete="name" className={field} />
         </label>
         <label className="flex flex-col text-sm text-stone-700">
           {labels.phone}
-          <input type="tel" name="phone" required autoComplete="tel" className={field} />
+          <input ref={phoneInput} type="tel" name="phone" required autoComplete="tel" className={field} />
           <span className="mt-1 text-xs text-stone-600">{labels.phoneHint}</span>
         </label>
         <label className="flex flex-col text-sm text-stone-700">

@@ -6,11 +6,12 @@ import { formText as text } from "@/lib/form-data";
 import { CHECKOUT_LIMIT, clientIp, rateLimit } from "@/lib/rate-limit";
 import { getServices } from "@/lib/services";
 import { createReservation, type InvalidField } from "@/reservations/service";
+import { currentAccount } from "@/telegram/init-data";
 
 /** Every JSON body of this route. The checkout form reads it (a type-only import). */
 export type CheckoutAnswer =
   | { url: string; status: "confirmed" | "pending" }
-  | { error: "rate_limited" | "turnstile" | "bad_request" | "no_cart" | "call_us" }
+  | { error: "rate_limited" | "telegram" | "turnstile" | "bad_request" | "no_cart" | "call_us" }
   | { error: "unavailable"; next: Pickup | null; productIds: number[] }
   | { error: "invalid"; fields: InvalidField[] };
 
@@ -21,8 +22,8 @@ function answer(body: CheckoutAnswer, status = 200): NextResponse<CheckoutAnswer
 // A Route Handler is a public endpoint: every field is checked before it is used.
 
 /**
- * Web checkout of one cart. The order is fixed: the rate limit (429), then Turnstile (403), then the
- * cart from the cookie, then the Reservation service. It answers with JSON: 200 with the
+ * Web checkout of one cart. The order is fixed: the rate limit (429), then the init data of the Telegram Mini App, if the
+ * form has any (401: it is not valid), then Turnstile (403), then the cart from the cookie, then the Reservation service. It answers with JSON: 200 with the
  * confirmation URL, 409 when the pickup no longer works (with the next one), 422 when a field is
  * wrong or the cart is too large (the Customer must phone), 400 when there is no such cart.
  */
@@ -40,6 +41,12 @@ export async function POST(request: NextRequest): Promise<NextResponse<CheckoutA
   } catch {
     return answer({ error: "bad_request" }, 400);
   }
+  // The Mini App sends the init data it was opened with. A valid one says whose Telegram account the Customer is, but a
+  // phone number typed here is still not verified: the Reservation stays "web" and only carries the account.
+  const initData = text(form, "initData");
+  const account = initData === "" ? null : currentAccount(initData);
+  if (initData !== "" && !account) return answer({ error: "telegram" }, 401);
+
   if (!(await turnstile.verify(text(form, "cf-turnstile-response"), ip))) {
     return answer({ error: "turnstile" }, 403);
   }
@@ -52,6 +59,7 @@ export async function POST(request: NextRequest): Promise<NextResponse<CheckoutA
 
   const result = await createReservation(db, {
     channel: "web",
+    telegramUserId: account?.id,
     name: text(form, "name"),
     phone: text(form, "phone"),
     note: text(form, "note"),

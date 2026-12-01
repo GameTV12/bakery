@@ -1,5 +1,5 @@
 import { NextRequest } from "next/server";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CART_COOKIE } from "@/cart/cookie";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getDb } from "@/db/client";
@@ -9,6 +9,7 @@ import { resetClock, setNow } from "@/lib/clock";
 import { overrideServices, resetServices } from "@/lib/services";
 import { createFakeTurnstile, FAKE_TURNSTILE_TOKEN } from "@/lib/turnstile";
 import { getReservation } from "@/reservations/service";
+import { initDataOf, TEST_BOT_TOKEN } from "../../../../tests/support/init-data";
 import { POST } from "./route";
 
 const db = getDb();
@@ -40,6 +41,7 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
+  vi.stubEnv("TELEGRAM_BOT_TOKEN", TEST_BOT_TOKEN);
   setNow(NOW);
   overrideServices({ turnstile: createFakeTurnstile() });
   await db.delete(reservations);
@@ -47,6 +49,7 @@ beforeEach(async () => {
 });
 
 afterEach(() => {
+  vi.unstubAllEnvs();
   resetServices();
   resetClock();
 });
@@ -143,4 +146,51 @@ describe("POST /api/checkout", () => {
       expect(await reservedItemCount()).toBe(0);
     },
   );
+});
+
+describe("POST /api/checkout from the Telegram Mini App", () => {
+  const LUCIE = { id: 279058397, first_name: "Lucie" };
+  const stored = () => db.select().from(reservations);
+  const signedNow = () => initDataOf(LUCIE, new Date(NOW));
+
+  it("ties the Reservation to the Telegram account, with the channel web: a typed number is not verified", async () => {
+    const response = await checkout({ initData: signedNow() });
+
+    expect(response.status).toBe(200);
+    expect(await stored()).toMatchObject([{ channel: "web", telegramUserId: LUCIE.id, customerPhone: "+420777123456" }]);
+  });
+
+  it("is a normal Guest checkout without init data, with an empty one, and for the next Customer", async () => {
+    expect((await checkout()).status).toBe(200);
+    expect((await checkout({ initData: "" })).status).toBe(200);
+    expect((await checkout({ initData: signedNow() })).status).toBe(200);
+    expect((await checkout()).status).toBe(200);
+
+    const rows = (await stored()).sort((a, b) => a.id - b.id);
+    expect(rows.map((row) => row.telegramUserId)).toEqual([null, null, LUCIE.id, null]);
+    expect(rows.every((row) => row.channel === "web")).toBe(true);
+  });
+
+  it("answers 401 telegram and creates nothing for init data that is not valid or too old", async () => {
+    const old = initDataOf(LUCIE, new Date(new Date(NOW).getTime() - 24 * 3_600_000 - 1000));
+    for (const initData of ["rubbish", initDataOf(LUCIE, new Date(NOW), "1:other-token"), old]) {
+      const response = await checkout({ initData });
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: "telegram" });
+      expect(response.cookies.get(CART_COOKIE)).toBeUndefined();
+    }
+    expect(await stored()).toEqual([]);
+  });
+
+  it("checks the init data after the rate limit and before Turnstile", async () => {
+    // Invalid init data wins over a bad Turnstile token ...
+    expect((await checkout({ initData: "rubbish", "cf-turnstile-response": "a-bot" })).status).toBe(401);
+    // ... and Turnstile still applies to valid init data.
+    expect((await checkout({ initData: signedNow(), "cf-turnstile-response": "a-bot" })).status).toBe(403);
+    expect(await stored()).toEqual([]);
+
+    await db.delete(rateLimitHits);
+    for (let i = 0; i < 10; i++) await checkout({ initData: "rubbish" });
+    expect((await checkout({ initData: "rubbish" })).status).toBe(429);
+  });
 });

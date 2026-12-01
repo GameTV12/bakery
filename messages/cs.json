@@ -49,6 +49,7 @@
     "invalidNote": "Poznámka může mít nejvýše 500 znaků.",
     "invalidCart": "Košík nebo čas vyzvednutí už neplatí. Zkontrolujte ho prosím.",
     "turnstile": "Nepodařilo se ověřit, že nejste robot. Zkuste to prosím znovu.",
+    "telegram": "Přihlášení z Telegramu už neplatí. Zavřete aplikaci a otevřete ji znovu z bota.",
     "rateLimited": "Příliš mnoho pokusů. Zkuste to prosím později.",
     "callUs": "Tak velkou rezervaci vyřizujeme po telefonu. Zavolejte nám na {phone}.",
     "raced": "Mezitím si někdo rezervoval poslední kusy. Čas vyzvednutí jsme posunuli na nejbližší možný – zkontrolujte ho a rezervujte znovu.",

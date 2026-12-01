@@ -9,3 +9,66 @@ body {
   size: A4 portrait;
   margin: 10mm;
 }
+
+/*
+ * Inside Telegram (the Mini App): the page follows the theme of the Telegram client. The script of Mini Apps sets
+ * `html[data-telegram]` (src/components/telegram-mini-app.tsx) and the `--tg-*` variables on the root. The colours of
+ * Tailwind v4 are CSS variables, so overriding them re-colours every utility of the site. Each one has its own colour
+ * as the fallback, so nothing changes where Telegram gives no value. Outside Telegram none of this applies.
+ */
+html[data-telegram] {
+  color-scheme: var(--tg-color-scheme, light);
+
+  /* Lines and soft fills: the text colour thinned out on the background. Without the variables of the theme the
+     whole custom property is invalid, and the colour below falls back to its own. */
+  --tg-mix-6: color-mix(in oklab, var(--tg-theme-text-color) 6%, var(--tg-theme-bg-color));
+  --tg-mix-10: color-mix(in oklab, var(--tg-theme-text-color) 10%, var(--tg-theme-bg-color));
+  --tg-mix-16: color-mix(in oklab, var(--tg-theme-text-color) 16%, var(--tg-theme-bg-color));
+  --tg-mix-20: color-mix(in oklab, var(--tg-theme-text-color) 20%, var(--tg-theme-bg-color));
+  --tg-mix-35: color-mix(in oklab, var(--tg-theme-text-color) 35%, var(--tg-theme-bg-color));
+  --tg-button-hover: color-mix(in oklab, var(--tg-theme-button-color) 85%, black);
+  --tg-mix-red: color-mix(in oklab, var(--tg-theme-destructive-text-color) 12%, var(--tg-theme-bg-color));
+
+  --color-amber-50: var(--tg-theme-secondary-bg-color, oklch(98.7% 0.022 95.277));
+  --color-white: var(--tg-theme-bg-color, #fff);
+  --color-amber-800: var(--tg-theme-button-color, oklch(47.3% 0.137 46.201));
+  --color-amber-900: var(--tg-theme-accent-text-color, oklch(41.4% 0.112 45.904));
+  --color-stone-900: var(--tg-theme-text-color, oklch(21.6% 0.006 56.043));
+  --color-stone-800: var(--tg-theme-text-color, oklch(26.8% 0.007 34.298));
+  --color-stone-700: var(--tg-theme-text-color, oklch(37.4% 0.01 67.558));
+  --color-stone-600: var(--tg-theme-hint-color, oklch(44.4% 0.011 73.639));
+  --color-red-800: var(--tg-theme-destructive-text-color, oklch(44.4% 0.177 26.899));
+  --color-red-900: var(--tg-theme-destructive-text-color, oklch(39.6% 0.141 25.723));
+  --color-red-50: var(--tg-mix-red, oklch(97.1% 0.013 17.38));
+  --color-amber-100: var(--tg-mix-10, oklch(96.2% 0.059 95.617));
+  --color-amber-200: var(--tg-mix-20, oklch(92.4% 0.12 95.746));
+  --color-stone-100: var(--tg-mix-6, oklch(97% 0.001 106.424));
+  --color-stone-200: var(--tg-mix-10, oklch(92.3% 0.003 48.717));
+  --color-stone-300: var(--tg-mix-16, oklch(86.9% 0.005 56.366));
+  --color-stone-400: var(--tg-mix-35, oklch(70.9% 0.01 56.259));
+}
+
+/* White on a button is the colour of the button's text, not of the page. A literal white (text-[#fff]) stays white. */
+html[data-telegram] .text-white,
+html[data-telegram] .aria-pressed\:text-white[aria-pressed="true"] {
+  color: var(--tg-theme-button-text-color, #fff);
+}
+
+/* The hover colour of a button is amber-900, which here is the accent TEXT colour: light on light. The button colour
+   slightly mixed with black instead (the media query is the one of Tailwind: no hover on a touch screen). */
+@media (hover: hover) {
+  html[data-telegram] .hover\:bg-amber-900:hover {
+    background-color: var(--tg-button-hover, oklch(41.4% 0.112 45.904));
+  }
+}
+
+/* The visible height of the Mini App (the keyboard and the panels already taken off), and the room for the phone's
+   home indicator under the page and the cart pill. */
+html[data-telegram] body {
+  min-height: var(--tg-viewport-stable-height, 100vh);
+  padding-bottom: var(--tg-safe-area-inset-bottom, 0px);
+}
+
+html[data-telegram] .fixed.bottom-4 {
+  bottom: calc(1rem + var(--tg-safe-area-inset-bottom, 0px));
+}

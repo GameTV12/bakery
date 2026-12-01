@@ -46,6 +46,11 @@ export type Telegram = {
   setWebhook(params: { url: string; secret_token: string; allowed_updates: string[] }): Promise<unknown>;
   /** `language_code` is two letters; without it the list is for everyone who has no list of their own. */
   setMyCommands(params: { commands: { command: string; description: string }[]; language_code?: string }): Promise<unknown>;
+  /**
+   * The button next to the input field. Without `chat_id` it is the default for all chats. A "web_app" button opens the
+   * Mini App at an https address; it has one text for everybody.
+   */
+  setChatMenuButton(params: { menu_button: { type: "web_app"; text: string; web_app: { url: string } } }): Promise<unknown>;
 };
 
 export type TelegramMethod = keyof Telegram;
@@ -150,5 +155,6 @@ export function createTelegram(
     sendChatAction: (params) => call("sendChatAction", params),
     setWebhook: (params) => call("setWebhook", params),
     setMyCommands: (params) => call("setMyCommands", params),
+    setChatMenuButton: (params) => call("setChatMenuButton", params),
   };
 }

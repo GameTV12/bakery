@@ -172,7 +172,10 @@ export const reservations = pgTable(
     status: reservationStatus("status").notNull(),
     paymentState: paymentState("payment_state").notNull().default("unpaid"),
     channel: reservationChannel("channel").notNull(),
-    /** The Telegram account the Reservation belongs to (the bot's Customer). Null for the other channels. */
+    /**
+     * The Telegram account the Reservation belongs to: the bot's Customer (channel "telegram", the phone is verified), or
+     * a Customer of the Mini App (channel "web": the account is verified, the typed phone is not). Null otherwise.
+     */
     telegramUserId: bigint("telegram_user_id", { mode: "number" }),
     customerName: text("customer_name").notNull(),
     /** E.164, e.g. +420700000101. */

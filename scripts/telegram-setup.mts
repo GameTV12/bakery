@@ -3,7 +3,8 @@ import { registerBot } from "../src/telegram/setup";
 
 // Run through `npm run telegram:setup` after the site is deployed. TELEGRAM_BOT_TOKEN, TELEGRAM_WEBHOOK_SECRET and
 // PRODUCTION_URL come from .env.local: the secret and the address must be the ones the deployed site has in Vercel.
-// It tells Telegram where the webhook is and sets the bot's commands. It can run again at any time.
+// It tells Telegram where the webhook is, sets the bot's commands and makes its menu button open the site as the Mini App.
+// It can run again at any time.
 const missing = ["TELEGRAM_BOT_TOKEN", "TELEGRAM_WEBHOOK_SECRET", "PRODUCTION_URL"].filter((name) => !process.env[name]);
 if (missing.length > 0) {
   console.error(`Not set in .env.local: ${missing.join(", ")}. Nothing was sent to Telegram.`);
@@ -22,4 +23,4 @@ try {
   console.error(error instanceof Error ? error.message : "unknown error");
   process.exit(1);
 }
-console.log(`Webhook set: ${webhook}, commands set.`);
+console.log(`Webhook set: ${webhook}, commands and menu button set (it opens ${new URL("/", process.env.PRODUCTION_URL).href}).`);

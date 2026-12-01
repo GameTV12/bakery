@@ -64,5 +64,8 @@
     "callUs": "Đơn đặt trước lớn như vậy chúng tôi xử lý qua điện thoại. Vui lòng gọi cho chúng tôi theo số {phone}.",
     "badPhone": "Không thể sử dụng số điện thoại này.",
     "offerChanged": "Thực đơn đã thay đổi trong lúc đó, vui lòng kiểm tra lại giỏ hàng."
+  },
+  "Checkout": {
+    "telegram": "Phiên đăng nhập từ Telegram không còn hiệu lực. Vui lòng đóng ứng dụng và mở lại từ bot."
   }
 }

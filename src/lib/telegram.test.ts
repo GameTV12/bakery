@@ -35,6 +35,7 @@ describe("the real Telegram client", () => {
     ["sendChatAction", { chat_id: 1, action: "typing" }],
     ["setWebhook", { url: "https://x.cz/hook", secret_token: "s", allowed_updates: ["message", "callback_query"] }],
     ["setMyCommands", { commands: [{ command: "menu", description: "d" }], language_code: "en" }],
+    ["setChatMenuButton", { menu_button: { type: "web_app", text: "Bakery8", web_app: { url: "https://x.cz/" } } }],
   ];
 
   it.each(methods)("calls %s by its own name, with exactly its parameters as the JSON body", async (method, params) => {

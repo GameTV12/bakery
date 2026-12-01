@@ -1,6 +1,7 @@
 /**
  * Connects the bot to the site: tells Telegram where the webhook is and which secret it must send, and sets the list of
- * commands (the menu next to the input field) in every language the bot speaks. Run it once after the first deploy, and
+ * commands (the menu next to the input field) in every language the bot speaks, and makes the menu button open the site as
+ * the Mini App. Run it once after the first deploy, and
  * again when the address changes, with `npm run telegram:setup`.
  */
 
@@ -18,6 +19,9 @@ const SECRET_PATTERN = /^[A-Za-z0-9_-]{1,256}$/;
  * Telegram gets the Czech texts, as everywhere else.
  */
 const COMMAND_LANGUAGES = ["cs", "sk", "en", "vi", "uk", "ru"];
+
+/** The menu button has one text for every language: the brand. */
+const MENU_BUTTON_TEXT = "Bakery8";
 
 function commandsIn(language: string): { command: string; description: string }[] {
   const texts = botTexts(toLocale(language) ?? DEFAULT_LOCALE, pragueDate(now()));
@@ -48,5 +52,7 @@ export async function registerBot(
   // Everybody who has no list of their own gets the Czech one, the bot's default.
   await telegram.setMyCommands({ commands: commandsIn("") });
   for (const language of COMMAND_LANGUAGES) await telegram.setMyCommands({ language_code: language, commands: commandsIn(language) });
+  // Last, for every chat (no chat_id): the button opens the site as the Mini App. It has one text for all languages, so the brand.
+  await telegram.setChatMenuButton({ menu_button: { type: "web_app", text: MENU_BUTTON_TEXT, web_app: { url: siteUrl(publicUrl, "/")! } } });
   return webhook;
 }

@@ -13,7 +13,8 @@ import type { Channel } from "./service";
  * Who verified a phone number: Staff, after a call. Null means "not verified by Staff". A Reservation of the channel
  * "telegram" from the bot always has a phone number from the Customer's own contact (the bot accepts only the sender's
  * own, not forwarded), with `telegramUserId` as the account: that is another proof (ADR 0002), which ticket 17 uses.
- * This type does not know it yet.
+ * This type does not know it yet. A Reservation of the Mini App is "web" with a `telegramUserId` too, but its phone
+ * number was typed, so only the channel "telegram" counts as that proof.
  */
 export type PhoneVerifiedBy = "staff" | null;
 

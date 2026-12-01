@@ -40,6 +40,11 @@ describe("registerBot", () => {
       { method: "setMyCommands", params: { language_code: "vi", commands: expect.arrayContaining([{ command: "cart", description: "Giỏ hàng" }]) } },
       { method: "setMyCommands", params: { language_code: "uk", commands: expect.arrayContaining([{ command: "cart", description: "Кошик" }]) } },
       { method: "setMyCommands", params: { language_code: "ru", commands: expect.arrayContaining([{ command: "cart", description: "Корзина" }]) } },
+      // Last, for every chat (no chat_id): the button that opens the website as the Mini App. One text for all languages.
+      {
+        method: "setChatMenuButton",
+        params: { menu_button: { type: "web_app", text: "Bakery8", web_app: { url: "https://bakery8.vercel.app/" } } },
+      },
     ]);
   });
 
@@ -49,6 +54,7 @@ describe("registerBot", () => {
     await registerBot(telegram, { publicUrl: "https://bakery8.vercel.app/", secret: SECRET });
 
     expect(telegram.calls[0].params.url).toBe("https://bakery8.vercel.app/api/telegram/webhook");
+    expect(telegram.calls.at(-1)?.params).toMatchObject({ menu_button: { web_app: { url: "https://bakery8.vercel.app/" } } });
   });
 
   it.each([

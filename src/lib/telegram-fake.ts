@@ -141,7 +141,9 @@ export function createFakeTelegram(): FakeTelegram {
   async function run<P extends object, T>(method: TelegramMethod, params: P, effect: (wire: P) => T): Promise<T> {
     // The bytes of an upload are not JSON: they are carried over as they are (a copy).
     const bytes = Object.entries(params).filter(([, value]) => value instanceof Uint8Array);
-    const wire = { ...(JSON.parse(JSON.stringify(params, wellFormed)) as P), ...Object.fromEntries(bytes.map(([name, value]) => [name, new Uint8Array(value)])) };
+    // (Not through JSON.stringify: it would write a 10 MB upload out as an object of 10 million keys.)
+    const rest = Object.fromEntries(Object.entries(params).filter(([, value]) => !(value instanceof Uint8Array)));
+    const wire = { ...(JSON.parse(JSON.stringify(rest, wellFormed)) as P), ...Object.fromEntries(bytes.map(([name, value]) => [name, new Uint8Array(value)])) };
     const call: FakeCall = { method, params: wire as Record<string, unknown> };
     calls.push(call);
     const held = holds.get(method);
@@ -286,6 +288,16 @@ export function createFakeTelegram(): FakeTelegram {
         }
         if (params.language_code !== undefined && !/^([a-z]{2})?$/.test(params.language_code)) {
           refuse("setMyCommands", "Bad Request: language code is invalid");
+        }
+        return true;
+      });
+    },
+
+    setChatMenuButton(params) {
+      return run("setChatMenuButton", params, ({ menu_button: button }) => {
+        if (typeof button.text !== "string" || button.text === "") refuse("setChatMenuButton", "Bad Request: menu button text is empty");
+        if (typeof button.web_app?.url !== "string" || !/^https:\/\/[^\s/]+/.test(button.web_app.url)) {
+          refuse("setChatMenuButton", "Bad Request: wrong HTTP URL specified: only https is allowed");
         }
         return true;
       });

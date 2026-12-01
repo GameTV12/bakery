@@ -64,5 +64,8 @@
     "callUs": "We handle such a large reservation by phone. Please call us at {phone}.",
     "badPhone": "This phone number cannot be used.",
     "offerChanged": "The menu has changed in the meantime, please check the cart."
+  },
+  "Checkout": {
+    "telegram": "The sign-in from Telegram is no longer valid. Close the app and open it again from the bot."
   }
 }

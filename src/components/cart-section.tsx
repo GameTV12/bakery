@@ -76,6 +76,7 @@ export async function CartSection({ state, input, products, locale, turnstile }:
     invalidNote: tCheckout("invalidNote"),
     invalidCart: tCheckout("invalidCart"),
     turnstile: tCheckout("turnstile"),
+    telegram: tCheckout("telegram"),
     rateLimited: tCheckout("rateLimited"),
     callUs: tCheckout("callUs", { phone: BAKERY_PHONE }),
     raced: tCheckout("raced"),

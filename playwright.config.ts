@@ -1,6 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { defineConfig, devices } from "@playwright/test";
 import { E2E_DATABASE_URL, E2E_FIXED_NOW } from "./tests/support/database";
+import { TEST_BOT_TOKEN } from "./tests/support/init-data";
 
 const PORT = 3210;
 
@@ -44,6 +45,8 @@ export default defineConfig({
       BETTER_AUTH_SECRET: "e2e-secret-only-for-playwright-0123456789abcdef",
       // The origin that cookies and the origin check are built for.
       BETTER_AUTH_URL: `http://localhost:${PORT}`,
+      // The Mini App checks the init data that e2e/mini-app.spec.ts signs with this token (it belongs to no bot).
+      TELEGRAM_BOT_TOKEN: TEST_BOT_TOKEN,
     },
   },
 });
