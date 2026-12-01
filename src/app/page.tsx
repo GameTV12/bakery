@@ -59,7 +59,12 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <NextIntlClientProvider messages={{ Assistant: messages.Assistant, ProductPhoto: messages.ProductPhoto }}>
-          <AssistantChat endpoint="/api/assistant" actions={{ add: addToCart, set: changeQuantity, remove: removeLine }} lines={lines} />
+          <AssistantChat
+            endpoint="/api/assistant"
+            actions={{ add: addToCart, set: changeQuantity, remove: removeLine }}
+            lines={lines}
+            voice={getServices().speech.available}
+          />
         </NextIntlClientProvider>
         <h1 className="mb-6 text-3xl font-bold">{t("title")}</h1>
         {menu.length === 0 && <p>{t("empty")}</p>}

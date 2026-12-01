@@ -21,6 +21,14 @@ describe("the services of the fakes mode", () => {
     expect(texts.descriptors.cs).toEqual(["Houska cs"]);
   });
 
+  it("give a speech that hears a fixed sentence", async () => {
+    const { getServices } = await import("./services");
+    const { speech } = getServices();
+
+    expect(speech.available).toBe(true);
+    expect(await speech.transcribe({ bytes: new Uint8Array([1]), type: "audio/webm" })).toBe("koláč s mákem a 2 rohlíky");
+  });
+
   describe("answer the assistant's question", () => {
     const product = (id: number, name: string, descriptors: string[] = []): AssistantProduct => ({
       id,

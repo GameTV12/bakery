@@ -2,11 +2,12 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { type NextRequest, NextResponse } from "next/server";
 import { handleUpdate } from "@/telegram/bot";
 
-// The model client gives up after 30 seconds, and the Customer must still get the answer. The answer to Telegram
+// The model client gives up after 30 seconds, and the Customer must still get the answer. A voice message comes
+// first: getFile and the download (10 s each) and Deepgram (15 s) can take 35 seconds before the model is asked, so 90 and not 60. The answer to Telegram
 // comes after the work is done (no `after()`): Telegram sends the next update of a queue only after the previous one was
 // answered, which keeps the order of the messages. The presses have a queue of their own, so a press can overlap a
 // message of the same chat: nothing may rely on the order, which is why the cart changes under a lock.
-export const maxDuration = 60;
+export const maxDuration = 90;
 
 /** Telegram sends the secret it was given by `setWebhook` in this header. */
 const SECRET_HEADER = "x-telegram-bot-api-secret-token";

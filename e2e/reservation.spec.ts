@@ -72,9 +72,13 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   await expect(items).toContainText("Poznámka: Bez sezamu, prosím");
 
   // The cart is gone from the menu.
+  // (Wait for the menu first: on the Reservation page the cart is absent too, so the check alone would pass before the navigation commits.)
   await page.getByRole("link", { name: "Zpět na nabídku" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(card(page, "Rohlík")).toBeVisible();
   await expect(cartRegion(page)).toHaveCount(0);
   await page.goBack();
+  await expect(page).toHaveURL(/\/rezervace\//);
 
   await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
   await expect(page.getByTestId("status")).toHaveText("Zrušeno");

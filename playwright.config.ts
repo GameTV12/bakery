@@ -25,6 +25,8 @@ export default defineConfig({
   use: {
     baseURL: `http://localhost:${PORT}`,
     trace: "retain-on-failure",
+    // A fake microphone that is always allowed: the voice test records a real clip with a real MediaRecorder.
+    launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] },
   },
   // Mobile first: the layout is designed for a phone.
   projects: [{ name: "mobile", use: { ...devices["Pixel 7"] } }],

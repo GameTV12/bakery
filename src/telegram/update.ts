@@ -23,6 +23,8 @@ const message = z.object({
   reply_markup: keyboard.optional().catch(undefined),
 });
 
+const voice = z.object({ file_id: z.string().min(1), duration: z.number().int().nonnegative().safe(), file_size: z.number().int().nonnegative().safe().optional().catch(undefined) });
+
 const update = z.object({
   update_id: z.number().int().nonnegative().safe(),
   message: z.unknown().optional(),
@@ -42,7 +44,9 @@ type PressedMessage = { messageId: number; text: string | undefined; buttons: { 
 export type Incoming =
   /** A text message. */
   | { kind: "text"; updateId: number; chatId: number; language: string | undefined; text: string }
-  /** A message without text (a photo, a voice message, a sticker ...). */
+  /** A voice message: the file to download, and what the message claims of its length (the clip's own length is what counts). */
+  | { kind: "voice"; updateId: number; chatId: number; language: string | undefined; fileId: string; duration: number; fileSize: number | null }
+  /** A message without text (a photo, a sticker ...). */
   | { kind: "other"; updateId: number; chatId: number; language: string | undefined }
   /**
    * A shared contact: who sent it, and what the contact says. `phone` and `contactUserId` are null when the contact has
@@ -117,6 +121,8 @@ export function parseUpdate(body: unknown): Incoming | null {
         forwarded: Object.keys(raw).some((key) => key.startsWith("forward_")),
       };
     }
+    const clip = "voice" in raw ? voice.safeParse(raw.voice) : null;
+    if (clip?.success) return { kind: "voice", ...base, fileId: clip.data.file_id, duration: clip.data.duration, fileSize: clip.data.file_size ?? null };
     return CONTENT_KEYS.some((key) => key in raw) ? { kind: "other", ...base } : null;
   }
 

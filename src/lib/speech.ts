@@ -1,0 +1,75 @@
+/**
+ * Speech to text: Deepgram Nova-3 in multilingual mode, opted out of model improvement (`mip_opt_out`). `transcribe` gives
+ * the text of a short clip ("" when nothing was heard) or rejects with a `SpeechError`. The real client posts the raw
+ * clip to api.deepgram.com; the fake one (`speech-fake.ts`) serves tests and Playwright.
+ *
+ * The key is in a header and the transcript is what a Customer said: an error carries only its reason, never the key,
+ * the URL or a word of the transcript.
+ */
+
+export type Clip = { bytes: Uint8Array; type: string };
+
+export type Speech = {
+  /** False without a key: the website hides the microphone and the bot says it cannot transcribe. */
+  available: boolean;
+  transcribe(clip: Clip): Promise<string>;
+};
+
+/** Why a clip was not transcribed: "no key", "network error", "timeout", "status 503" or "unreadable answer". */
+export class SpeechError extends Error {
+  constructor(reason: string) {
+    super(reason);
+    this.name = "SpeechError";
+  }
+}
+
+const LISTEN = "https://api.deepgram.com/v1/listen";
+const TIMEOUT_MS = 15_000;
+/** The languages of the Customers: Czech first, Deepgram picks among them in multilingual mode. */
+const LANGUAGE_HINTS = ["cs", "sk", "en", "uk", "ru", "vi"];
+
+function listenUrl(): string {
+  const params = new URLSearchParams({ model: "nova-3", language: "multi", mip_opt_out: "true", smart_format: "true" });
+  for (const code of LANGUAGE_HINTS) params.append("language_hint", code);
+  return `${LISTEN}?${params}`;
+}
+
+/** The transcript of the first alternative of the first channel, or null when the answer has no such thing. */
+function transcriptOf(body: unknown): string | null {
+  const alternatives = (body as { results?: { channels?: { alternatives?: unknown[] }[] } } | null)?.results?.channels?.[0]?.alternatives;
+  const transcript = (alternatives?.[0] as { transcript?: unknown } | undefined)?.transcript;
+  return typeof transcript === "string" ? transcript.trim() : null;
+}
+
+export function createDeepgram(
+  { key }: { key: string | undefined },
+  fetchFn: typeof fetch = (...args) => fetch(...args),
+): Speech {
+  return {
+    available: !!key,
+    async transcribe(clip) {
+      if (!key) throw new SpeechError("no key");
+      let response: Response;
+      try {
+        response = await fetchFn(listenUrl(), {
+          method: "POST",
+          headers: { authorization: `Token ${key}`, "content-type": clip.type },
+          body: clip.bytes as BodyInit,
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+      } catch (error) {
+        // Not the error itself: its message may name the URL.
+        throw new SpeechError(error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network error");
+      }
+      if (!response.ok) throw new SpeechError(`status ${response.status}`);
+      let transcript: string | null;
+      try {
+        transcript = transcriptOf(await response.json());
+      } catch {
+        transcript = null;
+      }
+      if (transcript === null) throw new SpeechError("unreadable answer");
+      return transcript;
+    },
+  };
+}

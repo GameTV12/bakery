@@ -10,11 +10,11 @@
 
 **Tests first:** tests with a fake Deepgram client. This ticket adds the fake.
 
-- [ ] Web: a microphone button records in Chrome, Firefox and Safari (WebM/Opus or MP4) and puts the transcript into the input for editing.
-- [ ] Telegram: voice notes (OGG/Opus) are transcribed, and the bot replies "Rozumím: …" together with the cards.
-- [ ] Deepgram runs in multilingual mode and is opted out of model improvement.
-- [ ] Clips longer than 30 s are rejected before any call to Deepgram.
-- [ ] The 6th clip from one IP within a minute returns 429.
+- [x] Web: a microphone button records in Chrome, Firefox and Safari (WebM/Opus or MP4) and puts the transcript into the input for editing.
+- [x] Telegram: voice notes (OGG/Opus) are transcribed, and the bot replies "Rozumím: …" together with the cards.
+- [x] Deepgram runs in multilingual mode and is opted out of model improvement.
+- [x] Clips longer than 30 s are rejected before any call to Deepgram.
+- [x] The 6th clip from one IP within a minute returns 429.
 - [ ] A few real recordings are checked by hand and the results noted: Czech, Czech mixed with Slovak, Ukrainian and Vietnamese.
 
 ## Comments
@@ -24,3 +24,13 @@
 - From ticket 13: the chat component is shared with the Staff screen: `AssistantChat` takes `endpoint` ("/api/assistant" or "/api/staff/assistant"), `actions` and an optional `draft`, so a transcript that goes into the input reaches both. Staff's messages count in the bucket "staff-assistant" (30 per 10 minutes), the website's in "assistant"; the voice limit of 5 clips per minute is a bucket of its own. Voice on the Staff screen is not part of ticket 13.
 
 - From ticket 14: a voice message is an "other" update in `src/telegram/update.ts` (answered with "text only"). Give it its own kind and hand the transcript to `ask(chat, text)` in `src/telegram/ask.ts`, the one place that asks the assistant (limit, reply, cards, question). The client needs `getFile` and the download.
+
+- From ticket 20 (built on 2026-12-01):
+  - `src/voice/transcribe.ts` is the one path from a clip to text, used by `POST /api/voice` and `src/telegram/voice.ts`. The Deepgram client and its fake are `src/lib/speech.ts` and `speech-fake.ts`. No new dependency and no migration.
+  - Choices:
+    - The 30 s are measured from the clip's own bytes (`src/voice/duration.ts`), not from what the client says. The timestamps in a clip are still the client's, so a forged clip is bounded by the 1 MB cap and the rate limit. The website's recorder stops by itself at 28 s.
+    - In Telegram the limit of 5 clips per minute is per chat, as for the assistant.
+    - The microphone is on the website only, not on the Staff screen, and is hidden without `DEEPGRAM_API_KEY`.
+  - Open: the last criterion (real recordings in Czech, Czech with Slovak, Ukrainian and Vietnamese). `DEEPGRAM_API_KEY` is not in `.env.local`, so the real Deepgram was never called. Firefox and Safari were not tried either: the Safari formats are ffmpeg files, and only Chromium recorded for real (Playwright).
+  - One lint warning is left: `react-hooks/exhaustive-deps` in `src/components/voice-button.tsx`.
+  - The e2e race that failed CI on 6f9dfe1 (`goBack()` before the menu had loaded, `e2e/reservation.spec.ts`) is fixed here.

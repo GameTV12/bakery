@@ -10,6 +10,9 @@ export const CHECKOUT_LIMIT = { limit: 10, windowMs: 3_600_000 };
 /** The assistant: 30 messages per 10 minutes, per IP on the website and per chat in Telegram (spec: Anti-spam). */
 export const ASSISTANT_LIMIT = { limit: 30, windowMs: 600_000 };
 
+/** Voice clips: 5 per minute, per IP on the website and per chat in Telegram. A bucket of its own, so a clip never uses up a message. */
+export const VOICE_LIMIT = { limit: 5, windowMs: 60_000 };
+
 /** The Customer's IP behind Vercel's proxy: the first entry of x-forwarded-for, then x-real-ip, then one shared key. */
 export function clientIp(headers: Headers): string {
   const forwarded = headers.get("x-forwarded-for")?.split(",")[0]?.trim();

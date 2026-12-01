@@ -35,6 +35,8 @@ export type FakeTelegram = Telegram & {
   loseMessage(chatId: number, messageId: number): void;
   /** The next call of the method is recorded and then waits, before it does anything, until `release` is called. */
   holdNext(method: TelegramMethod): { release(): void };
+  /** The files the chat has sent (the bytes of a voice clip), by the `file_id` that the update carries. */
+  files: Map<string, Uint8Array>;
 };
 
 const TEXT_MAX = 4096;
@@ -57,8 +59,9 @@ class Refusal extends TelegramError {
     method: TelegramMethod,
     description: string,
     readonly kind: "limit" | "state",
+    code = 400,
   ) {
-    super(method, 400, description);
+    super(method, code, description);
   }
 }
 
@@ -66,8 +69,8 @@ const refuse = (method: TelegramMethod, description: string): never => {
   throw new Refusal(method, description, "limit");
 };
 
-const refuseState = (method: TelegramMethod, description: string): never => {
-  throw new Refusal(method, description, "state");
+const refuseState = (method: TelegramMethod, description: string, code = 400): never => {
+  throw new Refusal(method, description, "state", code);
 };
 
 /** Checks a reply keyboard, or its removal, like the server does. */
@@ -123,6 +126,7 @@ export function createFakeTelegram(): FakeTelegram {
   const failures = new Map<TelegramMethod, { error: TelegramError; after: number }>();
   const holds = new Map<TelegramMethod, Promise<void>>();
   const answered = new Set<string>();
+  const files = new Map<string, Uint8Array>();
   let lastMessageId = 0;
 
   const key = (chatId: number, messageId: number) => `${chatId}:${messageId}`;
@@ -171,6 +175,7 @@ export function createFakeTelegram(): FakeTelegram {
 
   return {
     calls,
+    files,
 
     failNext(method, error, after = 0) {
       failures.set(method, { error, after });
@@ -290,6 +295,25 @@ export function createFakeTelegram(): FakeTelegram {
           refuse("setMyCommands", "Bad Request: language code is invalid");
         }
         return true;
+      });
+    },
+
+    getFile(params) {
+      return run("getFile", params, ({ file_id }) => {
+        const bytes = files.get(file_id);
+        if (!bytes) return refuseState("getFile", "Bad Request: wrong file_id or the file is temporarily unavailable");
+        return { file_path: `voice/${file_id}.oga`, file_size: bytes.length };
+      });
+    },
+
+    downloadFile(filePath, maxBytes) {
+      return run("downloadFile", { file_path: filePath }, ({ file_path }) => {
+        const id = /^voice\/(.+)\.oga$/.exec(file_path)?.[1];
+        const bytes = id === undefined ? undefined : files.get(id);
+        if (!bytes) return refuseState("downloadFile", "Not Found", 404);
+        // Like the real client: a file over the cap rejects with code 0 (a state of the file, not a broken limit of the bot).
+        if (bytes.length > maxBytes) return refuseState("downloadFile", "file too big", 0);
+        return new Uint8Array(bytes);
       });
     },
 

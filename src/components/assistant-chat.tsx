@@ -7,7 +7,9 @@ import type { ChatCard } from "@/assistant/present";
 import type { Conversation } from "@/assistant/conversation";
 import { MESSAGE_MAX } from "@/assistant/fields";
 import type { Cart } from "@/lib/cart";
+import { CLIP_MAX_SECONDS } from "@/voice/limits";
 import { AssistantCard, type CardActions, type CartLineInfo } from "./assistant-card";
+import { VoiceButton, type VoiceNotice } from "./voice-button";
 
 type Reply = Extract<ChatAnswer, { kind: string }>;
 
@@ -27,13 +29,15 @@ type LogEntry =
  * A network error, an answer that cannot be read and the server's "overloaded" answer show the overloaded text;
  * too many messages (429) and a session that has run out (401, Staff only) have a text of their own. In every case the
  * typed text goes back into the input, unless something else has been typed there meanwhile, and the menu and the
- * cart keep working.
+ * cart keep working. With `voice` the form has a microphone button (`VoiceButton`): what it hears is added to the input
+ * for the Customer to read and fix, and never sent by itself.
  */
 export function AssistantChat({
   endpoint,
   actions,
   lines,
   draft,
+  voice = false,
 }: {
   /** Where a message goes: POST /api/assistant or POST /api/staff/assistant. */
   endpoint: string;
@@ -41,12 +45,16 @@ export function AssistantChat({
   lines: CartLineInfo[];
   /** Sent with every message when there is one (phone entry only). */
   draft?: Cart;
+  /** Offers the microphone: the website's chat has it when speech to text is set up, the Staff screen does not. */
+  voice?: boolean;
 }) {
   const t = useTranslations("Assistant");
   const inputId = useId();
   const [log, setLog] = useState<LogEntry[]>([]);
   const [text, setText] = useState("");
   const [pending, setPending] = useState(false);
+  const [voiceNotice, setVoiceNotice] = useState<VoiceNotice | null>(null);
+  const input = useRef<HTMLInputElement>(null);
   // Null until the first answer: the server starts from an empty conversation.
   const conversation = useRef<Conversation | null>(null);
   const nextId = useRef(1);
@@ -60,9 +68,16 @@ export function AssistantChat({
     if (element && anchor) element.scrollTop = anchor.offsetTop;
   }, [log]);
 
+  /** What was dictated goes after what is in the input, and the Customer can fix it. */
+  function addDictation(heard: string) {
+    setText((typed) => (typed.trim() === "" ? heard : `${typed.trimEnd()} ${heard}`).slice(0, MESSAGE_MAX));
+    input.current?.focus();
+  }
+
   async function send(message: string) {
     const trimmed = message.trim();
     if (trimmed === "" || pending) return;
+    setVoiceNotice(null);
     const customerId = nextId.current++;
     setLog((current) => [...current, { id: customerId, role: "customer", text: trimmed }]);
     setText("");
@@ -149,6 +164,7 @@ export function AssistantChat({
         <label htmlFor={inputId} className="flex min-w-0 flex-1 flex-col text-sm text-stone-700">
           {t("messageLabel")}
           <input
+            ref={input}
             id={inputId}
             type="text"
             value={text}
@@ -159,6 +175,7 @@ export function AssistantChat({
             className="mt-1 rounded border border-stone-300 bg-white px-3 py-2 text-base"
           />
         </label>
+        {voice && <VoiceButton disabled={pending} onText={addDictation} onNotice={setVoiceNotice} />}
         <button
           type="submit"
           disabled={pending}
@@ -167,6 +184,12 @@ export function AssistantChat({
           {pending ? t("sending") : t("send")}
         </button>
       </form>
+      {voice && <p className="mt-1 text-xs text-stone-600">{t("voiceNote")}</p>}
+      {voiceNotice && (
+        <p role="alert" className="mt-2 break-words rounded-lg bg-red-50 px-3 py-2 text-red-900">
+          {t(voiceNotice, { seconds: CLIP_MAX_SECONDS })}
+        </p>
+      )}
     </section>
   );
 }

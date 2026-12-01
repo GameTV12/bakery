@@ -15,7 +15,7 @@
     "failed": "Đăng nhập không thành công. Vui lòng thử lại."
   },
   "Telegram": {
-    "start": "Xin chào, tôi là trợ lý của tiệm bánh Bakery8. Hãy viết theo cách của bạn xem bạn muốn gì, ví dụ “bánh hạt anh túc và 2 bánh rohlík”, hoặc chọn từ thực đơn. Không có gì được thêm vào giỏ hàng cho đến khi bạn bấm +.",
+    "start": "Xin chào, tôi là trợ lý của tiệm bánh Bakery8. Hãy viết theo cách của bạn hoặc gửi tin nhắn thoại xem bạn muốn gì, ví dụ “bánh hạt anh túc và 2 bánh rohlík”, hoặc chọn từ thực đơn. Không có gì được thêm vào giỏ hàng cho đến khi bạn bấm +.",
     "privacy": "Vui lòng không viết tên hay số điện thoại của bạn ở đây.",
     "demo": "Bakery8 – tiệm bánh hư cấu, bản demo. Vui lòng không nhập dữ liệu thật.",
     "menu": "Chọn danh mục:",
@@ -41,7 +41,11 @@
     "overloaded": "Trợ lý AI đang quá tải, vui lòng chọn từ thực đơn",
     "rateLimited": "Quá nhiều tin nhắn. Vui lòng thử lại sau ít phút.",
     "tooLong": "Tin nhắn quá dài, vui lòng viết tối đa {max} ký tự.",
-    "textOnly": "Tôi chỉ hiểu tin nhắn văn bản. Vui lòng viết bạn muốn gì.",
+    "textOnly": "Tôi chỉ hiểu tin nhắn văn bản và tin nhắn thoại. Vui lòng viết hoặc nói bạn muốn gì.",
+    "heard": "Tôi hiểu: {text}",
+    "voiceTooLong": "Tin nhắn thoại quá dài. Vui lòng nói tối đa {seconds} giây.",
+    "voiceUnclear": "Tôi không nghe rõ. Vui lòng thử lại hoặc viết bạn muốn gì.",
+    "voiceFailed": "Hiện tôi không thể chuyển tin nhắn thoại thành văn bản. Vui lòng viết bạn muốn gì.",
     "chosen": "→ {option}",
     "expired": "Nút này không còn hiệu lực.",
     "commandStart": "Cách bot hoạt động",

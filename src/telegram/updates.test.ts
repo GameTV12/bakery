@@ -4,10 +4,10 @@ import { jana, recorded, setUpBot, shown, textFrom, toasts, webhook } from "../.
 
 const bot = setUpBot();
 
-const TEXT_ONLY = "Rozumím jen textu. Napište mi prosím, co byste si dali.";
+const TEXT_ONLY = "Rozumím jen textu a hlasovým zprávám. Napište nebo namluvte mi prosím, co byste si dali.";
 
 describe("everything else that arrives", () => {
-  it.each(["photo", "voice", "sticker"])("answers a %s message with the sentence that the bot understands text only", async (name) => {
+  it.each(["photo", "sticker"])("answers a %s message with the sentence that the bot understands text only", async (name) => {
     const model = bot.useModel(scripted(answer()));
 
     const response = await webhook(recorded(name));

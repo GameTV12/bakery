@@ -349,3 +349,51 @@ test.describe("assistant", () => {
     await expect(page.getByRole("region", { name: "Košík", exact: true })).toContainText("Rohlík");
   });
 });
+
+// Voice input records with a fake microphone (the launch options are in playwright.config.ts). The clip is a real
+// MediaRecorder WebM that goes through the real /api/voice, which in fakes mode hears "koláč s mákem a 2 rohlíky"
+// whatever is said. It counts 1 of the 5 clips per minute of the one IP that every e2e test shares.
+test.describe("voice input", () => {
+  test.use({ locale: "cs-CZ", permissions: ["microphone"] });
+
+  const chatOf = (page: Page) => page.getByRole("region", { name: "AI pomocník", exact: true });
+
+  test("puts what was dictated into the input, sends nothing, and the Customer fixes it and sends it", async ({ page }) => {
+    await page.goto("/");
+    const chat = chatOf(page);
+    await expect(chat).toContainText("Hlas převádí na text služba Deepgram.");
+
+    await chat.getByRole("button", { name: "Nadiktovat", exact: true }).click();
+    await expect(chat.getByRole("button", { name: /^Zastavit \(0:0\d\)$/ })).toBeVisible();
+    await page.waitForTimeout(1500);
+    await chat.getByRole("button", { name: /^Zastavit/ }).click();
+
+    const input = chat.getByLabel("Vaše zpráva");
+    await expect(input).toHaveValue("koláč s mákem a 2 rohlíky");
+    await expect(input).toBeFocused();
+    await expect(chat.getByRole("listitem")).toHaveCount(0); // nothing was sent
+    await expect(chat.getByRole("button", { name: "Nadiktovat", exact: true })).toBeEnabled();
+
+    await input.fill("koláč s mákem a 3 rohlíky");
+    await chat.getByRole("button", { name: "Odeslat", exact: true }).click();
+
+    const cards = chat.getByRole("listitem");
+    await expect(cards.nth(0).getByRole("heading", { name: "Makový koláč", exact: true })).toBeVisible();
+    await expect(cards.nth(1).getByLabel("Množství")).toHaveValue("3");
+  });
+
+  test("says that there are too many clips, and keeps what was typed", async ({ page }) => {
+    await page.route("**/api/voice", (route) => route.fulfill({ status: 429, json: { error: "rate_limited" } }));
+    await page.goto("/");
+    const chat = chatOf(page);
+    await chat.getByLabel("Vaše zpráva").fill("rohlík");
+
+    await chat.getByRole("button", { name: "Nadiktovat", exact: true }).click();
+    await expect(chat.getByRole("button", { name: /^Zastavit/ })).toBeVisible();
+    await chat.getByRole("button", { name: /^Zastavit/ }).click();
+
+    await expect(page.getByRole("alert").filter({ hasText: "Příliš mnoho nahrávek. Zkuste to prosím za chvíli." })).toBeVisible();
+    await expect(chat.getByLabel("Vaše zpráva")).toHaveValue("rohlík");
+    await expect(chat.getByRole("button", { name: "Nadiktovat", exact: true })).toBeEnabled();
+  });
+});

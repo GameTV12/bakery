@@ -18,7 +18,7 @@ describe("POST /api/telegram/webhook", () => {
       {
         kind: "message",
         text: [
-          "Dobrý den, jsem pomocník pekárny Bakery8. Napište mi vlastními slovy, co byste si dali, třeba „koláč s mákem a 2 rohlíky“, nebo si vyberte z nabídky. Do košíku se nic nevloží, dokud nestisknete +.",
+          "Dobrý den, jsem pomocník pekárny Bakery8. Napište mi vlastními slovy nebo pošlete hlasovou zprávu, co byste si dali, třeba „koláč s mákem a 2 rohlíky“, nebo si vyberte z nabídky. Do košíku se nic nevloží, dokud nestisknete +.",
           "Své jméno ani telefon sem prosím nepište.",
           "Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje.",
         ].join("\n\n"),

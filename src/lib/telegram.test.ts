@@ -35,6 +35,7 @@ describe("the real Telegram client", () => {
     ["sendChatAction", { chat_id: 1, action: "typing" }],
     ["setWebhook", { url: "https://x.cz/hook", secret_token: "s", allowed_updates: ["message", "callback_query"] }],
     ["setMyCommands", { commands: [{ command: "menu", description: "d" }], language_code: "en" }],
+    ["getFile", { file_id: "AwACAgIAAxkBAAID" }],
     ["setChatMenuButton", { menu_button: { type: "web_app", text: "Bakery8", web_app: { url: "https://x.cz/" } } }],
   ];
 
@@ -53,7 +54,73 @@ describe("the real Telegram client", () => {
   it("covers every method of the client", () => {
     const client = createTelegram({ token: TOKEN }, ok());
 
-    expect(Object.keys(client).sort()).toEqual(methods.map(([method]) => method).sort());
+    // downloadFile is not a method of the Bot API: it has a test of its own.
+    expect(Object.keys(client).sort()).toEqual([...methods.map(([method]) => method), "downloadFile"].sort());
+  });
+
+  it("gives back what getFile answered: the path and the size of the file", async () => {
+    const found = await createTelegram({ token: TOKEN }, ok({ file_id: "f", file_unique_id: "u", file_size: 9800, file_path: "voice/file_1.oga" })).getFile({ file_id: "f" });
+
+    expect(found).toMatchObject({ file_path: "voice/file_1.oga", file_size: 9800 });
+  });
+
+  describe("downloading a file", () => {
+    const CAP = 1000;
+    const bytes = new Uint8Array([1, 2, 3, 250]);
+    const file = (body: BodyInit | null = bytes as BodyInit, init?: ResponseInit) => vi.fn(async () => new Response(body, init));
+
+    it("gets the bytes from the file URL of the bot, with a timeout", async () => {
+      const fetchFn = file();
+
+      const got = await createTelegram({ token: TOKEN }, fetchFn).downloadFile("voice/file_1.oga", CAP);
+
+      expect(got).toEqual(bytes);
+      const [url, init] = firstCall(fetchFn);
+      expect(url).toBe(`https://api.telegram.org/file/bot${TOKEN}/voice/file_1.oga`);
+      expect(init.method ?? "GET").toBe("GET");
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    });
+
+    it("rejects a file that says it is over the cap it was given, and one that is over it whatever it says", async () => {
+      const says = file(bytes as BodyInit, { headers: { "content-length": String(CAP + 1) } });
+      const lies = file(new Uint8Array(CAP + 1) as BodyInit);
+      const exact = file(new Uint8Array(CAP) as BodyInit);
+
+      await expect(createTelegram({ token: TOKEN }, says).downloadFile("a", CAP)).rejects.toMatchObject({ method: "downloadFile", description: "file too big" });
+      await expect(createTelegram({ token: TOKEN }, lies).downloadFile("a", CAP)).rejects.toMatchObject({ method: "downloadFile", description: "file too big" });
+      expect(await createTelegram({ token: TOKEN }, exact).downloadFile("a", CAP)).toHaveLength(CAP);
+    });
+
+    it("rejects with a TelegramError on a status that is not 200, a network error and a timeout, and never with the token", async () => {
+      const missing = file("nope", { status: 404 });
+      const down = vi.fn(async (url: unknown) => {
+        throw new TypeError(`fetch failed: ${String(url)}`);
+      });
+      const slow = vi.fn(async () => {
+        throw new DOMException("timed out", "TimeoutError");
+      });
+      const cut = vi.fn(async () => new Response(new ReadableStream({ start: (c) => c.error(new TypeError(`broken ${TOKEN}`)) })));
+
+      const errors = [];
+      for (const fetchFn of [missing, down, slow, cut]) {
+        errors.push((await createTelegram({ token: TOKEN }, fetchFn).downloadFile("voice/a.oga", CAP).catch((e: unknown) => e)) as TelegramError);
+      }
+
+      expect(errors.map((e) => [e.name, e.method, e.code, e.description])).toEqual([
+        ["TelegramError", "downloadFile", 404, "bad status"],
+        ["TelegramError", "downloadFile", 0, "network error"],
+        ["TelegramError", "downloadFile", 0, "timeout"],
+        ["TelegramError", "downloadFile", 0, "network error"],
+      ]);
+      for (const error of errors) expect(JSON.stringify([error.message, error.stack, error.cause])).not.toContain("SECRET-token_value");
+    });
+
+    it("rejects without a token, and then sends nothing", async () => {
+      const fetchFn = file();
+
+      await expect(createTelegram({ token: undefined }, fetchFn).downloadFile("a", CAP)).rejects.toMatchObject({ method: "downloadFile", code: 0, description: "no bot token" });
+      expect(fetchFn).not.toHaveBeenCalled();
+    });
   });
 
   it("rejects with the Bot API's own error", async () => {

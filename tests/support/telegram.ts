@@ -119,6 +119,28 @@ export function webhook(
   );
 }
 
+let lastFileId = 0;
+
+/**
+ * A voice message from this person. The clip is what the fake Bot API serves for the message's `file_id`; `duration` and
+ * `fileSize` are what the message claims (the real length of the clip is another matter: the bot must not trust them).
+ */
+export function voiceFrom(
+  fake: FakeTelegram,
+  bytes: Uint8Array,
+  who: Person = jana,
+  { duration = 3, fileSize = bytes.length }: { duration?: number; fileSize?: number | null } = {},
+): Update {
+  const fileId = `voice-file-${++lastFileId}`;
+  fake.files.set(fileId, bytes);
+  return recordedFrom("voice", who, (u) => {
+    u.message.voice.file_id = fileId;
+    u.message.voice.duration = duration;
+    if (fileSize === null) delete u.message.voice.file_size;
+    else u.message.voice.file_size = fileSize;
+  });
+}
+
 /** The person types this text. */
 export function say(text: string, who: Person = jana): Promise<Response> {
   return webhook(textFrom(text, who));

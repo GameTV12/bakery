@@ -1,8 +1,9 @@
 /** The calls the bot makes to Telegram, with what to do when one is refused. */
 
+import { shorten } from "@/lib/shorten";
 import { type InlineKeyboard, type ReplyMarkup, type Telegram, TelegramError } from "@/lib/telegram";
 import type { Chat } from "./chat";
-import { TOAST_MAX, shorten } from "./limits";
+import { TOAST_MAX } from "./limits";
 import { reason } from "./log";
 
 /** Answers the press: with a toast, or without. Gives the toast to the client once, and remembers it did. */

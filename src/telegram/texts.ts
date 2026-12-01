@@ -48,6 +48,11 @@ export function botTexts(locale: Locale, today: string) {
     rateLimited: t("rateLimited"),
     tooLong: (max: number) => t("tooLong", { max }),
     textOnly: t("textOnly"),
+    /** "Rozumím: koláč s mákem": what the bot made of a voice message, before the cards. */
+    heard: (text: string) => t("heard", { text }),
+    voiceTooLong: (seconds: number) => t("voiceTooLong", { seconds }),
+    voiceUnclear: t("voiceUnclear"),
+    voiceFailed: t("voiceFailed"),
     chosen: (option: string) => t("chosen", { option }),
     expired: t("expired"),
     failed: t("failed"),

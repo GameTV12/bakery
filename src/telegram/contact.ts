@@ -4,7 +4,7 @@
  */
 
 import { NAME_MAX } from "@/reservations/fields";
-import { shorten } from "./limits";
+import { shorten } from "@/lib/shorten";
 import type { Incoming } from "./update";
 
 type ContactUpdate = Extract<Incoming, { kind: "contact" }>;

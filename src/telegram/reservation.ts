@@ -5,12 +5,13 @@
 
 import { formatPrice } from "@/i18n/price";
 import { qrPng } from "@/lib/qr";
+import { shorten } from "@/lib/shorten";
 import { TelegramError } from "@/lib/telegram";
 import { cancelReservation, getReservation } from "@/reservations/service";
 import { renewCartMessage } from "./cart";
 import type { Chat } from "./chat";
 import { customerName, ownPhone } from "./contact";
-import { buttonText, CAPTION_MAX, shorten } from "./limits";
+import { buttonText, CAPTION_MAX } from "./limits";
 import { reason } from "./log";
 import { daysView, loadPickupInput } from "./pickup";
 import { type Press, pressData } from "./press";

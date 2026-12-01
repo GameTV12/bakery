@@ -15,6 +15,7 @@ import { type Chat, openChat } from "./chat";
 import { reason } from "./log";
 import { handlePress } from "./presses";
 import { handleContact } from "./reservation";
+import { handleVoice } from "./voice";
 import { send, tellFailure } from "./send";
 import { claimUpdate } from "./store";
 import { type Incoming, parseUpdate } from "./update";
@@ -51,6 +52,7 @@ async function dispatch(incoming: Incoming): Promise<void> {
     return;
   }
   if (incoming.kind === "contact") return handleContact(chat, incoming);
+  if (incoming.kind === "voice") return handleVoice(chat, incoming);
   await handleText(chat, incoming.text);
 }
 

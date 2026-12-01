@@ -46,6 +46,14 @@ export type Telegram = {
   setWebhook(params: { url: string; secret_token: string; allowed_updates: string[] }): Promise<unknown>;
   /** `language_code` is two letters; without it the list is for everyone who has no list of their own. */
   setMyCommands(params: { commands: { command: string; description: string }[]; language_code?: string }): Promise<unknown>;
+  /** Where a file of the chat can be downloaded from: `file_path` is missing for a file the bot cannot download. */
+  getFile(params: { file_id: string }): Promise<{ file_path?: string; file_size?: number }>;
+  /**
+   * Downloads a file by the `file_path` that `getFile` gave, at most `maxBytes`: a larger file rejects (with the
+   * description "file too big"), by its content-length or by what really arrives. (Not a method of the Bot API: a GET of
+   * the file server.)
+   */
+  downloadFile(filePath: string, maxBytes: number): Promise<Uint8Array>;
   /**
    * The button next to the input field. Without `chat_id` it is the default for all chats. A "web_app" button opens the
    * Mini App at an https address; it has one text for everybody.
@@ -95,6 +103,9 @@ export function wellFormed(_key: string, value: unknown): unknown {
   return typeof value === "string" ? value.toWellFormed() : value;
 }
 
+/** A request that never got an answer: the timeout, or the network. Not the error itself: its message may name the URL. */
+const unanswered = (method: string, error: unknown) => new TelegramError(method, 0, error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network error");
+
 type BotAnswer = { ok?: boolean; result?: unknown; description?: string; error_code?: number; parameters?: { retry_after?: number } };
 
 /**
@@ -106,15 +117,20 @@ export function createTelegram(
   fetchFn: typeof fetch = (...args) => fetch(...args),
   sleep: (ms: number) => Promise<void> = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
 ): Telegram {
-  async function call(method: TelegramMethod, params: object): Promise<unknown> {
+  function withToken(method: TelegramMethod): string {
     if (!token) throw new TelegramError(method, 0, "no bot token");
-    const hide = (text: string) => text.replaceAll(token, "<token>");
+    return token;
+  }
+
+  async function call(method: TelegramMethod, params: object): Promise<unknown> {
+    const secret = withToken(method);
+    const hide = (text: string) => text.replaceAll(secret, "<token>");
     const upload = Object.values(params).some((value) => value instanceof Uint8Array);
 
     for (let attempt = 0; ; attempt++) {
       let response: Response;
       try {
-        response = await fetchFn(`${API}/bot${token}/${method}`, {
+        response = await fetchFn(`${API}/bot${secret}/${method}`, {
           method: "POST",
           // An upload has no content-type of ours: fetch sets it with the boundary of the form.
           headers: upload ? undefined : { "content-type": "application/json" },
@@ -122,8 +138,7 @@ export function createTelegram(
           signal: AbortSignal.timeout(TIMEOUT_MS),
         });
       } catch (error) {
-        // Not the error itself: its message may name the URL.
-        throw new TelegramError(method, 0, error instanceof Error && error.name === "TimeoutError" ? "timeout" : "network error");
+        throw unanswered(method, error);
       }
 
       let body: BotAnswer;
@@ -155,6 +170,23 @@ export function createTelegram(
     sendChatAction: (params) => call("sendChatAction", params),
     setWebhook: (params) => call("setWebhook", params),
     setMyCommands: (params) => call("setMyCommands", params),
+    getFile: (params) => call("getFile", params) as Promise<{ file_path?: string; file_size?: number }>,
+    async downloadFile(filePath, maxBytes) {
+      const secret = withToken("downloadFile");
+      try {
+        const response = await fetchFn(`${API}/file/bot${secret}/${filePath}`, { signal: AbortSignal.timeout(TIMEOUT_MS) });
+        if (!response.ok) throw new TelegramError("downloadFile", response.status, "bad status");
+        if (Number(response.headers.get("content-length")) > maxBytes) {
+          await response.body?.cancel();
+          throw new TelegramError("downloadFile", 0, "file too big");
+        }
+        const bytes = new Uint8Array(await response.arrayBuffer());
+        if (bytes.length > maxBytes) throw new TelegramError("downloadFile", 0, "file too big");
+        return bytes;
+      } catch (error) {
+        throw error instanceof TelegramError ? error : unanswered("downloadFile", error);
+      }
+    },
     setChatMenuButton: (params) => call("setChatMenuButton", params),
   };
 }

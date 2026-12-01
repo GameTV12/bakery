@@ -258,4 +258,51 @@ describe("the fake Bot API client", () => {
     await refused(fake.setChatMenuButton(button("Bakery8", "")), /URL/);
     expect(fake.calls.map((call) => call.refusal)).toEqual([undefined, "limit", "limit", "limit", "limit"]);
   });
+
+  describe("files", () => {
+    it("tells the path and the size of a file it has, and gives its bytes for that path", async () => {
+      const fake = createFakeTelegram();
+      fake.files.set("voice1", new Uint8Array([1, 2, 3]));
+
+      const found = await fake.getFile({ file_id: "voice1" });
+      const bytes = await fake.downloadFile(found.file_path!, 10);
+
+      expect(found.file_size).toBe(3);
+      expect(bytes).toEqual(new Uint8Array([1, 2, 3]));
+      expect(fake.calls.map((c) => [c.method, c.params])).toEqual([
+        ["getFile", { file_id: "voice1" }],
+        ["downloadFile", { file_path: found.file_path }],
+      ]);
+    });
+
+    it("refuses a file id it does not know with a 400, and a path it never gave with a 404, both as a state", async () => {
+      const fake = createFakeTelegram();
+
+      await refused(fake.getFile({ file_id: "nope" }), /wrong file_id/);
+      await expect(fake.downloadFile("voice/nope.oga", 10)).rejects.toMatchObject({ name: "TelegramError", method: "downloadFile", code: 404 });
+      expect(fake.calls.map((c) => c.refusal)).toEqual(["state", "state"]);
+    });
+
+    it("rejects a file over the cap it is given, like the real client, as a state of the file and not as a broken limit", async () => {
+      const fake = createFakeTelegram();
+      fake.files.set("big", new Uint8Array(11));
+      fake.files.set("exact", new Uint8Array(10));
+      const big = await fake.getFile({ file_id: "big" });
+      const exact = await fake.getFile({ file_id: "exact" });
+
+      await expect(fake.downloadFile(big.file_path!, 10)).rejects.toMatchObject({ name: "TelegramError", method: "downloadFile", code: 0, description: "file too big" });
+      expect(await fake.downloadFile(exact.file_path!, 10)).toHaveLength(10);
+      expect(fake.calls.map((c) => c.refusal)).toEqual([undefined, undefined, "state", undefined]);
+    });
+
+    it("fails the next download on request, like any other call", async () => {
+      const fake = createFakeTelegram();
+      fake.files.set("v", new Uint8Array([1]));
+      const { file_path } = await fake.getFile({ file_id: "v" });
+      fake.failNext("downloadFile", new TelegramError("downloadFile", 0, "network error"));
+
+      await expect(fake.downloadFile(file_path!, 10)).rejects.toMatchObject({ code: 0 });
+      expect(await fake.downloadFile(file_path!, 10)).toEqual(new Uint8Array([1]));
+    });
+  });
 });

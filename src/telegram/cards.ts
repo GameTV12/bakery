@@ -6,9 +6,10 @@
 import type { ChatCard } from "@/assistant/present";
 import { productJpegPath } from "@/db/photos";
 import { publicUrl } from "@/lib/public-url";
+import { shorten } from "@/lib/shorten";
 import { type InlineButton, TelegramError } from "@/lib/telegram";
 import type { Chat } from "./chat";
-import { CAPTION_MAX, shorten, TEXT_MAX } from "./limits";
+import { CAPTION_MAX, TEXT_MAX } from "./limits";
 import { pressData } from "./press";
 import { send } from "./send";
 import type { BotTexts } from "./texts";
