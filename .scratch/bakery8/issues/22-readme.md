@@ -6,20 +6,20 @@
 
 **Status:** ready-for-agent
 
-- [ ] First line of each README links to the other.
+- [x] First line of each README links to the other.
 - [ ] Getting started: links to the live site and the bot, the demo Staff credentials, how to reserve as a Guest, and the Stripe test cards.
-- [ ] "Why": the owner's problem, the Bake Runs model, the trust rule, how the AI assistant works, and the zero-cost choices.
-- [ ] "How this was built", with links to each artifact:
+- [x] "Why": the owner's problem, the Bake Runs model, the trust rule, how the AI assistant works, and the zero-cost choices.
+- [x] "How this was built", with links to each artifact:
   - the grilling session;
   - GLOSSARY.md;
   - the ADRs;
   - the research notes;
   - the spec and tickets.
-- [ ] A Mermaid diagram:
+- [x] A Mermaid diagram:
   - the web, Telegram and Staff channels feed one assistant engine;
   - that engine feeds the Reservation and Bake Plan core;
   - WhatsApp is shown dashed as a next step.
-- [ ] "Next steps":
+- [x] "Next steps":
   - WhatsApp: a good idea in theory but not for a take-home, because it needs a Meta business account, its own number and per-message pricing;
   - Bolt/foodora through Deliverect;
   - a Fio bank feed;
@@ -34,3 +34,9 @@
 - From ticket 03: `README.md` already exists with the demo Staff credentials, and `src/db/seed.test.ts` checks that they stay in it. Extend the README, do not drop them.
 
 - From ticket 14: `README.md` has a "Telegram bot" section with how to connect it; add the link to the bot (`https://t.me/<TELEGRAM_BOT_USERNAME>`) once it exists.
+
+- From ticket 22 (built on 2026-12-01; the "Getting started" box is open until the bot exists):
+  - `README.md` and `README.cs.md` have the same sections and links, and `src/readme.test.ts` keeps it so: change one, change the other. The detailed feature and connection sections of the old README moved to `docs/features.md` (English only).
+  - After the next production deploy: rewrite "What is live today" and "Co běží na webu dnes", and the entries of "What we know it does not prove" that no longer hold. When the bot exists, put its link in "Getting started" of both and tick the box.
+  - The grilling session has no transcript (the session was deleted). The README says so and links the skill and the commit c82ea55, which has everything it produced.
+  - "Run it locally, with no keys" was tried on 2026-12-01 in a fresh clone: `npm ci`, migrate, seed, `npm run dev` with `BAKERY_FAKES=1`, then a Guest Reservation, QR Platba, the assistant, a card payment, an over-limit Reservation (pending) and every Staff screen. Both diagrams were rendered with Mermaid 11.

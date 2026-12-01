@@ -12,7 +12,7 @@
 - [x] Czech is the default. Browser-language detection and the switcher work, and an unknown language such as "de" falls back to Czech (tested).
 - [x] The footer reads "Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje."
 - [x] The layout is mobile-first.
-- [ ] Test database: Vitest runs against a real Postgres (a Neon branch or a local container) that is reset between test files. The same tests run in GitHub Actions on every push.
+- [x] Test database: Vitest runs against a real Postgres (a Neon branch or a local container) that is reset between test files. The same tests run in GitHub Actions on every push.
 - [x] Clock: one clock module, in Europe/Prague, is the only source of "now" in app code, and tests can set it. A check fails when app code reads the system time directly.
 - [x] Fakes: outside services are reached through one dependency container, so tests can inject fakes. Later tickets add only the fake they need (model, Telegram, Stripe, Turnstile, Deepgram).
 - [x] Playwright runs against a build that uses the fakes and a fixed clock.
@@ -37,3 +37,4 @@
   - The Playwright server gets every key of `.env.local` blanked (`playwright.config.ts`), so the e2e build never sees real secrets.
   - Playwright runs against the demo seed: ticket 03 must update the smoke test's expectations (`e2e/smoke.spec.ts`) when it replaces the seed.
   - Open: CI is unverified. `pg` prints a warning about `sslmode=require` in Neon's connection string (harmless for now). `.env.example` does not list the optional `TEST_DATABASE_URL` and `E2E_DATABASE_URL`.
+- From ticket 22: CI is green on `main` (run 46753957249, commit 388c214), so the test-database box is ticked.

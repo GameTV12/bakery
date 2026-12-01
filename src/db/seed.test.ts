@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import path from "node:path";
 import { and, count, eq } from "drizzle-orm";
 import sharp from "sharp";
@@ -738,13 +737,5 @@ describe("the bank movements", () => {
     await seedAt(E2E_FIXED_NOW);
 
     expect(await db.select().from(schema.bankMovements)).toEqual([]);
-  });
-});
-
-describe("the README", () => {
-  it("lists the demo Staff account", () => {
-    const readme = readFileSync(path.join(process.cwd(), "README.md"), "utf8");
-    expect(readme).toContain(DEMO_OWNER.email);
-    expect(readme).toContain(DEMO_OWNER.password);
   });
 });

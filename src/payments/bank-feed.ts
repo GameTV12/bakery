@@ -1,6 +1,6 @@
 /**
  * Bank transfers (ticket 19, QR Platba): the bank feed and the matcher that turns an incoming movement into a payment.
- * A real feed (the Fio API, see the README) and the demo's simulation give movements to `importMovements`: one code.
+ * A real feed (the Fio API, see docs/features.md) and the demo's simulation give movements to `importMovements`: one code.
  * A movement that no Reservation can take stays unmatched, with no payment and no refund: the bakery resolves it by hand.
  * It takes the Reservation's lock like the rest of payments, and it must not import `reservations/service.ts` except for types.
  */
