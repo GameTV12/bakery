@@ -958,6 +958,66 @@ test.describe("end of day", () => {
   });
 });
 
+// The recipes and the Shopping List (ticket 24). The test adds an ingredient to the Rohlík and takes it away again, so the demo is as the seed made it.
+test.describe("recipes", () => {
+  test("the owner adds an ingredient to a recipe and sees it on the Shopping List, which follows the number of days", async ({ page }) => {
+    await signInTo(page, "/staff/prehled");
+    await page.getByRole("link", { name: "Nákupní seznam" }).click();
+    await expect(page).toHaveURL(/\/staff\/prehled\/nakup$/);
+    await expect(page.getByRole("heading", { name: "Nákupní seznam", level: 1 })).toBeVisible();
+
+    // Tomorrow on, 7 days by default; the demo has a recipe for every Product, and the flour of every Product is one line.
+    await expect(page.getByTestId("range")).toHaveText("od 2. 12. do 8. 12.");
+    await expect(page.getByLabel("Počet dní")).toHaveValue("7");
+    const lines = page.getByTestId("shopping-lines");
+    await expect(lines.getByRole("row", { name: /^Mouka hladká/ })).toHaveCount(1);
+    await expect(lines.getByRole("row", { name: /^Zázvor/ })).toHaveCount(0);
+    await expect(page.getByTestId("without-recipe")).toHaveCount(0);
+    await fitsTheScreen(page);
+
+    await page.getByLabel("Počet dní").fill("3");
+    await page.getByRole("button", { name: "Zobrazit" }).click();
+    await expect(page).toHaveURL(/\/staff\/prehled\/nakup\?dni=3$/);
+    await expect(page.getByTestId("range")).toHaveText("od 2. 12. do 4. 12.");
+    // A number of days that is no number from 1 to 13 shows the default.
+    await page.goto("/staff/prehled/nakup?dni=99");
+    await expect(page.getByTestId("range")).toHaveText("od 2. 12. do 8. 12.");
+
+    // The recipe of the Rohlík: a wrong amount is refused, a right one is saved.
+    await page.goto("/staff/nastaveni");
+    await page.getByRole("link", { name: /^Rohlík\s/ }).click();
+    await expect(page.getByRole("heading", { name: /^Recept/, level: 2 })).toBeVisible();
+    const row = page.getByTestId("recipe-row").last();
+    await expect(page.getByTestId("recipe-row").first().locator('input[name="name"]')).toHaveValue("Mouka hladká");
+    await row.locator('input[name="name"]').fill("Zázvor");
+    await row.locator('input[name="amount"]').fill("abc");
+    await fitsTheScreen(page);
+    await page.getByRole("button", { name: "Uložit recept" }).click();
+    await expect(page.getByRole("alert").filter({ hasText: "Množství" })).toContainText("Množství musí být číslo větší než 0");
+    await expect(row.locator('input[name="amount"]')).toHaveValue("abc");
+
+    await row.locator('input[name="amount"]').fill("0,5");
+    await page.getByRole("button", { name: "Uložit recept" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Recept" })).toHaveText("Recept je uložený.");
+    await page.reload();
+    await expect(page.locator('input[name="name"][value="Zázvor"]')).toHaveCount(1);
+
+    await page.goto("/staff/prehled/nakup");
+    await expect(lines.getByRole("row", { name: /^Zázvor\s+\d+(,\d+)? (g|kg)$/ })).toHaveCount(1);
+
+    // Taken away again: an empty row is skipped, so saving the Rohlík without it leaves the recipe as the seed had it.
+    await page.goto("/staff/nastaveni");
+    await page.getByRole("link", { name: /^Rohlík\s/ }).click();
+    const zazvor = page.getByTestId("recipe-row").filter({ has: page.locator('input[name="name"][value="Zázvor"]') });
+    await zazvor.locator('input[name="name"]').fill("");
+    await zazvor.locator('input[name="amount"]').fill("");
+    await page.getByRole("button", { name: "Uložit recept" }).click();
+    await expect(page.getByRole("status").filter({ hasText: "Recept" })).toHaveText("Recept je uložený.");
+    await page.goto("/staff/prehled/nakup");
+    await expect(lines.getByRole("row", { name: /^Zázvor/ })).toHaveCount(0);
+  });
+});
+
 // LAST on purpose: it changes the demo (a new Product with a run, one day's own Counter Stock, the
 // after-Cutoff share), and the tests above and the other specs rely on the demo as it was seeded.
 test("the owner edits the catalog, the Standard Schedule, one day's Counter Stock and the limits", async ({ page, browser, baseURL }) => {

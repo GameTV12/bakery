@@ -18,6 +18,7 @@ import {
   safeStaffPath,
   schedulePath,
   settingsPath,
+  shoppingListPath,
   signInPath,
   suggestionsPath,
 } from "./paths";
@@ -67,6 +68,14 @@ describe("the settings paths", () => {
     for (const path of [settingsPath(), newProductPath(), productPath(7), schedulePath(7), dayStockPath("2026-12-02"), limitsPath()]) {
       expect(safeStaffPath(path)).toBe(path);
     }
+  });
+});
+
+describe("shoppingListPath", () => {
+  it("is the Shopping List, for a number of days or, without one, for the default", () => {
+    expect(shoppingListPath()).toBe("/staff/prehled/nakup");
+    expect(shoppingListPath(3)).toBe("/staff/prehled/nakup?dni=3");
+    expect(safeStaffPath(shoppingListPath(3))).toBe("/staff/prehled/nakup?dni=3");
   });
 });
 

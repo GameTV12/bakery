@@ -275,7 +275,41 @@
     "products": "Rezervované kusy",
     "received": "Přijato {when}",
     "madeToOrder": "Na zakázku",
-    "big": "Velká rezervace"
+    "big": "Velká rezervace",
+    "shoppingList": "Nákupní seznam"
+  },
+  "Recipe": {
+    "title": "Recept",
+    "hint": "na 1 kus",
+    "help": "Kolik čeho jde do jednoho kusu. Stejný název se na nákupním seznamu sčítá, proto vybírejte z nabídky. Prázdný řádek se přeskočí.",
+    "ingredient": "Surovina",
+    "amount": "Množství na 1 kus",
+    "unit": "Jednotka",
+    "row": "Řádek {number}",
+    "save": "Uložit recept",
+    "saving": "Ukládám…",
+    "saved": "Recept je uložený.",
+    "errors": {
+      "name": "Název suroviny nesmí být prázdný a smí mít nejvýše {max} znaků.",
+      "amount": "Množství musí být číslo větší než 0 a nejvýše {max}, s nejvýše 3 desetinnými místy, například 2,5.",
+      "unit": "Vyberte jednotku: g, ml nebo ks.",
+      "duplicate": "Každá surovina smí být v receptu jen jednou."
+    }
+  },
+  "Shopping": {
+    "title": "Nákupní seznam",
+    "hint": "Co koupit na pečení v příštích dnech: součet podle receptů přes všechny várky. Seznam začíná zítra, dnešní pečení je už nakoupené.",
+    "days": "Počet dní",
+    "show": "Zobrazit",
+    "range": "od {from} do {to}",
+    "empty": "Na tyto dny není nic naplánováno.",
+    "ingredients": "Suroviny",
+    "ingredient": "Surovina",
+    "amount": "Množství",
+    "withoutRecipe": "Bez receptu: {names}, nepočítá se.",
+    "pieces": "K čemu to je",
+    "print": "Tisk seznamu",
+    "overview": "Zpět na přehled"
   },
   "Assistant": {
     "title": "AI pomocník",

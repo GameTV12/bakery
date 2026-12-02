@@ -7,6 +7,7 @@ import {
   index,
   integer,
   jsonb,
+  numeric,
   pgEnum,
   pgTable,
   primaryKey,
@@ -74,6 +75,32 @@ export const standardSchedule = pgTable(
       "standard_schedule_weekdays_valid",
       sql`cardinality(${t.weekdays}) > 0 AND ${t.weekdays} <@ ARRAY[1,2,3,4,5,6,7]`,
     ),
+  ],
+);
+
+/** The unit of an ingredient: grams, millilitres or pieces. */
+export const ingredientUnit = pgEnum("ingredient_unit", ["g", "ml", "ks"]);
+
+/**
+ * One ingredient of a Product's Recipe: `amount` of it (in `unit`) goes into ONE piece of the Product. The name is
+ * Czech text the owner types; the same name (any case) is the same ingredient on the Shopping List, so a Product
+ * has it once.
+ */
+export const recipeIngredients = pgTable(
+  "recipe_ingredients",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    productId: integer("product_id")
+      .notNull()
+      .references(() => products.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    /** Per piece of the Product, at most 3 decimal places. */
+    amount: numeric("amount", { precision: 10, scale: 3, mode: "number" }).notNull(),
+    unit: ingredientUnit("unit").notNull(),
+  },
+  (t) => [
+    uniqueIndex("recipe_ingredients_product_name_unique").on(t.productId, sql`lower(${t.name})`),
+    check("recipe_ingredients_amount_positive", sql`${t.amount} > 0`),
   ],
 );
 

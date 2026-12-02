@@ -275,7 +275,41 @@
     "products": "Reserved pieces",
     "received": "Received {when}",
     "madeToOrder": "Made to order",
-    "big": "Large reservation"
+    "big": "Large reservation",
+    "shoppingList": "Shopping list"
+  },
+  "Recipe": {
+    "title": "Recipe",
+    "hint": "per 1 piece",
+    "help": "How much of each ingredient goes into one piece. The same name is added up on the shopping list, so pick from the suggestions. An empty row is skipped.",
+    "ingredient": "Ingredient",
+    "amount": "Amount per 1 piece",
+    "unit": "Unit",
+    "row": "Row {number}",
+    "save": "Save recipe",
+    "saving": "Saving…",
+    "saved": "Recipe saved.",
+    "errors": {
+      "name": "The name of an ingredient cannot be empty and can have at most {max} characters.",
+      "amount": "The amount must be a number above 0 and at most {max}, with at most 3 decimal places, for example 2,5.",
+      "unit": "Choose a unit: g, ml or ks.",
+      "duplicate": "Each ingredient can be in a recipe only once."
+    }
+  },
+  "Shopping": {
+    "title": "Shopping list",
+    "hint": "What to buy for the baking of the coming days: the recipes summed over all Bake Runs. The list starts tomorrow, today's baking is already bought for.",
+    "days": "Number of days",
+    "show": "Show",
+    "range": "from {from} to {to}",
+    "empty": "Nothing is planned for these days.",
+    "ingredients": "Ingredients",
+    "ingredient": "Ingredient",
+    "amount": "Amount",
+    "withoutRecipe": "No recipe: {names}, not counted.",
+    "pieces": "What it is for",
+    "print": "Print the list",
+    "overview": "Back to the overview"
   },
   "Assistant": {
     "title": "AI assistant",

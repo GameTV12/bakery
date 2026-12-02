@@ -65,6 +65,11 @@ export function overviewPath(onlyNew = false): string {
   return onlyNew ? `${OVERVIEW_PATH}?nove=1` : OVERVIEW_PATH;
 }
 
+/** The Shopping List: what to buy for the Bake Runs of the next `days` days (without it, the default number of days). */
+export function shoppingListPath(days?: number): string {
+  return days === undefined ? `${OVERVIEW_PATH}/nakup` : `${OVERVIEW_PATH}/nakup?dni=${days}`;
+}
+
 /** The owner's settings: the list of Products. */
 export function settingsPath(): string {
   return SETTINGS_PATH;

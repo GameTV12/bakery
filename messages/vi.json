@@ -275,7 +275,41 @@
     "products": "Số cái đã đặt",
     "received": "Nhận lúc {when}",
     "madeToOrder": "Làm theo đơn",
-    "big": "Đơn đặt trước lớn"
+    "big": "Đơn đặt trước lớn",
+    "shoppingList": "Danh sách mua hàng"
+  },
+  "Recipe": {
+    "title": "Công thức",
+    "hint": "cho 1 cái",
+    "help": "Mỗi cái cần bao nhiêu nguyên liệu. Cùng một tên sẽ được cộng lại trong danh sách mua hàng, nên hãy chọn từ gợi ý. Dòng trống sẽ bị bỏ qua.",
+    "ingredient": "Nguyên liệu",
+    "amount": "Lượng cho 1 cái",
+    "unit": "Đơn vị",
+    "row": "Dòng {number}",
+    "save": "Lưu công thức",
+    "saving": "Đang lưu…",
+    "saved": "Đã lưu công thức.",
+    "errors": {
+      "name": "Tên nguyên liệu không được để trống và dài tối đa {max} ký tự.",
+      "amount": "Lượng phải là số lớn hơn 0 và tối đa {max}, có tối đa 3 chữ số thập phân, ví dụ 2,5.",
+      "unit": "Chọn đơn vị: g, ml hoặc ks.",
+      "duplicate": "Mỗi nguyên liệu chỉ được xuất hiện một lần trong công thức."
+    }
+  },
+  "Shopping": {
+    "title": "Danh sách mua hàng",
+    "hint": "Cần mua gì cho các mẻ nướng những ngày tới: công thức cộng lại theo mọi mẻ. Danh sách bắt đầu từ ngày mai, việc nướng hôm nay đã được mua đủ.",
+    "days": "Số ngày",
+    "show": "Hiển thị",
+    "range": "từ {from} đến {to}",
+    "empty": "Chưa có gì được lên kế hoạch cho những ngày này.",
+    "ingredients": "Nguyên liệu",
+    "ingredient": "Nguyên liệu",
+    "amount": "Lượng",
+    "withoutRecipe": "Chưa có công thức: {names}, không được tính.",
+    "pieces": "Dùng cho",
+    "print": "In danh sách",
+    "overview": "Quay lại tổng quan"
   },
   "Assistant": {
     "title": "Trợ lý AI",

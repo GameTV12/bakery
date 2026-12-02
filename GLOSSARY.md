@@ -69,3 +69,11 @@ _Avoid_: Sales report, stock count, end-of-day report
 **Suggestion**:
 The **Counter Stock** that the **Run Results** of the last four same weekdays point to (Czech: _návrh_).
 _Avoid_: Forecast, recommendation, prediction
+
+**Recipe**:
+The ingredients of a **Product** with the amount of each per piece (Czech: _recept_). Each line is a name, an amount and a unit (g, ml or ks).
+_Avoid_: Formula, bill of materials
+
+**Shopping List**:
+What to buy for the **Bake Runs** of the next days: the **Recipes** summed over the pieces that the **Bake Plans** say to bake, from tomorrow on (Czech: _nákupní seznam_).
+_Avoid_: Purchase order, supplies list

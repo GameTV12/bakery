@@ -5,11 +5,13 @@ import { getTranslations } from "next-intl/server";
 import { getProduct, listCatalog } from "@/catalog/service";
 import { ProductForm } from "@/components/product-form";
 import { ProductPhoto } from "@/components/product-photo";
+import { RecipeForm } from "@/components/recipe-form";
 import { RunLine } from "@/components/run-line";
 import { SettingsNav } from "@/components/settings-nav";
 import { StaffHeader } from "@/components/staff-header";
 import { TranslationsForm } from "@/components/translations-form";
 import { getServices } from "@/lib/services";
+import { getRecipe, ingredientNames } from "@/recipes/service";
 import { productSchedule } from "@/schedule/service";
 import { requireStaff } from "@/staff/guard";
 import { parseId, productPath, schedulePath, settingsPath } from "@/staff/paths";
@@ -36,6 +38,8 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const t = await getTranslations("ProductEditor");
   const categories = (await listCatalog(db)).map((category) => ({ id: category.id, name: category.name }));
   const schedule = await productSchedule(db, id);
+  const tRecipe = await getTranslations("Recipe");
+  const [recipe, names] = await Promise.all([getRecipe(db, id), ingredientNames(db)]);
 
   return (
     <>
@@ -60,6 +64,12 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <h2 className="mb-2 mt-8 text-2xl font-semibold">{t("translations")}</h2>
         {product.missing.length > 0 && <p className="mb-3 rounded-lg bg-amber-100 px-4 py-3">{t("missingHint")}</p>}
         <TranslationsForm product={product} />
+
+        <h2 className="mb-2 mt-8 text-2xl font-semibold">
+          {tRecipe("title")} <span className="text-base font-normal text-stone-600">({tRecipe("hint")})</span>
+        </h2>
+        <p className="mb-3 text-stone-700">{tRecipe("help")}</p>
+        <RecipeForm productId={id} lines={recipe} names={names} />
 
         <h2 className="mb-2 mt-8 text-2xl font-semibold">{t("runs")}</h2>
         {schedule && schedule.runs.length > 0 ? (

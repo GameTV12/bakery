@@ -7,6 +7,7 @@ import { LOCALES } from "@/i18n/locale";
 import { NO_IDENTITY } from "@/identity/identity";
 import { createAuth } from "@/lib/auth";
 import { suggestions } from "@/end-of-day/service";
+import { shoppingList } from "@/recipes/service";
 import { pragueDate, pragueTime, resetClock, setNow } from "@/lib/clock";
 import { E2E_FIXED_NOW } from "../../tests/support/database";
 import { getDb } from "./client";
@@ -797,5 +798,41 @@ describe("the bank movements", () => {
     await seedAt(E2E_FIXED_NOW);
 
     expect(await db.select().from(schema.bankMovements)).toEqual([]);
+  });
+});
+
+describe("the demo recipes", () => {
+  beforeAll(() => seedAt(E2E_FIXED_NOW));
+
+  it("give every demo Product at least three ingredients", async () => {
+    const rows = await db.select().from(schema.recipeIngredients);
+    const products = await db.select({ id: schema.products.id, slug: schema.products.slug }).from(schema.products);
+    for (const product of products) {
+      expect(rows.filter((row) => row.productId === product.id).length, product.slug).toBeGreaterThanOrEqual(3);
+    }
+  });
+
+  it("make a Shopping List for the default week with no Product left out", async () => {
+    setNow(E2E_FIXED_NOW);
+    const list = await shoppingList(db, { from: addDays(pragueDate(new Date(E2E_FIXED_NOW)), 1), days: 7, locale: "cs" });
+    resetClock();
+
+    expect(list.lines.length).toBeGreaterThan(10);
+    expect(list.withoutRecipe).toEqual([]);
+    expect(list.pieces.length).toBeGreaterThan(30);
+    // The flour of rohlíky and of koláče adds up into one line.
+    expect(list.lines.filter((line) => line.name === "Mouka hladká" && line.unit === "g")).toHaveLength(1);
+  });
+
+  it("are put back by a reseed: what the owner changed goes", async () => {
+    const [product] = await db.select({ id: schema.products.id }).from(schema.products).where(eq(schema.products.slug, "rohlik"));
+    const demo = await db.select().from(schema.recipeIngredients).where(eq(schema.recipeIngredients.productId, product.id));
+    await db.delete(schema.recipeIngredients).where(eq(schema.recipeIngredients.productId, product.id));
+    await db.insert(schema.recipeIngredients).values({ productId: product.id, name: "Bláto", amount: 1, unit: "g" });
+
+    await seedAt(E2E_FIXED_NOW);
+
+    const after = await db.select().from(schema.recipeIngredients).where(eq(schema.recipeIngredients.productId, product.id));
+    expect(after.map((row) => [row.name, row.amount, row.unit])).toEqual(demo.map((row) => [row.name, row.amount, row.unit]));
   });
 });

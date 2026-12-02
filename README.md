@@ -67,7 +67,7 @@ Card payments run in Stripe's test mode only: nobody is ever charged. Use any fu
 
 - **Website** (mobile first; Czech, English, Vietnamese, Ukrainian, Russian): the menu, a cart that knows when everything is ready, reserving without an account, a Pickup Code, cancelling, paying in advance, sign-in with Google or Telegram, dictation.
 - **Telegram**: a bot with Product cards, one cart message edited in place, pickup times, the Pickup Code and voice messages, and a Mini App that opens the website inside Telegram.
-- **Staff** (Czech): the reservations desk, phone entry with the same assistant, pickup by QR code, the packing list, the Bake Plan with a print view, a 14-day overview, and the owner's settings (catalog, Standard Schedule, Counter Stock, limits).
+- **Staff** (Czech): the reservations desk, phone entry with the same assistant, pickup by QR code, the packing list, the Bake Plan with a print view, a 14-day overview, recipes with a shopping list for the next days, and the owner's settings (catalog, Standard Schedule, Counter Stock, limits).
 
 Each feature in detail, with its limits and how to connect its service: [docs/features.md](docs/features.md).
 

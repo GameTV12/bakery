@@ -67,7 +67,7 @@ Platby kartou běží jen v testovacím režimu Stripe: nikomu se nic nestrhne. 
 
 - **Web** (především pro mobil; česky, anglicky, vietnamsky, ukrajinsky, rusky): nabídka, košík, který ví, kdy je všechno hotové, rezervace bez účtu, kód k vyzvednutí, zrušení, platba předem, přihlášení přes Google nebo Telegram, diktování.
 - **Telegram**: bot s kartami výrobků, jedinou zprávou s košíkem, která se průběžně upravuje, časy vyzvednutí, kódem k vyzvednutí a hlasovými zprávami, a Mini App, která otevře web uvnitř Telegramu.
-- **Obsluha** (česky): přehled rezervací, zadávání po telefonu se stejným asistentem, výdej podle QR kódu, seznam k balení, plán pečení s tiskem, přehled na 14 dní a nastavení pro majitele (katalog, standardní rozvrh, kusy na pult, limity).
+- **Obsluha** (česky): přehled rezervací, zadávání po telefonu se stejným asistentem, výdej podle QR kódu, seznam k balení, plán pečení s tiskem, přehled na 14 dní, recepty s nákupním seznamem na příští dny a nastavení pro majitele (katalog, standardní rozvrh, kusy na pult, limity).
 
 Každá funkce podrobně, s omezeními a s postupem, jak připojit její službu: [docs/features.md](docs/features.md).
 

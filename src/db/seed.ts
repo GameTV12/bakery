@@ -14,6 +14,7 @@ import {
 } from "./demo-data";
 import { DEMO_DESCRIPTORS } from "./demo-descriptors";
 import { demoRunResults } from "./demo-history";
+import { DEMO_RECIPES } from "./demo-recipes";
 import { DEMO_CATEGORY_TRANSLATIONS, DEMO_PRODUCT_TRANSLATIONS } from "./demo-translations";
 import { productPhotoPath } from "./photos";
 import {
@@ -23,6 +24,7 @@ import {
   bankMovements,
   categories,
   products,
+  recipeIngredients,
   reservationItems,
   reservations,
   runResults,
@@ -45,7 +47,7 @@ const HOUR = 3_600_000;
 /**
  * Resets the demo to a state relative to now(): all Reservations, the catalog (the Czech texts, the translations of
  * demo-translations.ts and the search descriptors of demo-descriptors.ts: whatever the owner changed in them goes),
- * the Standard Schedule with the days' own numbers, eight weeks of Run Results, the settings (opening hours, after-Cutoff share, limits) and the
+ * the Standard Schedule with the days' own numbers, a recipe for every Product (demo-recipes.ts), eight weeks of Run Results, the settings (opening hours, after-Cutoff share, limits) and the
  * owner account. Safe to run any number of times, but it deletes every Reservation and every catalog change that is
  * not in the demo data. Production seeds it by hand.
  */
@@ -60,6 +62,7 @@ export async function seedDemo(db: Database): Promise<void> {
     await tx.delete(runResults); // the history below is the demo's
     const catalog = await seedCatalog(tx);
     await seedSchedule(tx, catalog);
+    await seedRecipes(tx, catalog);
     await tx
       .insert(settings)
       .values({ id: 1, ...DEMO_SETTINGS })
@@ -124,6 +127,17 @@ async function seedSchedule(tx: Tx, catalog: Map<string, CatalogEntry>): Promise
   await tx.insert(standardSchedule).values(
     [...catalog.values()].flatMap((p) => p.runs.map((r) => ({ productId: p.id, ...r }))),
   );
+}
+
+/** Every recipe line goes (the owner's too), and the demo's come back: one recipe per demo Product. */
+async function seedRecipes(tx: Tx, catalog: Map<string, CatalogEntry>): Promise<void> {
+  await tx.delete(recipeIngredients);
+  const rows = [...catalog].flatMap(([slug, entry]) => {
+    const recipe = DEMO_RECIPES[slug];
+    if (!recipe) throw new Error(`Demo Product ${slug} has no recipe`);
+    return recipe.map((line) => ({ productId: entry.id, ...line }));
+  });
+  await tx.insert(recipeIngredients).values(rows);
 }
 
 /** Eight weeks of Run Results before today, so the suggestions of the evening feedback have something to say. */
