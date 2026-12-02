@@ -70,6 +70,16 @@ export function shoppingListPath(days?: number): string {
   return days === undefined ? `${OVERVIEW_PATH}/nakup` : `${OVERVIEW_PATH}/nakup?dni=${days}`;
 }
 
+/** What Customers asked the assistant for and the bakery does not make, grouped. */
+export function unmetRequestsPath(): string {
+  return `${OVERVIEW_PATH}/poptavka`;
+}
+
+/** The AI usage: calls, tokens, latency and estimated cost per day and model. */
+export function aiUsagePath(): string {
+  return `${OVERVIEW_PATH}/ai`;
+}
+
 /** The owner's settings: the list of Products. */
 export function settingsPath(): string {
   return SETTINGS_PATH;

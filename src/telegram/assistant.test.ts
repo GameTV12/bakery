@@ -1,6 +1,6 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import { telegramChats } from "@/db/schema";
+import { telegramChats, unmetRequests } from "@/db/schema";
 import { answer, match, request, scripted } from "../../tests/support/assistant";
 import { callsOf, jana, press, pressOf, recorded, say, setUpBot, shown, toasts, tom, until, webhook } from "../../tests/support/telegram";
 
@@ -309,5 +309,44 @@ describe("a reply and its notices that are longer than a message can be", () => 
     expect(text.length).toBe(4096);
     expect(text.startsWith("Hledám.\n\n")).toBe(true);
     expect(text.endsWith("…")).toBe(true);
+  });
+});
+
+describe("what the owner learns of a miss in Telegram", () => {
+  beforeEach(async () => {
+    await getDb().delete(unmetRequests);
+  });
+
+  it("stores one row for a search that found nothing, in the language of the message", async () => {
+    bot.useModel(scripted(answer({ language: "en", requests: [request(1, "new", "pizza", { description: "pizza with mushrooms" })] })));
+
+    await say("pizza with mushrooms");
+
+    const rows = await getDb().select().from(unmetRequests);
+    expect(rows.map(({ phrase, description, language }) => ({ phrase, description, language }))).toEqual([
+      { phrase: "pizza", description: "pizza with mushrooms", language: "en" },
+    ]);
+  });
+
+  it("stores nothing of the person: no name, no username, no chat id, no phone", async () => {
+    bot.useModel(
+      scripted((call) =>
+        answer({ requests: [request(1, "new", call.messages.at(-1)!.content, { description: call.messages.at(-1)!.content })] }),
+      ),
+    );
+
+    await say("Jmenuji se Jana Nováková, tel. 777 123 456, chci pizzu", jana);
+
+    const stored = JSON.stringify(await getDb().select().from(unmetRequests));
+    expect(stored).toContain("pizzu");
+    for (const secret of ["Jana", "Nováková", "jana_novakova", "777", "123", "456", String(jana.id)]) expect(stored).not.toContain(secret);
+  });
+
+  it("stores nothing for a message that searched for nothing", async () => {
+    bot.useModel(scripted(answer({ reply: "Dobrý den." })));
+
+    await say("ahoj");
+
+    expect(await getDb().select().from(unmetRequests)).toEqual([]);
   });
 });

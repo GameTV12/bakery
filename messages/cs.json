@@ -276,7 +276,9 @@
     "received": "Přijato {when}",
     "madeToOrder": "Na zakázku",
     "big": "Velká rezervace",
-    "shoppingList": "Nákupní seznam"
+    "shoppingList": "Nákupní seznam",
+    "unmetRequests": "Co hledali, ale nepečeme",
+    "aiUsage": "Využití AI"
   },
   "Recipe": {
     "title": "Recept",
@@ -309,6 +311,34 @@
     "withoutRecipe": "Bez receptu: {names}, nepočítá se.",
     "pieces": "K čemu to je",
     "print": "Tisk seznamu",
+    "overview": "Zpět na přehled"
+  },
+  "Unmet": {
+    "title": "Co hledali, ale nepečeme",
+    "hint": "Co zákazníci chtěli po AI pomocníkovi a nic se nenašlo. Podobná přání jsou sloučená, počítá se posledních 90 dní.",
+    "empty": "Za posledních 90 dní nic takového nebylo.",
+    "phrase": "Hledali",
+    "count": "Kolikrát",
+    "languages": "Jazyky",
+    "last": "Naposledy",
+    "examples": "Příklady popisů",
+    "overview": "Zpět na přehled"
+  },
+  "AiUsage": {
+    "title": "Využití AI",
+    "hint": "Posledních 30 dní. Cena je jen odhad podle ceníku modelů (list price); demo běží na bezplatné úrovni, takže se ve skutečnosti neplatí nic.",
+    "empty": "Za posledních 30 dní nebylo žádné volání AI.",
+    "perModel": "Podle modelu",
+    "perDay": "Podle dne",
+    "model": "Model",
+    "date": "Den",
+    "calls": "Volání",
+    "failed": "Neúspěšná",
+    "tokensIn": "Tokeny na vstupu",
+    "tokensOut": "Tokeny na výstupu",
+    "latency": "Průměrná odezva (ms)",
+    "cost": "Odhad ceny (USD)",
+    "total": "Celkem",
     "overview": "Zpět na přehled"
   },
   "Assistant": {

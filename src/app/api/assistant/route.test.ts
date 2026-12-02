@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CART_COOKIE } from "@/cart/cookie";
 import { getDb } from "@/db/client";
-import { categories, products, rateLimitHits, reservationItems, reservations, standardSchedule } from "@/db/schema";
+import { categories, products, rateLimitHits, reservationItems, reservations, standardSchedule, unmetRequests } from "@/db/schema";
 import { type CartState, serialize } from "@/lib/cart";
 import { resetClock, setNow } from "@/lib/clock";
 import { overrideServices, resetServices } from "@/lib/services";
@@ -54,6 +54,7 @@ beforeEach(async () => {
   await db.delete(reservationItems);
   await db.delete(reservations);
   await db.delete(rateLimitHits);
+  await db.delete(unmetRequests);
 });
 
 afterEach(() => {
@@ -258,5 +259,78 @@ describe("POST /api/assistant", () => {
 
     const sent = JSON.stringify(model.calls);
     for (const secret of ["Jana", "Nováková", "602111222", "602 111 222", "Zvonit"]) expect(sent).not.toContain(secret);
+  });
+});
+
+describe("POST /api/assistant: what the owner learns of a miss", () => {
+  const missAnswer = (more: Partial<ReturnType<typeof answer>> = {}) =>
+    answer({ reply: "Pizzu nepečeme.", requests: [request(1, "new", "pizza", { description: "pizza s houbami" })], ...more });
+
+  it("stores one row for a search that found nothing: the phrase, the description and the language, at the time of now", async () => {
+    use(scripted(missAnswer({ language: "EN" })));
+
+    const response = await send({ message: "pizza with mushrooms", conversation: null });
+
+    expect(response.status).toBe(200);
+    const rows = await db.select().from(unmetRequests);
+    expect(rows).toEqual([
+      { id: expect.any(Number), at: new Date(NOW), phrase: "pizza", description: "pizza s houbami", language: "en" },
+    ]);
+  });
+
+  it("stores nothing for a search that found a Product, and nothing for an overloaded turn", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    use(scripted(kolacAnswer(), new Error("gateway is down")));
+
+    await send({ message: "koláč s mákem", conversation: null });
+    await send({ message: "pizza", conversation: null });
+
+    expect(await db.select().from(unmetRequests)).toEqual([]);
+    vi.restoreAllMocks();
+  });
+
+  it("stores a request once per streak: the same conversation refining a miss adds no second row", async () => {
+    use(scripted(missAnswer(), answer({ requests: [request(1, "refine", "pizza", { description: "bez sýra" })] })));
+
+    const first = await (await send({ message: "pizza", conversation: null })).json();
+    await send({ message: "bez sýra", conversation: first.conversation });
+
+    expect(await db.select().from(unmetRequests)).toHaveLength(1);
+  });
+
+  it("stores no name, no phone, no IP and nothing else of the person", async () => {
+    // The fake model repeats what it was shown, as a model may; the engine masks it before it is stored.
+    use(
+      scripted((call) =>
+        answer({
+          reply: "Tohle nepečeme.",
+          requests: [request(1, "new", call.messages.at(-1)!.content, { description: call.messages.at(-1)!.content })],
+        }),
+      ),
+    );
+
+    await send({ message: "Jmenuji se Jana Nováková, tel. 777 123 456, chci pizzu", conversation: null });
+
+    const stored = JSON.stringify(await db.select().from(unmetRequests));
+    expect(stored).toContain("pizzu");
+    for (const secret of ["Jana", "Nováková", "777", "123", "456", IP]) expect(stored).not.toContain(secret);
+  });
+
+  it("answers the Customer all the same when the row cannot be written, and logs only the message", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const insert = db.insert.bind(db);
+    vi.spyOn(db, "insert").mockImplementation(((table: unknown) => {
+      if (table === unmetRequests) throw new Error("the disk is full");
+      return insert(table as never);
+    }) as typeof db.insert);
+    use(scripted(missAnswer()));
+
+    const response = await send({ message: "pizza", conversation: null });
+
+    expect(response.status).toBe(200);
+    expect((await response.json()).kind).toBe("answer");
+    expect(JSON.stringify(log.mock.calls)).toContain("the disk is full");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("pizza");
+    vi.restoreAllMocks();
   });
 });

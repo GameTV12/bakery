@@ -276,7 +276,9 @@
     "received": "Nhận lúc {when}",
     "madeToOrder": "Làm theo đơn",
     "big": "Đơn đặt trước lớn",
-    "shoppingList": "Danh sách mua hàng"
+    "shoppingList": "Danh sách mua hàng",
+    "unmetRequests": "Khách tìm nhưng chúng tôi không làm",
+    "aiUsage": "Mức dùng AI"
   },
   "Recipe": {
     "title": "Công thức",
@@ -309,6 +311,34 @@
     "withoutRecipe": "Chưa có công thức: {names}, không được tính.",
     "pieces": "Dùng cho",
     "print": "In danh sách",
+    "overview": "Quay lại tổng quan"
+  },
+  "Unmet": {
+    "title": "Khách tìm nhưng chúng tôi không làm",
+    "hint": "Những gì khách nhờ trợ lý AI mà không tìm thấy. Các yêu cầu giống nhau được gộp lại; 90 ngày gần nhất.",
+    "empty": "90 ngày qua không có yêu cầu nào như vậy.",
+    "phrase": "Đã tìm",
+    "count": "Số lần",
+    "languages": "Ngôn ngữ",
+    "last": "Lần cuối",
+    "examples": "Mô tả ví dụ",
+    "overview": "Quay lại tổng quan"
+  },
+  "AiUsage": {
+    "title": "Mức dùng AI",
+    "hint": "30 ngày gần nhất. Chi phí chỉ là ước tính theo bảng giá niêm yết của các mô hình; bản demo chạy ở gói miễn phí nên thực tế không mất gì.",
+    "empty": "30 ngày qua không có lần gọi AI nào.",
+    "perModel": "Theo mô hình",
+    "perDay": "Theo ngày",
+    "model": "Mô hình",
+    "date": "Ngày",
+    "calls": "Lượt gọi",
+    "failed": "Thất bại",
+    "tokensIn": "Token đầu vào",
+    "tokensOut": "Token đầu ra",
+    "latency": "Độ trễ trung bình (ms)",
+    "cost": "Chi phí ước tính (USD)",
+    "total": "Tổng",
     "overview": "Quay lại tổng quan"
   },
   "Assistant": {

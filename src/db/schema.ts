@@ -496,3 +496,43 @@ export const telegramUpdates = pgTable(
   },
   (t) => [index("telegram_updates_received_at_idx").on(t.receivedAt)],
 );
+
+/**
+ * What Customers asked the assistant for and the bakery does not make, for the owner's list. Nothing else is kept:
+ * no conversation, no IP address, no chat id, no name, no phone (the engine masks the texts before they get here).
+ */
+export const unmetRequests = pgTable(
+  "unmet_requests",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    phrase: text("phrase").notNull(),
+    /** The request's running description. */
+    description: text("description").notNull(),
+    /** The language of the Customer's message: a tag such as "cs" or "en", at most 8 characters. */
+    language: text("language").notNull(),
+  },
+  (t) => [index("unmet_requests_at_idx").on(t.at)],
+);
+
+/** One call to the language model, for the owner's AI usage page. Never the text of the call. */
+export const modelCalls = pgTable(
+  "model_calls",
+  {
+    id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+    /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
+    at: timestamp("at", { withTimezone: true }).notNull(),
+    /** What was asked for: "assistant_answer" or "product_texts". */
+    name: text("name").notNull(),
+    /** The model ID, e.g. "openai/gpt-4.1-mini"; "fake" for the fake model. */
+    model: text("model").notNull(),
+    /** Null: the provider gave none, or the call failed. */
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    latencyMs: integer("latency_ms").notNull(),
+    /** "ok" or "failed". */
+    outcome: text("outcome").notNull(),
+  },
+  (t) => [index("model_calls_at_idx").on(t.at)],
+);

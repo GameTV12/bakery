@@ -19,6 +19,8 @@ import {
   schedulePath,
   settingsPath,
   shoppingListPath,
+  unmetRequestsPath,
+  aiUsagePath,
   signInPath,
   suggestionsPath,
 } from "./paths";
@@ -76,6 +78,15 @@ describe("shoppingListPath", () => {
     expect(shoppingListPath()).toBe("/staff/prehled/nakup");
     expect(shoppingListPath(3)).toBe("/staff/prehled/nakup?dni=3");
     expect(safeStaffPath(shoppingListPath(3))).toBe("/staff/prehled/nakup?dni=3");
+  });
+});
+
+describe("the owner's insight pages", () => {
+  it("are under the overview, and sign-in may send the user back to them", () => {
+    expect(unmetRequestsPath()).toBe("/staff/prehled/poptavka");
+    expect(aiUsagePath()).toBe("/staff/prehled/ai");
+    expect(safeStaffPath(unmetRequestsPath())).toBe("/staff/prehled/poptavka");
+    expect(safeStaffPath(aiUsagePath())).toBe("/staff/prehled/ai");
   });
 });
 

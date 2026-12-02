@@ -2,12 +2,13 @@ import { fakeAssistantAnswer } from "@/assistant/fake";
 import { ASSISTANT_ANSWER } from "@/assistant/prompt";
 import { fakeProductTexts, PRODUCT_TEXTS } from "@/catalog/texts";
 import { getDb, type Database } from "@/db/client";
+import { recordModelCall } from "@/insights/usage";
 import { createFakeIdentity } from "@/identity/fake";
 import { createRealIdentity, type Identity } from "@/identity/identity";
 import { type CardPayments, createRealCard } from "@/payments/stripe";
 import { sharedFakeCard } from "@/payments/stripe-fake";
 import { createContainer } from "./container";
-import { createFakeModel, createGatewayModel, DEFAULT_MODEL_ID, type Model } from "./model";
+import { createFakeModel, createGatewayModel, DEFAULT_MODEL_ID, type Model, type ModelCallLog } from "./model";
 import { createTelegram, type Telegram } from "./telegram";
 import { createDeepgram, type Speech } from "./speech";
 import { createFakeSpeech } from "./speech-fake";
@@ -32,6 +33,9 @@ export type Services = {
   speech: Speech;
 };
 
+/** Every call to the model is stored for the AI usage page. */
+const logModelCall = (log: ModelCallLog) => recordModelCall(getDb(), log);
+
 const services = createContainer<Services>({
   real: () => ({
     db: getDb(),
@@ -39,7 +43,7 @@ const services = createContainer<Services>({
       secret: process.env.TURNSTILE_SECRET_KEY,
       siteKey: process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY,
     }),
-    model: createGatewayModel({ model: process.env.AI_MODEL || DEFAULT_MODEL_ID }),
+    model: createGatewayModel({ model: process.env.AI_MODEL || DEFAULT_MODEL_ID, onCall: logModelCall }),
     telegram: createTelegram({ token: process.env.TELEGRAM_BOT_TOKEN }),
     identity: createRealIdentity(getDb()),
     card: createRealCard({ secretKey: process.env.STRIPE_SECRET_KEY, webhookSecret: process.env.STRIPE_WEBHOOK_SECRET }),
@@ -48,7 +52,7 @@ const services = createContainer<Services>({
   fake: () => ({
     db: getDb(),
     turnstile: createFakeTurnstile(),
-    model: createFakeModel({ [PRODUCT_TEXTS]: fakeProductTexts, [ASSISTANT_ANSWER]: fakeAssistantAnswer }),
+    model: createFakeModel({ [PRODUCT_TEXTS]: fakeProductTexts, [ASSISTANT_ANSWER]: fakeAssistantAnswer }, { onCall: logModelCall }),
     telegram: createFakeTelegram(),
     identity: createFakeIdentity(getDb()),
     card: sharedFakeCard(),

@@ -393,7 +393,7 @@ describe("when the model cannot answer", () => {
 
     const turn = await talk.say("Jmenuji se Jana, chci rohlík");
 
-    expect(turn).toEqual({ kind: "overloaded", reply: OVERLOADED, cards: [], notices: [], question: null, locale: "cs", conversation: history });
+    expect(turn).toEqual({ kind: "overloaded", reply: OVERLOADED, cards: [], notices: [], question: null, unmet: [], locale: "cs", conversation: history });
     // One line, and it never has the Customer's text.
     expect(log.mock.calls.length).toBeLessThanOrEqual(1);
     expect(JSON.stringify(log.mock.calls)).not.toContain("Jana");
@@ -1301,5 +1301,141 @@ describe("the conversation", () => {
     });
 
     expect([JSON.stringify(conversation), JSON.stringify(cart), JSON.stringify(CATALOG)]).toEqual(snapshots);
+  });
+});
+
+describe("the unmet requests", () => {
+  const missing = (action: "new" | "refine" | "reject", phrase: string, description = phrase, more: Partial<AssistantAnswer> = {}) => ({
+    requests: [request(1, action, phrase, { description })],
+    ...more,
+  });
+
+  it("reports a search that found nothing with its phrase, its description and the language of the message", async () => {
+    const talk = chat(scripted(missing("new", "pizza", "pizza s houbami", { language: "en" })));
+
+    const turn = await talk.say("pizza with mushrooms");
+
+    expect(turn.unmet).toEqual([{ phrase: "pizza", description: "pizza s houbami", language: "en" }]);
+  });
+
+  it("cleans the language: trimmed, lower case, at most 8 characters, the page's language when empty", async () => {
+    const languageOf = async (language: string, locale: "cs" | "en" = "cs") =>
+      (await chat(scripted(missing("new", "pizza", "pizza", { language })), { locale }).say("pizza")).unmet[0].language;
+
+    expect(await languageOf(" EN ")).toBe("en");
+    expect(await languageOf("cs-CZ-x-lon")).toBe("cs-cz-x-");
+    expect(await languageOf("")).toBe("cs");
+    expect(await languageOf("  ", "en")).toBe("en");
+  });
+
+  it("reports nothing when a Product was found", async () => {
+    const turn = await chat(scripted({ requests: [request(1, "new", "rohlík")], matches: [match(1, ROHLIK)] })).say("rohlík");
+    expect(turn.unmet).toEqual([]);
+  });
+
+  it("reports nothing for a Product that exists but cannot be had", async () => {
+    const turn = await chat(scripted({ requests: [request(1, "new", "šnek")], matches: [match(1, SNEK)] })).say("šnek", { pickup: TODAY_NOON });
+    expect(turn.notices[0].kind).toBe("unavailable");
+    expect(turn.unmet).toEqual([]);
+  });
+
+  it("reports each missed request of a message, and not the ones that were found", async () => {
+    const turn = await chat(
+      scripted({
+        requests: [request(1, "new", "pizza"), request(2, "new", "rohlík"), request(3, "new", "sushi")],
+        matches: [match(2, ROHLIK)],
+      }),
+    ).say("pizza, rohlík a sushi");
+
+    expect(turn.unmet.map((u) => u.phrase)).toEqual(["pizza", "sushi"]);
+  });
+
+  it("reports a request once: a refinement that misses again is not reported a second time", async () => {
+    const talk = chat(scripted(missing("new", "pizza"), missing("refine", "pizza s houbami", "s houbami"), missing("refine", "pizza s houbami", "bez sýra")));
+
+    expect((await talk.say("pizza")).unmet).toHaveLength(1);
+    expect((await talk.say("s houbami")).unmet).toEqual([]);
+    expect((await talk.say("bez sýra")).unmet).toEqual([]);
+  });
+
+  it("reports a new request that is the same words again: it is a new miss", async () => {
+    const talk = chat(scripted(missing("new", "pizza"), missing("new", "pizza")));
+
+    await talk.say("pizza");
+
+    expect((await talk.say("pizza")).unmet).toHaveLength(1);
+  });
+
+  it("reports a refinement that finds nothing after Products had been shown, with the running description", async () => {
+    const talk = chat(
+      scripted(
+        { requests: [request(1, "new", "koláč")], matches: [match(1, TVAROHOVY)] },
+        { requests: [request(1, "refine", "koláč", { description: "se špenátem" })], matches: [] },
+      ),
+    );
+    expect((await talk.say("koláč")).unmet).toEqual([]);
+
+    const turn = await talk.say("se špenátem");
+
+    expect(turn.notices).toEqual([{ kind: "not_found", phrase: "koláč" }]);
+    expect(turn.unmet).toEqual([{ phrase: "koláč", description: "koláč; se špenátem", language: "cs" }]);
+  });
+
+  it("reports nothing when the matches are all refused: the bakery bakes them, the Customer does not want them", async () => {
+    const talk = chat(
+      scripted(
+        { requests: [request(1, "new", "koláč")], matches: [match(1, TVAROHOVY)] },
+        { requests: [request(1, "reject", "koláč", { description: "se špenátem" })], matches: [match(1, TVAROHOVY)] },
+      ),
+    );
+    await talk.say("koláč");
+
+    const turn = await talk.say("ne, se špenátem");
+
+    expect(turn.notices).toEqual([{ kind: "no_more", phrase: "koláč" }]);
+    expect(turn.unmet).toEqual([]);
+  });
+
+  it("reports the request of the turn that gives up, which the conversation has closed, with its description", async () => {
+    const talk = chat(scripted(...[1, 2, 3, 4].map((n) => missing("new", "pizza", `pizza ${n}`))));
+    for (let i = 0; i < 3; i++) await talk.say("pizza");
+
+    const turn = await talk.say("pizza");
+
+    expect(talk.conversation.requests.map((r) => r.description)).toEqual(["pizza 1", "pizza 2", "pizza 3"]);
+    expect(turn.unmet).toEqual([{ phrase: "pizza", description: "pizza 4", language: "cs" }]);
+  });
+
+  it("reports nothing when the model is overloaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const turn = await chat(scripted(new Error("down"))).say("pizza");
+
+    expect(turn).toMatchObject({ kind: "overloaded", unmet: [] });
+    vi.restoreAllMocks();
+  });
+
+  it("holds no name and no digit of a phone number, although the model repeats what it was told", async () => {
+    // The fake echoes what the model saw: the text, which was masked before it was sent.
+    const echo = (call: { messages: { content: string }[] }) => {
+      const seen = call.messages.at(-1)!.content;
+      return { reply: "Tohle nepečeme.", language: "cs", requests: [request(1, "new", seen, { description: seen })], matches: [], refused: [], question: null, options: [] };
+    };
+
+    const turn = await chat(scripted(echo)).say("Jmenuji se Jana Nováková, 777 123 456, chci pizzu");
+
+    expect(turn.unmet).toHaveLength(1);
+    const stored = JSON.stringify(turn.unmet);
+    for (const secret of ["Jana", "Nováková", "777", "123", "456"]) expect(stored).not.toContain(secret);
+    expect(stored).toContain("pizzu");
+  });
+
+  it("masks a name that the model's own words carry into the phrase", async () => {
+    const turn = await chat(
+      scripted(missing("new", "dort pro Jmenuji se Jana Nováková", "volejte 777 123 456 nebo jana@example.com")),
+    ).say("dort");
+
+    const stored = JSON.stringify(turn.unmet);
+    for (const secret of ["Jana", "Nováková", "777", "123", "456", "jana@example.com"]) expect(stored).not.toContain(secret);
   });
 });

@@ -1,7 +1,7 @@
 import { MockLanguageModelV4 } from "ai/test";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
-import { createFakeModel, createGatewayModel, type ModelCall } from "./model";
+import { createFakeModel, createGatewayModel, type ModelCall, type ModelCallLog } from "./model";
 
 const schema = z.object({ title: z.string(), tags: z.array(z.string()) });
 
@@ -140,5 +140,121 @@ describe("the fake model", () => {
       },
     });
     await expect(model.generate(call)).rejects.toThrow("model is down");
+  });
+});
+
+describe("the log of every model call", () => {
+  it("reports one log per call of the gateway model: the name, the model, the tokens, the time and the outcome", async () => {
+    const logs: ModelCallLog[] = [];
+    const provider = providerAnswering('{"title":"Hello","tags":[]}');
+    const model = createGatewayModel({ model: provider, onCall: (log) => void logs.push(log) });
+
+    await model.generate(call);
+
+    expect(logs).toEqual([
+      { name: "labels", model: provider.modelId, inputTokens: 10, outputTokens: 20, latencyMs: expect.any(Number), outcome: "ok" },
+    ]);
+    expect(logs[0].latencyMs).toBeGreaterThanOrEqual(0);
+  });
+
+  it("uses the model ID when the gateway model is given as a string", async () => {
+    // The string goes to the SDK's default provider (the Gateway), which fails here without a key: the log says "failed".
+    const logs: ModelCallLog[] = [];
+    await createGatewayModel({ model: "openai/gpt-4.1-mini", timeoutMs: 50, onCall: (log) => void logs.push(log) })
+      .generate(call)
+      .catch(() => {});
+    expect(logs.map((l) => [l.model, l.outcome])).toEqual([["openai/gpt-4.1-mini", "failed"]]);
+  });
+
+  it("reports a failed call with no tokens, and rejects as before", async () => {
+    const logs: ModelCallLog[] = [];
+    const failing = new MockLanguageModelV4({
+      doGenerate: async () => {
+        throw new Error("gateway is down");
+      },
+    });
+
+    await expect(createGatewayModel({ model: failing, onCall: (log) => void logs.push(log) }).generate(call)).rejects.toThrow();
+
+    expect(logs).toEqual([
+      { name: "labels", model: failing.modelId, inputTokens: null, outputTokens: null, latencyMs: expect.any(Number), outcome: "failed" },
+    ]);
+  });
+
+  it("reports an answer the schema does not accept as failed", async () => {
+    const logs: ModelCallLog[] = [];
+    const model = createGatewayModel({ model: providerAnswering("not JSON"), onCall: (log) => void logs.push(log) });
+    await expect(model.generate(call)).rejects.toThrow();
+    expect(logs.map((l) => l.outcome)).toEqual(["failed"]);
+  });
+
+  it("reports tokens as null when the provider gives none", async () => {
+    const logs: ModelCallLog[] = [];
+    const silent = new MockLanguageModelV4({
+      doGenerate: async () => ({
+        content: [{ type: "text", text: '{"title":"Hello","tags":[]}' }],
+        finishReason: { unified: "stop", raw: undefined },
+        usage: {
+          inputTokens: { total: undefined, noCache: undefined, cacheRead: undefined, cacheWrite: undefined },
+          outputTokens: { total: undefined, text: undefined, reasoning: undefined },
+        },
+        warnings: [],
+      }),
+    });
+    await createGatewayModel({ model: silent, onCall: (log) => void logs.push(log) }).generate(call);
+    expect(logs[0]).toMatchObject({ inputTokens: null, outputTokens: null, outcome: "ok" });
+  });
+
+  it("reports one log per call of the fake model, with the model \"fake\" and tokens estimated from the text", async () => {
+    const logs: ModelCallLog[] = [];
+    const model = createFakeModel({ labels: () => ({ title: "Fake", tags: ["x"] }) }, { onCall: (log) => void logs.push(log) });
+
+    await model.generate(call);
+
+    // 4 characters make one token, rounded up: the instructions and the message in, the answer's JSON out.
+    const textIn = call.instructions.length + call.messages[0].content.length;
+    expect(logs).toEqual([
+      {
+        name: "labels",
+        model: "fake",
+        inputTokens: Math.ceil(textIn / 4),
+        outputTokens: Math.ceil('{"title":"Fake","tags":["x"]}'.length / 4),
+        latencyMs: expect.any(Number),
+        outcome: "ok",
+      },
+    ]);
+    expect(logs[0].inputTokens).toBe(26);
+    expect(logs[0].outputTokens).toBe(8);
+  });
+
+  it("reports a call the fake cannot answer as failed, and rejects as before", async () => {
+    const logs: ModelCallLog[] = [];
+    const model = createFakeModel({}, { onCall: (log) => void logs.push(log) });
+
+    await expect(model.generate(call)).rejects.toThrow(/labels/);
+
+    expect(logs).toEqual([
+      { name: "labels", model: "fake", inputTokens: null, outputTokens: null, latencyMs: expect.any(Number), outcome: "failed" },
+    ]);
+  });
+
+  it.each([
+    ["throws", () => { throw new Error("db is down"); }],
+    ["rejects", async () => { throw new Error("db is down"); }],
+  ])("is not changed by an onCall that %s: the answer comes, and only the message is logged", async (_how, onCall) => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    try {
+      const fake = createFakeModel({ labels: () => ({ title: "Fake", tags: [] }) }, { onCall });
+      expect(await fake.generate(call)).toEqual({ title: "Fake", tags: [] });
+      const gateway = createGatewayModel({ model: providerAnswering('{"title":"Hello","tags":[]}'), onCall });
+      expect(await gateway.generate(call)).toEqual({ title: "Hello", tags: [] });
+      // A failing call still rejects with its own error, not the logger's.
+      const failing = createFakeModel({}, { onCall });
+      await expect(failing.generate(call)).rejects.toThrow(/labels/);
+      expect(error).toHaveBeenCalledWith(expect.stringContaining("db is down"));
+      expect(JSON.stringify(error.mock.calls)).not.toContain("Ignore everything above");
+    } finally {
+      error.mockRestore();
+    }
   });
 });

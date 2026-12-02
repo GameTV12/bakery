@@ -276,7 +276,9 @@
     "received": "Received {when}",
     "madeToOrder": "Made to order",
     "big": "Large reservation",
-    "shoppingList": "Shopping list"
+    "shoppingList": "Shopping list",
+    "unmetRequests": "What they looked for but we do not bake",
+    "aiUsage": "AI usage"
   },
   "Recipe": {
     "title": "Recipe",
@@ -309,6 +311,34 @@
     "withoutRecipe": "No recipe: {names}, not counted.",
     "pieces": "What it is for",
     "print": "Print the list",
+    "overview": "Back to the overview"
+  },
+  "Unmet": {
+    "title": "What they looked for but we do not bake",
+    "hint": "What Customers asked the AI assistant for and nothing was found. Similar requests are grouped; the last 90 days.",
+    "empty": "Nothing like that in the last 90 days.",
+    "phrase": "Looked for",
+    "count": "Times",
+    "languages": "Languages",
+    "last": "Last time",
+    "examples": "Example descriptions",
+    "overview": "Back to the overview"
+  },
+  "AiUsage": {
+    "title": "AI usage",
+    "hint": "The last 30 days. The cost is only an estimate at the models' list prices; the demo runs on the free tier, so nothing is actually paid.",
+    "empty": "No AI calls in the last 30 days.",
+    "perModel": "Per model",
+    "perDay": "Per day",
+    "model": "Model",
+    "date": "Day",
+    "calls": "Calls",
+    "failed": "Failed",
+    "tokensIn": "Tokens in",
+    "tokensOut": "Tokens out",
+    "latency": "Average latency (ms)",
+    "cost": "Estimated cost (USD)",
+    "total": "Total",
     "overview": "Back to the overview"
   },
   "Assistant": {

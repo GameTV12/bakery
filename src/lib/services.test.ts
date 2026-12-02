@@ -3,6 +3,7 @@ import type { AssistantProduct } from "@/assistant/catalog";
 import { emptyConversation } from "@/assistant/conversation";
 import { buildAssistantCall } from "@/assistant/prompt";
 import { generateProductTexts } from "@/catalog/texts";
+import { modelCalls } from "@/db/schema";
 
 describe("the services of the fakes mode", () => {
   beforeEach(() => {
@@ -19,6 +20,24 @@ describe("the services of the fakes mode", () => {
 
     expect(texts.translations.vi).toEqual({ name: "Houska (vi)", description: "Kulatá. (vi)" });
     expect(texts.descriptors.cs).toEqual(["Houska cs"]);
+  });
+
+  it("store every call of the model for the AI usage page", async () => {
+    const { getServices } = await import("./services");
+    const { db, model } = getServices();
+    await db.delete(modelCalls);
+
+    await generateProductTexts(model, { name: "Houska", description: "Kulatá." });
+    await model.generate(buildAssistantCall({ text: "rohlík", catalog: [], conversation: emptyConversation(), cart: [], notAvailable: [] }));
+
+    const rows = await db.select().from(modelCalls);
+    expect(rows.map((r) => [r.name, r.model, r.outcome])).toEqual([
+      ["product_texts", "fake", "ok"],
+      ["assistant_answer", "fake", "ok"],
+    ]);
+    expect(rows.every((r) => (r.inputTokens ?? 0) > 0 && (r.outputTokens ?? 0) > 0 && r.latencyMs >= 0)).toBe(true);
+    // Never the text of the call.
+    expect(JSON.stringify(rows)).not.toContain("Houska");
   });
 
   it("give a speech that hears a fixed sentence", async () => {

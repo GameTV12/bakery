@@ -7,6 +7,9 @@ import { type Env, isFakesMode } from "./container";
 
 export const TIME_ZONE = "Europe/Prague";
 
+/** One day in milliseconds, for a cut-off instant a number of days back. */
+export const DAY_MS = 24 * 60 * 60 * 1000;
+
 let override: Date | undefined;
 
 /** Tests: freeze the clock at an instant. */

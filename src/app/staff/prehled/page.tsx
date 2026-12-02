@@ -12,7 +12,7 @@ import { STATUS_LABEL } from "@/i18n/reservation-status";
 import { now, pragueDate } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 import { requireStaff } from "@/staff/guard";
-import { overviewPath, shoppingListPath } from "@/staff/paths";
+import { aiUsagePath, overviewPath, shoppingListPath, unmetRequestsPath } from "@/staff/paths";
 
 // The overview shows live data and the signed-in Staff member: never prerender or cache it.
 export const dynamic = "force-dynamic";
@@ -45,9 +45,15 @@ export default async function OverviewPage({ searchParams }: { searchParams: Pro
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-3">
+        <p className="mb-3 flex flex-wrap gap-x-6 gap-y-1">
           <Link href={shoppingListPath()} className="text-amber-900 underline">
             {t("shoppingList")}
+          </Link>
+          <Link href={unmetRequestsPath()} className="text-amber-900 underline">
+            {t("unmetRequests")}
+          </Link>
+          <Link href={aiUsagePath()} className="text-amber-900 underline">
+            {t("aiUsage")}
           </Link>
         </p>
 

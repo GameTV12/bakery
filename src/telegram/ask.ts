@@ -5,6 +5,7 @@ import { answerMessage } from "@/assistant/engine";
 import { presentTurn } from "@/assistant/present";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getMenu } from "@/db/menu";
+import { keepUnmetRequests } from "@/insights/unmet";
 import { keepProducts } from "@/lib/cart";
 import { now, pragueDate } from "@/lib/clock";
 import { ASSISTANT_LIMIT, rateLimit } from "@/lib/rate-limit";
@@ -49,6 +50,7 @@ export async function ask(chat: Chat, text: string): Promise<void> {
     catalog,
     availability,
   });
+  await keepUnmetRequests(db, turn.unmet);
   if (turn.kind === "overloaded") {
     // The engine's sentence is Czech; the bot says it in the Customer's language. The conversation stays as it was.
     await sendWithCategories(chat, texts.overloaded);

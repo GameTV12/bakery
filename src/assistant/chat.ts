@@ -7,6 +7,7 @@
 
 import { type NextRequest, NextResponse } from "next/server";
 import { loadAvailabilityInput } from "@/db/availability";
+import { keepUnmetRequests } from "@/insights/unmet";
 import type { Locale } from "@/i18n/locale";
 import type { Cart } from "@/lib/cart";
 import { now, pragueDate } from "@/lib/clock";
@@ -76,6 +77,9 @@ export async function answerChat(request: NextRequest, options: ChatOptions): Pr
     catalog,
     availability,
   });
+
+  // After the turn is known and before it is sent: a miss is stored, the chat never fails because of it.
+  await keepUnmetRequests(db, turn.unmet);
 
   return reply(presentTurn(turn, locale, pragueDate(at)));
 }

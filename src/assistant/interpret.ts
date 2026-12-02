@@ -55,8 +55,10 @@ export type Interpretation = {
   searchCard: boolean;
   /** Did a search refuse all that had been shown for its request? */
   refusedShown: boolean;
-  /** The requests of the searches that found nothing. */
+  /** The requests of the searches that found nothing shown: the failed attempts. */
   missed: number[];
+  /** The requests whose search found nothing at all (`not_found`), not even matches the Customer refused (`no_more`). */
+  notFound: number[];
 };
 
 type Context = {
@@ -346,13 +348,17 @@ export function interpretAnswer(answer: AssistantAnswer, context: Context): Inte
 
   const notices: Notice[] = [];
   const missed: number[] = [];
+  const notFound: number[] = [];
   for (const h of handled) {
     if (h.request) h.request.shown = shownAfter(h, h.request, onCards);
     if (h.kind === "remove") continue;
     if (h.unavailable) notices.push(h.unavailable);
     else if (!h.candidates.some((c) => onCards.has(c.productId))) {
       notices.push(h.noMore ? { kind: "no_more", phrase: h.phrase } : { kind: "not_found", phrase: h.phrase });
-      if (h.kind === "search" && h.request) missed.push(h.request.id);
+      if (h.kind === "search" && h.request) {
+        missed.push(h.request.id);
+        if (!h.noMore) notFound.push(h.request.id);
+      }
     }
   }
   if (rest.length > 0) notices.push({ kind: "too_many", phrases: rest.map((entry) => searchPhrase(entry, undefined, context.text)) });
@@ -365,5 +371,6 @@ export function interpretAnswer(answer: AssistantAnswer, context: Context): Inte
     searchCard: picked.some(({ index }) => handled[index].kind === "search"),
     refusedShown: handled.some((h) => h.refusedShown),
     missed,
+    notFound,
   };
 }

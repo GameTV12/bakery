@@ -33,6 +33,8 @@ const STAFF_PAGES = [
   { route: "/staff/prehled", url: "/staff/prehled?nove=1" },
   { route: "/staff/prehled/nakup", url: "/staff/prehled/nakup" },
   { route: "/staff/prehled/nakup", url: "/staff/prehled/nakup?dni=3" },
+  { route: "/staff/prehled/poptavka", url: "/staff/prehled/poptavka" },
+  { route: "/staff/prehled/ai", url: "/staff/prehled/ai" },
   { route: "/staff/nastaveni", url: "/staff/nastaveni" },
   { route: "/staff/nastaveni/vyrobky/novy", url: "/staff/nastaveni/vyrobky/novy" },
   { route: "/staff/nastaveni/vyrobky/[id]", url: "/staff/nastaveni/vyrobky/1" },

@@ -77,3 +77,7 @@ _Avoid_: Formula, bill of materials
 **Shopping List**:
 What to buy for the **Bake Runs** of the next days: the **Recipes** summed over the pieces that the **Bake Plans** say to bake, from tomorrow on (Czech: _nákupní seznam_).
 _Avoid_: Purchase order, supplies list
+
+**Unmet Request**:
+What a **Customer** asked the assistant for and no **Product** matched (Czech: _co hledali, ale nepečeme_). It is kept without any trace of who asked, and listed grouped for the owner.
+_Avoid_: Failed search, lost sale

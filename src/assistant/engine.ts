@@ -13,7 +13,7 @@ import { type AvailabilityInput, earliestPickup, isBookable, type Pickup, runFor
 import type { Cart } from "@/lib/cart";
 import type { Model } from "@/lib/model";
 import type { AssistantProduct } from "./catalog";
-import type { Conversation } from "./conversation";
+import type { Conversation, OpenRequest } from "./conversation";
 import {
   FAILED_ATTEMPTS_LIMIT,
   MESSAGE_MAX,
@@ -45,6 +45,18 @@ export type Notice =
   | { kind: "unavailable"; product: AssistantProduct; quantity: number; left: number; next: Pickup | null }
   | { kind: "too_many"; phrases: string[] };
 
+/**
+ * A search that found nothing, for the owner's list of what Customers ask for and the bakery does not make. It has
+ * no name, no phone and no conversation: only the words of the request, masked again, and the language they were in.
+ */
+export type UnmetRequest = {
+  phrase: string;
+  /** The request's running description. */
+  description: string;
+  /** The model's language of the message, lower case, at most 8 characters; the page's when it gave none. */
+  language: string;
+};
+
 export type Turn = {
   /** "overloaded": the model could not answer; the menu and the cart still work. */
   kind: "answer" | "overloaded";
@@ -52,6 +64,8 @@ export type Turn = {
   cards: Card[];
   notices: Notice[];
   question: { text: string; options: string[] } | null;
+  /** The searches of this message that found nothing and begin a streak of misses; the channels store them. */
+  unmet: UnmetRequest[];
   /** The language of the app's own sentences (notices, the default question): the Customer's, or the page's. */
   locale: Locale;
   conversation: Conversation;
@@ -94,6 +108,25 @@ function languageOf(language: string, page: Locale): Locale {
   return toLocale(language.trim()) ?? page;
 }
 
+/** The language tag for the owner's list: the model's, trimmed and lower case, at most 8 characters; the page's when empty. */
+function languageTag(language: string, page: Locale): string {
+  return language.trim().toLowerCase().slice(0, 8) || page;
+}
+
+/**
+ * The searches of this message that found nothing at all and start a streak: the request was not open before, or it was open and had shown
+ * Products (a streak with nothing shown has been reported by its first miss). Takes the running texts from
+ * `requests` before the give-up filter closes them, and masks them again.
+ */
+function newMisses(notFound: number[], requests: OpenRequest[], before: OpenRequest[], language: string): UnmetRequest[] {
+  return notFound.flatMap((id) => {
+    const request = requests.find((r) => r.id === id);
+    const earlier = before.find((r) => r.id === id);
+    if (!request || (earlier && earlier.shown.length === 0)) return [];
+    return [{ phrase: maskPersonalData(request.phrase), description: maskPersonalData(request.description), language }];
+  });
+}
+
 /** What the assistant remembers of its turn: the reply and, when it asked, a second line with the question and its options. */
 function rememberedReply(reply: string, question: Turn["question"]): string {
   const asked = question ? `${question.text} (${question.options.join(" / ")})` : "";
@@ -128,6 +161,7 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
     cards: [],
     notices: [],
     question: null,
+    unmet: [],
     locale: input.locale,
     conversation,
   });
@@ -157,6 +191,7 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
   const result = interpretAnswer(answer, { text, catalog: input.catalog, carts: input.carts, requests: conversation.requests, room });
   const reply = answer.reply.trim().slice(0, REPLY_MAX);
   const locale = languageOf(answer.language, input.locale);
+  const unmet = newMisses(result.notFound, result.requests, conversation.requests, languageTag(answer.language, input.locale));
 
   // Failed attempts, in a row. Only searches count; a message without one leaves the counter alone.
   const failedNow = (result.refusedShown ? 1 : 0) + (result.missed.length > 0 ? 1 : 0);
@@ -196,6 +231,7 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
     cards: result.cards,
     notices: result.notices,
     question,
+    unmet,
     locale,
     conversation: {
       requests,
