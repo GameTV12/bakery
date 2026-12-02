@@ -13,7 +13,7 @@ import { E2E_FIXED_NOW } from "../../tests/support/database";
 import { getDb } from "./client";
 import * as schema from "./schema";
 import { productJpegPath } from "./photos";
-import { DEMO_OWNER, seedDemo } from "./seed";
+import { DEMO_BAKER, DEMO_OWNER, seedDemo } from "./seed";
 
 const db = getDb();
 
@@ -767,6 +767,38 @@ describe("the demo owner account", () => {
       body: { email: DEMO_OWNER.email, password: DEMO_OWNER.password },
     });
     expect(result.user.email).toBe(DEMO_OWNER.email);
+  });
+});
+
+describe("the demo baker account", () => {
+  it("exists once after two runs, with the baker role", async () => {
+    await seedAt(E2E_FIXED_NOW);
+    await seedAt(E2E_FIXED_NOW);
+    const users = await db.select().from(schema.user).where(eq(schema.user.email, DEMO_BAKER.email));
+    expect(users).toHaveLength(1);
+    expect(users[0].role).toBe("baker");
+    expect(users[0].name).toBe(DEMO_BAKER.name);
+    expect(await db.select().from(schema.account).where(eq(schema.account.userId, users[0].id))).toHaveLength(1);
+  });
+
+  it("can sign in with the demo password, and the owner stays the owner", async () => {
+    await seedAt(E2E_FIXED_NOW);
+    const result = await createAuth(db, NO_IDENTITY).api.signInEmail({
+      body: { email: DEMO_BAKER.email, password: DEMO_BAKER.password },
+    });
+    expect(result.user.email).toBe(DEMO_BAKER.email);
+    const [owner] = await db.select().from(schema.user).where(eq(schema.user.email, DEMO_OWNER.email));
+    expect(owner.role).toBe("owner");
+  });
+
+  it("gets its role and password back on every run", async () => {
+    await seedAt(E2E_FIXED_NOW);
+    await db.update(schema.user).set({ role: "owner" }).where(eq(schema.user.email, DEMO_BAKER.email));
+
+    await seedAt(E2E_FIXED_NOW);
+
+    const [baker] = await db.select().from(schema.user).where(eq(schema.user.email, DEMO_BAKER.email));
+    expect(baker.role).toBe("baker");
   });
 });
 

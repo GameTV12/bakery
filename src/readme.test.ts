@@ -1,7 +1,7 @@
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
-import { DEMO_OWNER } from "@/db/seed";
+import { DEMO_BAKER, DEMO_OWNER } from "@/db/seed";
 
 // The documentation is read from disk, as a reader on GitHub sees it.
 
@@ -113,6 +113,12 @@ describe.each(READMES)("%s", (readme) => {
     const text = read(readme);
     expect(text).toContain(DEMO_OWNER.email);
     expect(text).toContain(DEMO_OWNER.password);
+  });
+
+  it("lists the demo baker account", () => {
+    const text = read(readme);
+    expect(text).toContain(DEMO_BAKER.email);
+    expect(text).toContain(DEMO_BAKER.password);
   });
 
   it.each(STRIPE_TEST_CARDS)("lists the Stripe test card %s", (card) => {

@@ -13,7 +13,7 @@ import { dayRuns, productSchedule } from "@/schedule/service";
 import * as settingsActions from "@/settings/actions";
 import { loadSettings } from "@/settings/service";
 import { type Catalog, insertCatalog, insertReservation } from "../../tests/support/reservation-rows";
-import { customerCookie, staffCookie } from "../../tests/support/staff";
+import { bakerCookie, customerCookie, staffCookie } from "../../tests/support/staff";
 import { dayStockPath, productPath } from "./paths";
 
 // A Server Action reads the session from the request's headers. Outside a request there are none,
@@ -35,6 +35,7 @@ let model: FakeModel;
 let runId: number;
 let owner: string;
 let customer: string;
+let baker: string;
 
 /** A form as a browser sends it; a list is a field that comes several times (the weekday checkboxes). */
 function form(fields: Record<string, string | string[]>): FormData {
@@ -48,6 +49,7 @@ function form(fields: Record<string, string | string[]>): FormData {
 beforeAll(async () => {
   owner = await staffCookie();
   customer = await customerCookie();
+  baker = await bakerCookie();
   catalog = await insertCatalog(db);
   [{ id: categoryId }] = await db.select({ id: categories.id }).from(categories);
 });
@@ -175,6 +177,18 @@ describe("every settings action is for the owner", () => {
       expect(await rows()).toEqual(before);
       expect(model.calls).toEqual([]);
     });
+  });
+
+  it.each(ACTIONS)("$name redirects a baker to the Bake Plan and changes nothing", async ({ call }) => {
+    cookie = baker;
+    const before = await rows();
+
+    const error = await refusal(call);
+
+    expect(error.message).toBe("NEXT_REDIRECT");
+    expect(error.digest).toContain(";/staff/peceni;");
+    expect(await rows()).toEqual(before);
+    expect(model.calls).toEqual([]);
   });
 
   it("lets the owner's session through every one of them", async () => {

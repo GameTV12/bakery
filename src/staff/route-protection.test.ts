@@ -5,7 +5,7 @@ import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { beforeAll, describe, expect, it } from "vitest";
 import { STAFF_AREA_HEADER } from "@/i18n/locale";
 import { config, proxy } from "@/proxy";
-import { customerCookie, staffCookie } from "../../tests/support/staff";
+import { bakerCookie, customerCookie, staffCookie } from "../../tests/support/staff";
 
 /**
  * THE list of every Staff route. Each later ticket that adds a Staff page or a Staff API route (the baker account,
@@ -124,11 +124,18 @@ function request(url: string, method: string, cookie?: string) {
   return new NextRequest(`${ORIGIN}${url}`, { method, headers: cookie ? { cookie } : {} });
 }
 
+/** The only Staff pages a baker opens; every other page and every API route is the owner's. */
+const BAKER_ROUTES = ["/staff/peceni", "/staff/peceni/tisk"];
+const BAKER_PAGES = STAFF_PAGES.filter((p) => BAKER_ROUTES.includes(p.route));
+const OWNER_ONLY_PAGES = STAFF_PAGES.filter((p) => !BAKER_ROUTES.includes(p.route));
+
 let owner: string;
+let baker: string;
 let customer: string;
 
 beforeAll(async () => {
   owner = await staffCookie();
+  baker = await bakerCookie();
   customer = await customerCookie();
 });
 
@@ -157,6 +164,30 @@ describe("the proxy in front of the Staff routes", () => {
     for (const { url, method } of STAFF_API) {
       expect((await proxy(request(url, method, owner))).headers.get("x-middleware-next")).toBe("1");
     }
+  });
+
+  describe("with a baker session", () => {
+    it.each(BAKER_PAGES)("lets the Bake Plan page $url through, marked as a Staff request", async ({ url }) => {
+      const response = await proxy(request(url, "GET", baker));
+      expect(response.headers.get("x-middleware-next")).toBe("1");
+      expect(response.headers.get(`x-middleware-request-${STAFF_AREA_HEADER}`)).toBe("1");
+    });
+
+    it("has exactly the three Bake Plan URLs to let through", () => {
+      expect(BAKER_PAGES.map((p) => p.url)).toEqual(["/staff/peceni", "/staff/peceni?den=2026-12-02", "/staff/peceni/tisk?den=2026-12-02"]);
+    });
+
+    it.each(OWNER_ONLY_PAGES)("redirects the page $url to the Bake Plan", async ({ url }) => {
+      const response = await proxy(request(url, "GET", baker));
+      expect(response.status).toBe(307);
+      expect(response.headers.get("location")).toBe(`${ORIGIN}/staff/peceni`);
+    });
+
+    it.each(STAFF_API)("answers 401 JSON for $method $url", async ({ url, method }) => {
+      const response = await proxy(request(url, method, baker));
+      expect(response.status).toBe(401);
+      expect(await response.json()).toEqual({ error: "unauthorized" });
+    });
   });
 
   it("lets the sign-in page through without a session", async () => {
@@ -188,9 +219,9 @@ describe("the proxy in front of the Staff routes", () => {
 });
 
 describe("every Staff API handler checks the session itself", () => {
-  it.each(STAFF_API)("$method $url returns 401 without a session and for a Customer", async ({ load, method, url, params }) => {
+  it.each(STAFF_API)("$method $url returns 401 without a session, for a Customer and for a baker", async ({ load, method, url, params }) => {
     const handler = (await load())[method];
-    for (const cookie of [undefined, customer]) {
+    for (const cookie of [undefined, customer, baker]) {
       const response = await handler(request(url, method, cookie), { params: Promise.resolve(params) });
       expect(response.status).toBe(401);
     }

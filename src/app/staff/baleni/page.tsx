@@ -33,7 +33,7 @@ export default async function PackingPage({ searchParams }: { searchParams: Prom
 
   return (
     <>
-      <StaffHeader name={staff.name} current="packing" />
+      <StaffHeader name={staff.name} role={staff.role} current="packing" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>

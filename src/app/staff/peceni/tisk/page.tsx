@@ -11,6 +11,7 @@ import { now, pragueDate } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 import { requireStaff } from "@/staff/guard";
 import { parseDay, planPath, planPrintPath } from "@/staff/paths";
+import { STAFF_ROLES } from "@/staff/roles";
 
 // Live data for the signed-in Staff member: never prerender or cache it.
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ const LOCALE = DEFAULT_LOCALE;
 export default async function BakePlanPrintPage({ searchParams }: { searchParams: Promise<{ den?: string | string[] }> }) {
   const at = now();
   const day = parseDay((await searchParams).den, pragueDate(at));
-  await requireStaff(planPrintPath(day));
+  await requireStaff(planPrintPath(day), STAFF_ROLES);
 
   const t = await getTranslations("BakePlanPrint");
   const tPlan = await getTranslations("BakePlan");

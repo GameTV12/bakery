@@ -1,15 +1,16 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { signOut } from "@/staff/actions";
+import { mayOpen, type StaffRole } from "@/staff/roles";
 import { counterPath, deskPath, eveningPath, overviewPath, packingPath, phoneEntryPath, planPath, settingsPath } from "@/staff/paths";
 
 type Section = "desk" | "phone" | "counter" | "packing" | "plan" | "evening" | "overview" | "settings";
 
 /**
  * The header of every Staff page: where to go (the desk, phone entry, the pickup counter, the packing list, the Bake
- * Plan, the evening form, the overview, the settings) and the sign-out button. `current` marks the section the page belongs to.
+ * Plan, the evening form, the overview, the settings) and the sign-out button. `current` marks the section the page belongs to; the links are the ones that `role` may open (a baker sees only the Bake Plan).
  */
-export async function StaffHeader({ name, current }: { name: string; current: Section }) {
+export async function StaffHeader({ name, role, current }: { name: string; role: StaffRole; current: Section }) {
   const t = await getTranslations("StaffHeader");
   const links: { section: Section; href: string; label: string }[] = [
     { section: "desk", href: deskPath(), label: t("desk") },
@@ -34,7 +35,7 @@ export async function StaffHeader({ name, current }: { name: string; current: Se
         </form>
       </div>
       <nav aria-label={t("menu")} className="mx-auto mt-2 flex max-w-3xl flex-wrap gap-2">
-        {links.map(({ section, href, label }) => (
+        {links.filter(({ href }) => mayOpen(role, href)).map(({ section, href, label }) => (
           <Link
             key={section}
             href={href}

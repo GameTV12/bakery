@@ -13,6 +13,7 @@ import { now, pragueDate } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 import { requireStaff } from "@/staff/guard";
 import { parseDay, planPath, planPrintPath } from "@/staff/paths";
+import { STAFF_ROLES } from "@/staff/roles";
 
 // The plan shows live data and the signed-in Staff member: never prerender or cache it.
 export const dynamic = "force-dynamic";
@@ -28,7 +29,7 @@ export default async function BakePlanPage({ searchParams }: { searchParams: Pro
   const today = pragueDate(now());
   const day = parseDay((await searchParams).den, today);
   // Every Staff page checks the session itself: the proxy is not the only line of defence.
-  const staff = await requireStaff(planPath(day));
+  const staff = await requireStaff(planPath(day), STAFF_ROLES);
 
   const t = await getTranslations("BakePlan");
   // The instant before anything is read: Reservations made while the page loads count as new next time.
@@ -41,7 +42,7 @@ export default async function BakePlanPage({ searchParams }: { searchParams: Pro
 
   return (
     <>
-      <StaffHeader name={staff.name} current="plan" />
+      <StaffHeader name={staff.name} role={staff.role} current="plan" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>

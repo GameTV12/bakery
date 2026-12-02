@@ -11,6 +11,7 @@ Pojmy (rezervace, várka, uzávěrka, host...) vysvětluje [slovníček](GLOSSAR
 - **Web:** https://bakery8.vercel.app
 - **Bot v Telegramu:** zatím není založený. Kód je hotový a otestovaný; jakmile bot vznikne, bude tu odkaz.
 - **Obsluha:** [bakery8.vercel.app/staff/prihlaseni](https://bakery8.vercel.app/staff/prihlaseni), e-mail `majitel@bakery8.test`, heslo `bakery8-demo`. Účet je veřejný záměrně, protože jde o testovací web.
+- **Pekař:** stejná přihlašovací stránka, e-mail `pekar@bakery8.test`, heslo `bakery8-demo`. Vidí jen plán pečení a jeho tiskový pohled.
 
 ### Co běží na webu dnes
 

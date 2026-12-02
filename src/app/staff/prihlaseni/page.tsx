@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
+import { STAFF_ROLES } from "@/staff/roles";
 import { getStaffMember } from "@/staff/session";
 import { safeStaffPath } from "@/staff/paths";
 import { signIn } from "./actions";
@@ -20,7 +21,7 @@ export default async function StaffSignInPage({
   const next = safeStaffPath(rawNext);
 
   // Already signed in as Staff: nothing to do here.
-  if (await getStaffMember(await headers())) redirect(next);
+  if (await getStaffMember(await headers(), STAFF_ROLES)) redirect(next);
 
   const t = await getTranslations("StaffSignIn");
   const field = "mt-1 w-full rounded border border-stone-300 bg-white px-3 py-2 text-base";

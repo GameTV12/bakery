@@ -52,7 +52,7 @@ export default async function PickupViewPage({ params }: { params: Promise<{ id:
 
   return (
     <>
-      <StaffHeader name={staff.name} current="counter" />
+      <StaffHeader name={staff.name} role={staff.role} current="counter" />
 
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
         <h1 className="mb-4 text-3xl font-bold">{t("title")}</h1>

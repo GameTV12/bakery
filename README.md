@@ -11,6 +11,7 @@ Words with a capital letter (Reservation, Bake Run, Cutoff, Guest...) are define
 - **Live site:** https://bakery8.vercel.app
 - **Telegram bot:** not created yet. The code is finished and tested; the bot's link belongs here once it exists.
 - **Staff:** [bakery8.vercel.app/staff/prihlaseni](https://bakery8.vercel.app/staff/prihlaseni), e-mail `majitel@bakery8.test`, password `bakery8-demo`. The account is public on purpose, because this is a test site.
+- **Baker:** the same sign-in page, e-mail `pekar@bakery8.test`, password `bakery8-demo`. It sees only the Bake Plan and its print view.
 
 ### What is live today
 

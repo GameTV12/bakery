@@ -4,7 +4,7 @@ import { bakeRunOverrides, reservations, runResults, settings, standardSchedule 
 import { resetClock, setNow } from "@/lib/clock";
 import { productSchedule } from "@/schedule/service";
 import { type Catalog, insertCatalog } from "../../tests/support/reservation-rows";
-import { customerCookie, staffCookie } from "../../tests/support/staff";
+import { bakerCookie, customerCookie, staffCookie } from "../../tests/support/staff";
 import * as actions from "./actions";
 
 // A Server Action reads the session from the request's headers. Outside a request there are none,
@@ -23,6 +23,7 @@ const TOMORROW = "2026-12-02"; // Wednesday, ISO weekday 3
 let catalog: Catalog;
 let owner: string;
 let customer: string;
+let baker: string;
 
 function form(fields: Record<string, string>): FormData {
   const data = new FormData();
@@ -33,6 +34,7 @@ function form(fields: Record<string, string>): FormData {
 beforeAll(async () => {
   owner = await staffCookie();
   customer = await customerCookie();
+  baker = await bakerCookie();
   catalog = await insertCatalog(db);
 });
 
@@ -97,6 +99,17 @@ describe("every end-of-day action is for Staff", () => {
       expect(error.digest).toContain("/staff/prihlaseni");
       expect(await rows()).toEqual(before);
     });
+  });
+
+  it.each(ACTIONS)("$name redirects a baker to the Bake Plan and changes nothing", async ({ call }) => {
+    cookie = baker;
+    const before = await rows();
+
+    const error = await refusal(call);
+
+    expect(error.message).toBe("NEXT_REDIRECT");
+    expect(error.digest).toContain(";/staff/peceni;");
+    expect(await rows()).toEqual(before);
   });
 
   it("lets Staff through every one of them", async () => {

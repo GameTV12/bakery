@@ -39,5 +39,8 @@ export async function sessionCookie(role: string | null): Promise<string> {
 /** A signed-in owner (Staff). */
 export const staffCookie = () => sessionCookie("owner");
 
+/** A signed-in baker (Staff who sees only the Bake Plan). */
+export const bakerCookie = () => sessionCookie("baker");
+
 /** A signed-in user without a role: not Staff. */
 export const customerCookie = () => sessionCookie(null);

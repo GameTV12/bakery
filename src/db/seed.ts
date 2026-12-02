@@ -4,6 +4,7 @@ import { hashPassword } from "better-auth/crypto";
 import { TRANSLATED_LOCALES, type TranslatedLocale } from "../i18n/locale";
 import { servingRun } from "../lib/availability";
 import { addDays, now, pragueDate, pragueTime } from "../lib/clock";
+import type { StaffRole } from "../staff/roles";
 import type { Database, Tx } from "./client";
 import {
   DEMO_CATALOG,
@@ -40,6 +41,13 @@ export const DEMO_OWNER = {
   password: "bakery8-demo",
 };
 
+/** The demo baker (Staff): sees only the Bake Plan and its print view. Public on purpose, like the owner. */
+export const DEMO_BAKER = {
+  name: "Pekař",
+  email: "pekar@bakery8.test",
+  password: "bakery8-demo",
+};
+
 type Status = "pending" | "confirmed" | "picked_up" | "cancelled";
 
 const HOUR = 3_600_000;
@@ -48,12 +56,13 @@ const HOUR = 3_600_000;
  * Resets the demo to a state relative to now(): all Reservations, the catalog (the Czech texts, the translations of
  * demo-translations.ts and the search descriptors of demo-descriptors.ts: whatever the owner changed in them goes),
  * the Standard Schedule with the days' own numbers, a recipe for every Product (demo-recipes.ts), eight weeks of Run Results, the settings (opening hours, after-Cutoff share, limits) and the
- * owner account. Safe to run any number of times, but it deletes every Reservation and every catalog change that is
+ * owner and baker accounts. Safe to run any number of times, but it deletes every Reservation and every catalog change that is
  * not in the demo data. Production seeds it by hand.
  */
 export async function seedDemo(db: Database): Promise<void> {
   const instant = now();
   const ownerHash = await hashPassword(DEMO_OWNER.password);
+  const bakerHash = await hashPassword(DEMO_BAKER.password);
   await db.transaction(async (tx) => {
     await tx.delete(reservations); // the items go with them
     await tx.delete(bankMovements); // the matched ones went with their Reservations; the unmatched ones are the old demo's
@@ -69,7 +78,8 @@ export async function seedDemo(db: Database): Promise<void> {
       .onConflictDoUpdate({ target: settings.id, set: DEMO_SETTINGS });
     await seedRunResults(tx, catalog, instant);
     await seedReservations(tx, catalog, instant);
-    await seedOwner(tx, ownerHash);
+    await seedStaffAccount(tx, { ...DEMO_OWNER, role: "owner" }, ownerHash);
+    await seedStaffAccount(tx, { ...DEMO_BAKER, role: "baker" }, bakerHash);
   });
 }
 
@@ -215,27 +225,27 @@ async function seedReservations(tx: Tx, catalog: Map<string, CatalogEntry>, inst
   }
 }
 
-/** Creates the owner if no user has that email, and on every run resets the password and the role. */
-async function seedOwner(tx: Tx, passwordHash: string): Promise<void> {
-  const [existing] = await tx.select({ id: user.id }).from(user).where(eq(user.email, DEMO_OWNER.email));
+/** Creates a Staff account if no user has that email, and on every run resets the password and the role. */
+async function seedStaffAccount(tx: Tx, staff: { name: string; email: string; role: StaffRole }, passwordHash: string): Promise<void> {
+  const [existing] = await tx.select({ id: user.id }).from(user).where(eq(user.email, staff.email));
   const userId = existing?.id ?? randomUUID();
   if (!existing) {
     await tx.insert(user).values({
       id: userId,
-      name: DEMO_OWNER.name,
-      email: DEMO_OWNER.email,
+      name: staff.name,
+      email: staff.email,
       emailVerified: true,
-      role: "owner",
+      role: staff.role,
     });
   } else {
-    await tx.update(user).set({ role: "owner", updatedAt: sql`now()` }).where(eq(user.id, userId));
+    await tx.update(user).set({ role: staff.role, updatedAt: sql`now()` }).where(eq(user.id, userId));
   }
 
-  const isOwnersCredential = and(eq(account.userId, userId), eq(account.providerId, "credential"));
+  const isCredential = and(eq(account.userId, userId), eq(account.providerId, "credential"));
   const updated = await tx
     .update(account)
     .set({ password: passwordHash, updatedAt: sql`now()` })
-    .where(isOwnersCredential)
+    .where(isCredential)
     .returning({ id: account.id });
   if (updated.length === 0) {
     await tx.insert(account).values({

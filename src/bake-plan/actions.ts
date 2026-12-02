@@ -4,6 +4,7 @@ import { now } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 import { requireStaff } from "@/staff/guard";
 import { parseDay, planPath } from "@/staff/paths";
+import { STAFF_ROLES } from "@/staff/roles";
 import { recordPlanVisit } from "./visits";
 
 /**
@@ -15,7 +16,7 @@ import { recordPlanVisit } from "./visits";
 export async function markPlanSeen(day: string, seenAt: string): Promise<void> {
   if (!day || parseDay(day, "") !== day) return;
   // A server action can be posted from any path, so it checks the session itself.
-  const staff = await requireStaff(planPath(day));
+  const staff = await requireStaff(planPath(day), STAFF_ROLES);
 
   // A visit cannot be in the future: a wrong instant from the browser falls back to now.
   const at = now();

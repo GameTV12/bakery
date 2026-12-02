@@ -2,7 +2,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vite
 import { getDb } from "@/db/client";
 import { recipeIngredients } from "@/db/schema";
 import { type Catalog, insertCatalog } from "../../tests/support/reservation-rows";
-import { customerCookie, staffCookie } from "../../tests/support/staff";
+import { bakerCookie, customerCookie, staffCookie } from "../../tests/support/staff";
 import * as actions from "./actions";
 import { getRecipe, setRecipe } from "./service";
 
@@ -20,6 +20,7 @@ const db = getDb();
 let catalog: Catalog;
 let owner: string;
 let customer: string;
+let baker: string;
 
 /** A form as the editor sends it: the Product, and one `name`, `amount` and `unit` per row. */
 function form(product: string, rows: [name: string, amount: string, unit: string][]): FormData {
@@ -36,6 +37,7 @@ function form(product: string, rows: [name: string, amount: string, unit: string
 beforeAll(async () => {
   owner = await staffCookie();
   customer = await customerCookie();
+  baker = await bakerCookie();
   catalog = await insertCatalog(db);
 });
 
@@ -84,6 +86,16 @@ describe("every recipe action is for Staff", () => {
       expect(error.digest).toContain("/staff/prihlaseni");
       expect(await db.select().from(recipeIngredients)).toEqual([]);
     });
+  });
+
+  it.each(ACTIONS)("$name redirects a baker to the Bake Plan and changes nothing", async ({ call }) => {
+    cookie = baker;
+
+    const error = await refusal(call);
+
+    expect(error.message).toBe("NEXT_REDIRECT");
+    expect(error.digest).toContain(";/staff/peceni;");
+    expect(await db.select().from(recipeIngredients)).toEqual([]);
   });
 
   it("lets Staff through every one of them", async () => {

@@ -8,9 +8,9 @@
 
 **Tests first:** the Staff route-protection test, extended with the baker role.
 
-- [ ] Staff have one of two roles: owner or baker.
-- [ ] A baker sees only the Bake Plan and its print view, and every other Staff route is refused for that role.
-- [ ] The seed creates the baker account, and its credentials go in the README.
+- [x] Staff have one of two roles: owner or baker.
+- [x] A baker sees only the Bake Plan and its print view, and every other Staff route is refused for that role.
+- [x] The seed creates the baker account, and its credentials go in the README.
 
 ## Comments
 

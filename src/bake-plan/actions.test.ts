@@ -1,8 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { eq } from "drizzle-orm";
 import { getDb } from "@/db/client";
 import { bakePlanVisits, user } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
-import { customerCookie, staffCookie } from "../../tests/support/staff";
+import { bakerCookie, customerCookie, staffCookie } from "../../tests/support/staff";
 import { markPlanSeen } from "./actions";
 import { lastPlanVisit } from "./visits";
 
@@ -58,6 +59,19 @@ describe("markPlanSeen", () => {
     await markPlanSeen("not-a-day", instant("13:00").toISOString());
     await markPlanSeen("", instant("13:00").toISOString());
     expect(await db.select().from(bakePlanVisits)).toEqual([]);
+  });
+
+  it("records the visit of a baker under the baker's own user id", async () => {
+    const own = cookie;
+    cookie = await bakerCookie();
+    const [{ id: bakerId }] = await db.select({ id: user.id }).from(user).where(eq(user.role, "baker"));
+
+    await markPlanSeen(DAY, instant("13:30").toISOString());
+    cookie = own;
+
+    expect(bakerId).not.toBe(staffId);
+    expect(await lastPlanVisit(db, bakerId, DAY)).toEqual(instant("13:30"));
+    expect(await lastPlanVisit(db, staffId, DAY)).toBeNull();
   });
 
   it.each([

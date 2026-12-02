@@ -103,6 +103,8 @@ The Staff screens use this owner account. It is public on purpose, because this 
 - Email: `majitel@bakery8.test`
 - Password: `bakery8-demo`
 
+There is a second Staff role, the baker, so the bakers' screen stays simple: email `pekar@bakery8.test`, password `bakery8-demo`. A baker sees only the Bake Plan (`/staff/peceni`) and its print view (`/staff/peceni/tisk`); the header shows only "Plán pečení". Every other Staff page sends a baker to the Bake Plan, every Staff API route and every other Staff action refuses a baker, and "new since your last visit" is the baker's own (per user id). The rule is deny by default: `getStaffMember` and `requireStaff` accept only the owner unless a caller passes `STAFF_ROLES` (`src/staff/roles.ts`), which only the Bake Plan pages, `markPlanSeen` and the sign-in page do; `mayOpen(role, pathname)` drives the proxy and the header.
+
 Sign in at `/staff/prihlaseni`. The reservations desk is `/staff` (a day is `/staff?den=YYYY-MM-DD`): Reservations waiting for confirmation come first, with Potvrdit and Odmítnout. The header of every Staff page links the screens:
 
 - **Rezervace** (`/staff`): the desk above.

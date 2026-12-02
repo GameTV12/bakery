@@ -6,7 +6,7 @@ import { redirect } from "next/navigation";
 import { getAuth } from "@/lib/auth";
 import { formText as text } from "@/lib/form-data";
 import { safeStaffPath, signInPath } from "@/staff/paths";
-import { isStaffRole } from "@/staff/session";
+import { isStaffRole } from "@/staff/roles";
 
 /**
  * The sign-in form. The session cookie is set by Better Auth's `nextCookies` plugin. A wrong

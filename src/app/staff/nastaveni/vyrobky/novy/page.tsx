@@ -28,7 +28,7 @@ export default async function NewProductPage() {
 
   return (
     <>
-      <StaffHeader name={staff.name} current="settings" />
+      <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <h1 className="mb-3 text-3xl font-bold">{t("newTitle")}</h1>

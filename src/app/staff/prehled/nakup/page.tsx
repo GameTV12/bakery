@@ -37,7 +37,7 @@ export default async function ShoppingListPage({ searchParams }: { searchParams:
 
   return (
     <>
-      <StaffHeader name={staff.name} current="overview" />
+      <StaffHeader name={staff.name} role={staff.role} current="overview" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
         <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
