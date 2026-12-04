@@ -1,3 +1,4 @@
+import { APICallError } from "ai";
 import { MockLanguageModelV4 } from "ai/test";
 import { describe, expect, it, vi } from "vitest";
 import { z } from "zod";
@@ -179,6 +180,18 @@ describe("the log of every model call", () => {
     expect(logs).toEqual([
       { name: "labels", model: failing.modelId, inputTokens: null, outputTokens: null, latencyMs: expect.any(Number), outcome: "failed" },
     ]);
+  });
+
+  it("makes one call and no retry of a 429 when `maxRetries` is 0", async () => {
+    const limited = new MockLanguageModelV4({
+      doGenerate: async () => {
+        throw new APICallError({ message: "rate limited", url: "https://gateway.test", requestBodyValues: {}, statusCode: 429, isRetryable: true });
+      },
+    });
+
+    await expect(createGatewayModel({ model: limited, maxRetries: 0 }).generate(call)).rejects.toThrow();
+
+    expect(limited.doGenerateCalls).toHaveLength(1);
   });
 
   it("reports an answer the schema does not accept as failed", async () => {

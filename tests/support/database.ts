@@ -5,9 +5,11 @@ import { runMigrations } from "../../src/db/migrate";
 /** Where the throwaway Postgres of `compose.yaml` and CI listens. */
 const SERVER = process.env.TEST_DATABASE_SERVER ?? "postgres://postgres:postgres@localhost:54329";
 
-/** Vitest and Playwright each get a database of their own. Env can override the URLs. */
+/** Vitest, Playwright and the AI eval each get a database of their own. Env can override the URLs. */
 export const VITEST_DATABASE_URL = process.env.TEST_DATABASE_URL ?? `${SERVER}/bakery_test`;
 export const E2E_DATABASE_URL = process.env.E2E_DATABASE_URL ?? `${SERVER}/bakery_e2e`;
+/** The AI eval script (`scripts/ai-eval.mts`) seeds the demo into this one. */
+export const EVAL_DATABASE_URL = process.env.EVAL_DATABASE_URL ?? `${SERVER}/bakery_eval_test`;
 
 /** The instant the e2e server and the e2e seed both treat as now (Prague time). Playwright's config and global setup share it. */
 export const E2E_FIXED_NOW = "2026-12-01T10:00:00+01:00";

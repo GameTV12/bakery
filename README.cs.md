@@ -131,7 +131,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
 
 ### Co tím dokázáno není
 
-- **AI ještě neběžela doopravdy.** Gateway vyžaduje uloženou kartu a tu tým zatím nemá, takže všechny testy používají náhražku modelu. Jak dobře se skutečný model drží pokynů, má ukázat [ticket s evaluací](.scratch/bakery8/issues/12-ai-eval-set.md), který postavený není.
+- **AI ještě neběžela doopravdy.** Gateway vyžaduje uloženou kartu a tu tým zatím nemá, takže všechny testy používají náhražku modelu. Jak dobře se skutečný model drží pokynů, má ukázat [ticket s evaluací](.scratch/bakery8/issues/12-ai-eval-set.md): sada otázek i skript jsou hotové ([docs/ai-eval.md](docs/ai-eval.md)), ale ze stejného důvodu zatím neběžely.
 - **Stripe, Deepgram, přihlášení přes Google a přes Telegram i bot** jsou otestované proti náhražkám a podepsaným nebo nahraným zprávám, ne proti skutečným službám.
 - **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí. Na skutečném telefonu ho zatím nikdo nezkusil.
 - **Fotky výrobků jsou neutrální zástupné obrázky**, také kvůli chybějící kartě.

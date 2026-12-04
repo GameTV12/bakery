@@ -18,6 +18,9 @@
 /test-results/
 /playwright-report/
 
+# the AI eval's raw results (npm run eval:ai)
+/eval-results/
+
 # misc
 .DS_Store
 *.pem

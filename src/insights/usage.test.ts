@@ -24,6 +24,11 @@ describe("the estimated cost", () => {
     expect(estimateCostUsd("openai/gpt-4o-mini", 1_000_000, 1_000_000)).toBeCloseTo(0.75, 10);
   });
 
+  it("has the list prices of the models of the eval set", () => {
+    expect(estimateCostUsd("google/gemini-2.5-flash-lite", 1_000_000, 1_000_000)).toBeCloseTo(0.5, 10);
+    expect(estimateCostUsd("alibaba/qwen3.7-flash", 1_000_000, 1_000_000)).toBeCloseTo(0.16, 10);
+  });
+
   it("is 0 for the fake model, and unknown for a model with no price", () => {
     expect(estimateCostUsd("fake", 5000, 5000)).toBe(0);
     expect(estimateCostUsd("someone/new-model", 5000, 5000)).toBeNull();

@@ -131,7 +131,7 @@ A small bakery should be able to try this for nothing, and so should we.
 
 ### What we know it does not prove
 
-- **The AI has not run for real.** The Gateway needs a card on file, which the team does not have yet, so every test uses a fake model. How well a real model follows the instructions is for the [evaluation ticket](.scratch/bakery8/issues/12-ai-eval-set.md), which is not built.
+- **The AI has not run for real.** The Gateway needs a card on file, which the team does not have yet, so every test uses a fake model. How well a real model follows the instructions is for the [evaluation ticket](.scratch/bakery8/issues/12-ai-eval-set.md): its eval set and script are built ([docs/ai-eval.md](docs/ai-eval.md)) but have not run, for the same reason.
 - **Stripe, Deepgram, Google sign-in, Telegram sign-in and the bot** are tested against fakes and signed or recorded payloads, not against the real services.
 - **The camera scanner** works in Chromium with a fake camera that sees the QR code. It has not been tried on a real phone yet.
 - **The Product photos are neutral placeholders**, for the same missing card.

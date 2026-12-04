@@ -15,6 +15,7 @@
     "db:migrate": "node --env-file-if-exists=.env.local --import tsx scripts/db-migrate.mts",
     "db:seed": "node --env-file-if-exists=.env.local --import tsx scripts/db-seed.mts",
     "photos": "node --env-file-if-exists=.env.local --import tsx scripts/generate-photos.mts",
+    "eval:ai": "node --env-file-if-exists=.env.local --import tsx scripts/ai-eval.mts",
     "telegram:setup": "node --env-file-if-exists=.env.local --import tsx scripts/telegram-setup.mts"
   },
   "dependencies": {

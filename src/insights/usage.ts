@@ -17,6 +17,8 @@ const PRICES: Record<string, { input: number; output: number }> = {
   "openai/gpt-4.1-mini": { input: 0.4, output: 1.6 },
   "openai/gpt-4.1-nano": { input: 0.1, output: 0.4 },
   "openai/gpt-4o-mini": { input: 0.15, output: 0.6 },
+  "google/gemini-2.5-flash-lite": { input: 0.1, output: 0.4 },
+  "alibaba/qwen3.7-flash": { input: 0.03, output: 0.13 },
   fake: { input: 0, output: 0 },
 };
 

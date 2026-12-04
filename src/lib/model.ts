@@ -80,10 +80,13 @@ async function timedAndLogged<T>(name: string, model: string, onCall: OnCall | u
 export function createGatewayModel({
   model,
   timeoutMs = DEFAULT_TIMEOUT_MS,
+  maxRetries = 1,
   onCall,
 }: {
   model: LanguageModel;
   timeoutMs?: number;
+  /** Retries of a failed request before the call fails; the burst test of the eval (ticket 12) sets 0 to see every 429. */
+  maxRetries?: number;
   onCall?: OnCall;
 }): Model {
   const modelId = typeof model === "string" ? model : model.modelId;
@@ -97,7 +100,7 @@ export function createGatewayModel({
           instructions: call.instructions,
           messages: call.messages,
           output: Output.object({ schema: call.schema, name: call.name }),
-          maxRetries: 1,
+          maxRetries,
           timeout: timeoutMs,
         });
         return { answer: result.output, inputTokens: result.usage.inputTokens ?? null, outputTokens: result.usage.outputTokens ?? null };
