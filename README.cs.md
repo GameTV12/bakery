@@ -15,7 +15,7 @@ Pojmy (rezervace, várka, uzávěrka, host...) vysvětluje [slovníček](GLOSSAR
 
 ### Co běží na webu dnes
 
-K 1. prosinci 2026 běží na webu starší verze: nabídka v češtině, košík a časy vyzvednutí. Rezervace, obrazovky obsluhy, asistent, Telegram, platby, hlas a další jazyky jsou hotové ve větvi `main`, ale ještě nejsou nasazené: čekají na klíče k externím službám. Do té doby lze vše vyzkoušet lokálně s vestavěnými náhražkami služeb, bez jediného účtu a klíče.
+Od 13. prosince 2026 běží na webu nejnovější `main` a každý push do `main` se nasadí sám. Web má nabídku v pěti jazycích, rezervace bez účtu s kódem k vyzvednutí, QR Platbu, AI asistenta v chatu (na bezplatném kreditu Gateway), obrazovky obsluhy a účet pekaře. Na webu zatím nejsou, protože jejich klíče nejsou nastavené: telegramový bot a Mini App, přihlášení přes Google nebo Telegram, platba kartou přes Stripe a hlasové zadání. Jsou hotové a otestované ve větvi `main` a lokální náhražky níže je ukážou bez účtu a klíče.
 
 ### Lokální spuštění bez klíčů
 

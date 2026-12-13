@@ -15,7 +15,7 @@ Words with a capital letter (Reservation, Bake Run, Cutoff, Guest...) are define
 
 ### What is live today
 
-As of 1 December 2026 the live site runs an older version: the menu in Czech, the cart and the pickup times. Reservations, the Staff screens, the assistant, Telegram, payments, voice and the other languages are finished on `main`, but not deployed yet: they wait for the keys of the outside services. Until then the way to try everything is to run it locally with built-in fakes, which needs no account and no key.
+Since 13 December 2026 the live site runs the latest `main`, and every push to `main` deploys it. It has the menu in five languages, Guest Reservations with a Pickup Code, QR Platba, the AI assistant in the chat (on the Gateway's free credit), the Staff screens and the Baker account. Not on the live site yet, because their keys are not set: the Telegram bot and Mini App, sign-in with Google or Telegram, card payments with Stripe, and voice input. They are finished and tested on `main`, and the local fakes below show them with no account and no key.
 
 ### Run it locally, with no keys
 
