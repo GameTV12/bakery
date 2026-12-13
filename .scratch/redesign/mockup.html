@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bakery8 redesign mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FBF6EE;--card:#fff;--ink:#2B1D14;--muted:#7A6656;--line:#EADFD2;--accent:#B4532A;--accent-ink:#fff;--soft:#F5E6DA;--soft-ink:#8A3D1E;--r:14px}
+*{box-sizing:border-box}
+body{margin:0;background:#E9E4DC;font-family:Inter,system-ui,sans-serif;color:var(--ink);font-size:15px}
+.note{max-width:1280px;margin:32px auto 8px;padding:0 16px;font:500 13px/1.4 Inter;color:#5d5248;text-transform:uppercase;letter-spacing:.06em}
+.frame{max-width:1280px;margin:0 auto;background:var(--bg);border:1px solid #d8cfc3;border-radius:10px;overflow:hidden;position:relative}
+.serif{font-family:Lora,Georgia,serif}
+header.top{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:14px 28px;background:rgba(251,246,238,.96);border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit}
+.brand b{font:600 22px Lora,serif;letter-spacing:-.01em}
+.addr{display:flex;align-items:center;gap:4px;color:var(--muted);font-size:13px;text-decoration:none;border-bottom:1px dashed #cdbfae}
+.addr:hover{color:var(--accent)}
+nav.right{display:flex;align-items:center;gap:6px}
+.navbtn{display:flex;align-items:center;gap:8px;padding:9px 14px;border-radius:999px;color:var(--ink);text-decoration:none;font-weight:500;font-size:14px;border:1px solid transparent;background:none;cursor:pointer;font-family:inherit}
+.navbtn:hover{background:var(--soft)}
+.navbtn.out{border-color:var(--line);background:#fff}
+.count{background:var(--accent);color:#fff;border-radius:999px;font-size:11px;padding:1px 7px;font-weight:600}
+.lang{position:relative}
+.dropdown{position:absolute;right:0;top:44px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:6px;min-width:180px;box-shadow:0 8px 24px rgba(60,30,10,.12);z-index:5}
+.dropdown a{display:flex;justify-content:space-between;padding:8px 10px;border-radius:8px;color:var(--ink);text-decoration:none;font-size:14px}
+.dropdown a:hover{background:var(--soft)} .dropdown a.on{font-weight:600;color:var(--accent)}
+main{padding:28px}
+h1{font:600 40px/1.1 Lora,serif;margin:6px 0 4px;letter-spacing:-.02em}
+.sub{color:var(--muted);margin:0 0 22px}
+.controls{display:grid;grid-template-columns:1fr 200px 200px;gap:10px;margin-bottom:22px}
+.field{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid var(--line);border-radius:12px;padding:0 14px;height:46px;color:var(--muted)}
+.field input,.field select{border:0;outline:0;font:inherit;color:var(--ink);background:transparent;width:100%;height:100%}
+.grid{display:grid;gap:18px;grid-template-columns:repeat(1,minmax(0,1fr))}
+@media(min-width:640px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(min-width:768px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1024px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.card{background:var(--card);border-radius:var(--r);overflow:hidden;border:1px solid var(--line);display:flex;flex-direction:column;transition:border-color .15s}
+.card:hover{border-color:#d9c6b3}
+.ph{aspect-ratio:4/3;position:relative;display:flex;align-items:center;justify-content:center;color:rgba(80,40,20,.35);font:500 12px Inter}
+.ph .il{position:absolute;left:8px;bottom:8px;background:rgba(255,255,255,.85);color:#6b5a4c;font-size:11px;padding:2px 7px;border-radius:6px}
+.body{padding:14px 16px 16px;display:flex;flex-direction:column;gap:6px;flex:1}
+.cat{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--soft-ink)}
+.name{font:600 18px/1.25 Lora,serif;margin:0}
+.desc{color:var(--muted);font-size:13.5px;line-height:1.45;margin:0;flex:1}
+.when{font-size:12.5px;color:#5b7a4a;display:flex;gap:6px;align-items:center}
+.row{display:flex;align-items:center;justify-content:space-between;margin-top:6px}
+.price{font-weight:600;font-size:16px}
+.add{background:var(--accent);color:#fff;border:0;border-radius:999px;padding:8px 16px;font:500 14px Inter;cursor:pointer}
+.add:hover{background:#9c4622}
+.stepper{display:flex;align-items:center;border:1px solid var(--accent);border-radius:999px;overflow:hidden}
+.stepper button{background:none;border:0;color:var(--accent);width:34px;height:34px;font-size:18px;cursor:pointer}
+.stepper.sm button{width:28px;height:28px;font-size:16px}
+.stepper span{min-width:22px;text-align:center;font-weight:600}
+.more{text-align:center;color:var(--muted);font-size:13px;margin:26px 0 8px}
+footer{border-top:1px solid var(--line);padding:18px 28px;color:var(--muted);font-size:13px;display:flex;justify-content:space-between}
+footer a{color:var(--muted)}
+.fab{position:absolute;right:24px;bottom:24px;display:flex;gap:10px}
+.fab button{width:56px;height:56px;border-radius:50%;border:1px solid var(--line);background:#fff;color:var(--ink);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;box-shadow:0 4px 14px rgba(60,30,10,.12)}
+.fab button.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.fab .badge{position:absolute;top:-4px;right:-4px;background:var(--accent);color:#fff;font-size:11px;font-weight:600;border-radius:999px;padding:2px 6px;border:2px solid var(--bg)}
+.fab button.active .badge{background:var(--ink)}
+.panel{position:absolute;right:24px;bottom:94px;width:400px;background:#fff;border:1px solid var(--line);border-radius:18px;box-shadow:0 12px 32px rgba(60,30,10,.16);overflow:hidden}
+.panel .ph-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--line);background:var(--soft)}
+.panel .ph-h b{font:600 17px Lora,serif;flex:1}
+.panel .ph-h a{font-size:13px;color:var(--soft-ink)}
+.tail{position:absolute;bottom:-8px;width:16px;height:16px;background:#fff;border-right:1px solid var(--line);border-bottom:1px solid var(--line);transform:rotate(45deg)}
+.line{display:flex;align-items:center;gap:12px;padding:10px 16px;border-bottom:1px solid #f3ece4}
+.thumb{width:44px;height:33px;border-radius:6px;flex:none}
+.line .n{flex:1;font-size:14px}.line .n small{display:block;color:var(--muted);font-size:12px}
+.x{border:0;background:none;color:var(--muted);cursor:pointer;font-size:18px;width:30px;height:30px;border-radius:50%}
+.x:hover{background:#f6ece3;color:var(--accent)}
+.total{display:flex;justify-content:space-between;padding:12px 16px;font-weight:600}
+.go{display:block;margin:0 16px 16px;text-align:center;background:var(--accent);color:#fff;border-radius:12px;padding:12px;text-decoration:none;font-weight:500}
+.msg{max-width:82%;padding:10px 13px;border-radius:14px;font-size:14px;line-height:1.45;margin:8px 16px}
+.msg.me{background:var(--accent);color:#fff;margin-left:auto;border-bottom-right-radius:4px}
+.msg.ai{background:#F6EFE7;border-bottom-left-radius:4px}
+.mini{display:flex;gap:10px;margin:4px 16px 8px;overflow:hidden}
+.mini div{border:1px solid var(--line);border-radius:10px;padding:8px;width:120px;font-size:12px}
+.compose{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--line)}
+.compose input{flex:1;border:1px solid var(--line);border-radius:999px;padding:10px 14px;font:inherit}
+.compose button{width:40px;height:40px;border-radius:50%;border:0;background:var(--accent);color:#fff}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:28px;max-width:1280px;margin:0 auto;padding:0 16px}
+.phone{width:375px;margin:0 auto;background:var(--bg);border:10px solid #2b2420;border-radius:36px;overflow:hidden;position:relative;min-height:700px}
+.phone header.top{padding:12px 14px}
+.phone .brand b{font-size:19px}
+.icon{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sheet{position:absolute;inset:0;background:rgba(43,29,20,.4);display:flex;align-items:flex-end}
+.sheet .in{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:10px 8px 24px}
+.sheet .grab{width:40px;height:4px;background:#ddd;border-radius:4px;margin:4px auto 12px}
+.sheet a{display:flex;align-items:center;gap:12px;padding:14px 16px;border-radius:12px;color:var(--ink);text-decoration:none;font-size:16px}
+.sheet a.on{background:var(--soft);color:var(--accent);font-weight:600}
+.box{background:#fff;border:1px solid var(--line);border-radius:var(--r);padding:20px;margin-bottom:16px}
+.box h3{font:600 20px Lora,serif;margin:0 0 12px}
+.chip{display:inline-block;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:0 6px 6px 0;font-size:13px}
+.chip.on{border-color:var(--accent);background:var(--soft);color:var(--soft-ink);font-weight:600}
+.inp{border:1px solid var(--line);border-radius:10px;padding:11px 12px;margin-bottom:10px;color:var(--muted);font-size:14px}
+.logos{display:flex;gap:28px;flex-wrap:wrap;max-width:1280px;margin:0 auto;padding:0 16px 60px}
+.logo-card{background:#fff;border:1px solid #d8cfc3;border-radius:12px;padding:20px 24px;display:flex;flex-direction:column;align-items:center;gap:12px;width:220px;font-size:13px;color:#5d5248}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="logoA" viewBox="0 0 64 64"><path d="M18 9v46" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/><path d="M27 10h9a11 11 0 0 1 0 22h-4m0 0h5a12 12 0 0 1 0 24h-10" stroke="currentColor" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" fill="none"/></symbol>
+  <symbol id="logoB" viewBox="0 0 64 64"><path d="M16 9v46" stroke="currentColor" stroke-width="7" stroke-linecap="round" fill="none"/><circle cx="31" cy="21" r="11" stroke="currentColor" stroke-width="7" fill="none"/><circle cx="32" cy="43" r="12.5" stroke="currentColor" stroke-width="7" fill="none"/></symbol>
+  <symbol id="ic-chat" viewBox="0 0 24 24"><path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/></symbol>
+  <symbol id="ic-cart" viewBox="0 0 24 24"><path d="M5 8h14l-1.5 11h-11z"/><path d="M9 8a3 3 0 0 1 6 0"/></symbol>
+  <symbol id="ic-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></symbol>
+  <symbol id="ic-pin" viewBox="0 0 24 24"><path d="M12 21s-7-6.5-7-12a7 7 0 0 1 14 0c0 5.5-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></symbol>
+  <symbol id="ic-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></symbol>
+  <symbol id="ic-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+  <symbol id="ic-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+  <symbol id="ic-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="ic-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></symbol>
+</svg>
+
+<p class="note">1 · Menu, desktop (lg: 4 cards) · cart widget open</p>
+<div class="frame" style="min-height:1020px">
+  <header class="top">
+    <div class="brand">
+      <svg width="40" height="40" style="color:var(--accent)"><use href="#logoA"/></svg>
+      <div>
+        <b>Bakery8</b><br>
+        <a class="addr" href="https://www.google.com/maps/search/?api=1&query=Ji%C5%99%C3%ADho%20z%20Pod%C4%9Bbrad%20metro" target="_blank"><svg class="icon" style="width:14px;height:14px"><use href="#ic-pin"/></svg>nám. J. z Poděbrad 0/0</a>
+      </div>
+    </div>
+    <nav class="right">
+      <a class="navbtn" href="#"><svg class="icon"><use href="#ic-chat"/></svg>AI asistent</a>
+      <a class="navbtn" href="#"><svg class="icon"><use href="#ic-cart"/></svg>Košík <span class="count">4</span></a>
+      <div class="lang">
+        <button class="navbtn out"><svg class="icon"><use href="#ic-globe"/></svg>CS<svg class="icon" style="width:16px;height:16px"><use href="#ic-down"/></svg></button>
+        <div class="dropdown">
+          <a class="on" href="#">Čeština <span>✓</span></a><a href="#">English</a><a href="#">Tiếng Việt</a><a href="#">Українська</a><a href="#">Русский</a>
+        </div>
+      </div>
+    </nav>
+  </header>
+  <main>
+    <h1>Dnes z pece</h1>
+    <p class="sub">Rezervujte si chleba, pečivo a dorty a vyzvedněte je čerstvé.</p>
+    <div class="controls">
+      <label class="field"><svg class="icon"><use href="#ic-search"/></svg><input placeholder="Hledat podle názvu…"></label>
+      <label class="field"><select><option>Typ: Vše</option><option>Chleby</option><option>Pečivo</option><option>Sladké pečivo</option><option>Slané pečivo</option><option>Dorty</option></select></label>
+      <label class="field"><select><option>Řazení: Doporučené</option><option>Cena: od nejnižší</option><option>Cena: od nejvyšší</option></select></label>
+    </div>
+    <div class="grid" id="grid"></div>
+    <p class="more">Načítání dalších 20 při posunu dolů…</p>
+  </main>
+  <footer><span>Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje.</span><span><a href="#">Zdroje fotografií</a> · <a href="#">Pro personál</a></span></footer>
+
+  <div class="panel" style="bottom:94px">
+    <div class="ph-h"><svg class="icon"><use href="#ic-cart"/></svg><b>Košík</b><a href="#">Otevřít celý</a></div>
+    <div class="line"><div class="thumb" style="background:#E8C9A0"></div><div class="n">Máslový croissant<small>39 Kč / ks</small></div><div class="stepper sm"><button>−</button><span>2</span><button>+</button></div><b style="width:52px;text-align:right">78 Kč</b><button class="x" aria-label="Odebrat">×</button></div><div class="line"><div class="thumb" style="background:#D9B68C"></div><div class="n">Rohlík<small>4 Kč / ks</small></div><div class="stepper sm"><button>−</button><span>1</span><button>+</button></div><b style="width:52px;text-align:right">4 Kč</b><button class="x" aria-label="Odebrat">×</button></div><div class="line"><div class="thumb" style="background:#C79A6C"></div><div class="n">Žitný chléb<small>59 Kč / ks</small></div><div class="stepper sm"><button>−</button><span>1</span><button>+</button></div><b style="width:52px;text-align:right">59 Kč</b><button class="x" aria-label="Odebrat">×</button></div>
+    <div class="total"><span>Celkem · 4 ks</span><span>141 Kč</span></div>
+    <a class="go" href="#">K rezervaci →</a>
+    <div class="tail" style="right:86px"></div>
+  </div>
+  <div class="fab">
+    <button class="active" aria-label="Košík"><svg class="icon" style="width:24px;height:24px"><use href="#ic-cart"/></svg><span class="badge">4</span></button>
+    <button aria-label="AI asistent"><svg class="icon" style="width:24px;height:24px"><use href="#ic-chat"/></svg></button>
+  </div>
+</div>
+
+<p class="note">2 · AI chat widget open (cart closed, chat button active)</p>
+<div class="frame" style="min-height:640px">
+  <div class="panel" style="bottom:94px;height:520px;display:flex;flex-direction:column">
+    <div class="ph-h"><svg class="icon"><use href="#ic-chat"/></svg><b>AI asistent</b><a href="#">Celá stránka ↗</a></div>
+    <div style="flex:1;overflow:hidden">
+      <div class="msg ai">Dobrý den! Co si dnes dáte? Můžu poradit nebo rovnou přidat do košíku.</div>
+      <div class="msg me">Něco slaného na zítřejší snídani pro 4 lidi</div>
+      <div class="msg ai">Doporučuji tyto – zítra od 7:00:</div>
+      <div class="mini"><div><div class="thumb" style="width:100%;height:60px;background:#D8B58A;margin-bottom:6px"></div>Pirožky s masem<br><b>29 Kč</b> <span style="color:var(--accent)">+ Přidat</span></div><div><div class="thumb" style="width:100%;height:60px;background:#E2C190;margin-bottom:6px"></div>Klobásník<br><b>32 Kč</b> <span style="color:var(--accent)">+ Přidat</span></div><div><div class="thumb" style="width:100%;height:60px;background:#C9A275;margin-bottom:6px"></div>Kaiserka<br><b>8 Kč</b></div></div>
+    </div>
+    <div class="compose"><input placeholder="Napište nebo nadiktujte…"><button aria-label="Mluvit"><svg class="icon"><use href="#ic-mic"/></svg></button></div>
+    <div class="tail" style="right:20px"></div>
+  </div>
+  <div class="fab">
+    <button aria-label="Košík"><svg class="icon" style="width:24px;height:24px"><use href="#ic-cart"/></svg><span class="badge">4</span></button>
+    <button class="active" aria-label="AI asistent"><svg class="icon" style="width:24px;height:24px"><use href="#ic-chat"/></svg></button>
+  </div>
+</div>
+
+<p class="note">3 · Phone: header with burger · burger open · language modal</p>
+<div class="two" style="grid-template-columns:repeat(3,1fr)">
+  <div class="phone">
+    <header class="top">
+      <div class="brand"><svg width="32" height="32" style="color:var(--accent)"><use href="#logoA"/></svg><div><b>Bakery8</b><br><a class="addr" href="#">nám. J. z Poděbrad 0/0</a></div></div>
+      <button class="navbtn" aria-label="Menu"><svg class="icon" style="width:24px;height:24px"><use href="#ic-menu"/></svg></button>
+    </header>
+    <div style="padding:16px">
+      <h1 style="font-size:30px">Dnes z pece</h1>
+      <label class="field" style="margin:12px 0 8px"><svg class="icon"><use href="#ic-search"/></svg><input placeholder="Hledat…"></label>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px"><label class="field"><select><option>Vše</option></select></label><label class="field"><select><option>Doporučené</option></select></label></div>
+      <div class="card"><div class="ph" style="background:#E8C9A0">foto<span class="il">ilustrační foto</span></div><div class="body"><span class="cat">Sladké pečivo</span><p class="name">Máslový croissant</p><p class="desc">Křupavý, z pravého másla.</p><div class="row"><span class="price">39 Kč</span><div class="stepper"><button>−</button><span>2</span><button>+</button></div></div></div></div>
+    </div>
+    <div class="fab" style="right:14px;bottom:14px"><button aria-label="Košík"><svg class="icon" style="width:24px;height:24px"><use href="#ic-cart"/></svg><span class="badge">4</span></button><button aria-label="AI"><svg class="icon" style="width:24px;height:24px"><use href="#ic-chat"/></svg></button></div>
+  </div>
+  <div class="phone">
+    <header class="top"><div class="brand"><svg width="32" height="32" style="color:var(--accent)"><use href="#logoA"/></svg><b>Bakery8</b></div><button class="navbtn">✕</button></header>
+    <div class="sheet" style="top:64px"><div class="in">
+      <div class="grab"></div>
+      <a href="#"><svg class="icon"><use href="#ic-chat"/></svg>AI asistent</a>
+      <a href="#"><svg class="icon"><use href="#ic-cart"/></svg>Košík <span class="count">4</span></a>
+      <a href="#"><svg class="icon"><use href="#ic-globe"/></svg>Jazyk · Čeština</a>
+      <a href="#"><svg class="icon"><use href="#ic-pin"/></svg>nám. J. z Poděbrad 0/0</a>
+    </div></div>
+  </div>
+  <div class="phone">
+    <header class="top"><div class="brand"><svg width="32" height="32" style="color:var(--accent)"><use href="#logoA"/></svg><b>Bakery8</b></div></header>
+    <div class="sheet" style="align-items:center;padding:20px;top:64px"><div class="in" style="border-radius:20px;padding:18px 8px">
+      <p class="serif" style="font-size:20px;font-weight:600;margin:0 16px 10px">Jazyk</p>
+      <a class="on" href="#">Čeština</a><a href="#">English</a><a href="#">Tiếng Việt</a><a href="#">Українська</a><a href="#">Русский</a>
+    </div></div>
+  </div>
+</div>
+
+<p class="note">4 · Cart page /kosik (the reservation itself)</p>
+<div class="frame">
+  <header class="top"><div class="brand"><svg width="40" height="40" style="color:var(--accent)"><use href="#logoA"/></svg><div><b>Bakery8</b><br><span class="addr">nám. J. z Poděbrad 0/0</span></div></div><nav class="right"><a class="navbtn" href="#"><svg class="icon"><use href="#ic-chat"/></svg>AI asistent</a><a class="navbtn" style="background:var(--soft)" href="#"><svg class="icon"><use href="#ic-cart"/></svg>Košík <span class="count">4</span></a><button class="navbtn out">CS</button></nav></header>
+  <main style="display:grid;grid-template-columns:1.3fr 1fr;gap:24px;max-width:1100px;margin:0 auto">
+    <div>
+      <h1 style="font-size:34px;margin-bottom:18px">Košík</h1>
+      <div class="box">
+        <h3>Rezervace 1 · zítra</h3>
+        <div class="line" style="padding:10px 0"><div class="thumb" style="background:#E8C9A0"></div><div class="n">Máslový croissant</div><div class="stepper"><button>−</button><span>2</span><button>+</button></div><b style="width:64px;text-align:right">78 Kč</b></div>
+        <div class="line" style="padding:10px 0"><div class="thumb" style="background:#D9B68C"></div><div class="n">Rohlík</div><div class="stepper"><button>−</button><span>1</span><button>+</button></div><b style="width:64px;text-align:right">4 Kč</b></div>
+        <p style="margin:14px 0 8px;font-weight:500">Čas vyzvednutí</p>
+        <span class="chip">7:00</span><span class="chip on">7:15</span><span class="chip">7:30</span><span class="chip">7:45</span><span class="chip">8:00</span>
+      </div>
+      <div class="box">
+        <h3>Rezervace 2 · pozítří</h3>
+        <div class="line" style="padding:10px 0"><div class="thumb" style="background:#C79A6C"></div><div class="n">Medovník (na objednávku)</div><div class="stepper"><button>−</button><span>1</span><button>+</button></div><b style="width:64px;text-align:right">420 Kč</b></div>
+      </div>
+    </div>
+    <div>
+      <div class="box" style="background:var(--soft);border-color:#ecd3c1">
+        <p style="margin:0 0 10px;font-weight:500">Přihlaste se, nebo pokračujte jako host</p>
+        <span class="chip" style="background:#fff">Google</span><span class="chip" style="background:#fff">Telegram</span>
+      </div>
+      <div class="box">
+        <h3>Kontakt</h3>
+        <div class="inp">Jméno</div><div class="inp">Telefon</div><div class="inp">Poznámka (nepovinné)</div>
+        <div class="total" style="padding:6px 0 14px"><span>Celkem</span><span>502 Kč</span></div>
+        <a class="go" style="margin:0" href="#">Rezervovat</a>
+      </div>
+    </div>
+  </main>
+</div>
+
+<p class="note">5 · Logo: B + 8 (pick one)</p>
+<div class="logos">
+  <div class="logo-card"><svg width="88" height="88" style="color:var(--ink)"><use href="#logoA"/></svg><b>A · stem + 3</b>Open bowls: reads as "B", hints 8</div>
+  <div class="logo-card"><svg width="88" height="88" style="color:var(--accent)"><use href="#logoB"/></svg><b>B · stem + 8</b>Closed loops: clearly an 8 on a stem</div>
+  <div class="logo-card"><div style="width:88px;height:88px;border-radius:22px;background:var(--accent);display:flex;align-items:center;justify-content:center"><svg width="64" height="64" style="color:#fff"><use href="#logoA"/></svg></div><b>C · A in a tile</b>Favicon and app icon</div>
+  <div class="logo-card"><div style="display:flex;align-items:center;gap:10px"><svg width="44" height="44" style="color:var(--accent)"><use href="#logoA"/></svg><span style="font:600 28px Lora,serif;color:var(--ink)">Bakery8</span></div><b>Lockup</b>Header</div>
+</div>
+
+<script>
+const items=[["Chleby","Žitný chléb","Kváskový, s kmínem.",59,"#C79A6C"],["Pečivo","Rohlík","Klasika na snídani.",4,"#D9B68C"],["Sladké pečivo","Máslový croissant","Křupavý, z pravého másla.",39,"#E8C9A0"],["Slané pečivo","Pirožky s masem","Smažené, s hovězím.",29,"#D8B58A"],["Dorty","Medovník","Na objednávku, 8 porcí.",420,"#B88A5E"],["Pečivo","Kaiserka","Hvězdička se sezamem.",8,"#C9A275"],["Sladké pečivo","Makový koláč","Domácí, s povidly.",22,"#A98767"],["Slané pečivo","Bánh mì bageta","Lehká vietnamská bageta.",18,"#E2C190"]];
+const g=document.getElementById('grid');
+items.forEach((p,i)=>{g.insertAdjacentHTML('beforeend',`<div class="card"><div class="ph" style="background:${p[4]}">foto<span class="il">ilustrační foto</span></div><div class="body"><span class="cat">${p[0]}</span><p class="name">${p[1]}</p><p class="desc">${p[2]}</p><span class="when"><svg class="icon" style="width:14px;height:14px"><use href="#ic-clock"/></svg>${p[0]==='Dorty'?'pozítří od 10:00':'zítra od 7:00'}</span><div class="row"><span class="price">${p[3]} Kč</span>${i===2?'<div class="stepper"><button>−</button><span>2</span><button>+</button></div>':'<button class="add">Přidat</button>'}</div></div></div>`)});
+</script>
+</body>
+</html>

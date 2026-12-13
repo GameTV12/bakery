@@ -28,6 +28,14 @@ _Avoid_: Operator, admin, employee, user
 Something the bakery bakes and sells, such as a bread, a pastry or a cake (Czech: _výrobek_).
 _Avoid_: Dish, item, menu item, goods
 
+**Category**:
+The group a **Product** belongs to on the menu, such as breads, rolls, sweet pastry, savoury pastry or cakes (Czech: _kategorie_). Every **Product** is in exactly one.
+_Avoid_: Type, section, kind
+
+**Cart**:
+The **Products** a **Customer** has picked on the website but not yet reserved (Czech: _košík_). Sending it makes one **Reservation**, or one per part when the **Customer** has split it to pick up some **Products** at another time.
+_Avoid_: Basket, order, bag
+
 **Reservation**:
 A **Customer**'s request that the bakery set aside specific **Products** for pickup at one chosen date and time. The owner's own word for it (Czech: _rezervace_).
 _Avoid_: Order, objednávka, booking, pre-order

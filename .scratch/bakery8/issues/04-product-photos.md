@@ -23,3 +23,5 @@
   - The 42 photos are neutral placeholders, so the first acceptance box stays open. The Vercel AI Gateway answered 403 ("requires a valid credit card on file") because the team has no card yet, and on 2026-11-29 the user chose placeholders for now.
   - To finish box 1: add the card (setup wizard, AI Gateway stage), run `npm run photos -- rohlik` first and look at the result, then `npm run photos` for all 42 (USD 0.007 each at the Gateway catalog price of 2026-11-29, where the model is in the free tier: about USD 0.30 of the free credit), look at the photos, tick box 1 and commit them.
   - Production is deployed and seeded (2026-11-29). `vercel deploy --prod --yes` applied migration 0002 to Neon during the build (`vercel.json`), then `npm run db:seed` linked the photos. https://bakery8.vercel.app shows the 42 placeholders, lazy-loaded and labelled. After the real photos are generated, they need another deploy; the paths stay the same, so no reseed is needed.
+
+- From the redesign (2026-12-14): box 1 moves to `.scratch/redesign/issues/06-stock-photos-and-credits.md`, which replaces the AI photos with free stock photos and a credits page.
