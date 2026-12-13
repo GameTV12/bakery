@@ -131,7 +131,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
 
 ### Co tím dokázáno není
 
-- **AI ještě neběžela doopravdy.** Gateway vyžaduje uloženou kartu a tu tým zatím nemá, takže všechny testy používají náhražku modelu. Jak dobře se skutečný model drží pokynů, má ukázat [ticket s evaluací](.scratch/bakery8/issues/12-ai-eval-set.md): sada otázek i skript jsou hotové ([docs/ai-eval.md](docs/ai-eval.md)), ale ze stejného důvodu zatím neběžely.
+- **Se skutečným modelem se AI potkává jen v evaluaci.** Všechny testy používají náhražku modelu. [Evaluace](docs/ai-eval.md) poslala 45 dotazů v šesti jazycích třem modelům na bezplatném tarifu Gateway: `gpt-4.1-mini` našel správný výrobek v 96 % případů zhruba za 3 s a zůstává výchozím modelem. Občas ale odpoví „to nepečeme“, aniž by dotaz zapsal do seznamu pro majitele.
 - **Stripe, Deepgram, přihlášení přes Google a přes Telegram i bot** jsou otestované proti náhražkám a podepsaným nebo nahraným zprávám, ne proti skutečným službám.
 - **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí. Na skutečném telefonu ho zatím nikdo nezkusil.
 - **Fotky výrobků jsou neutrální zástupné obrázky**, také kvůli chybějící kartě.

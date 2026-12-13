@@ -45,6 +45,8 @@ export type Failure = "rate_limited" | "other";
 
 /** One case run on one model. `calls`, `latencyMs` and the tokens are those of all the case's messages. */
 export type EvalRow = CallSpend & {
+  /** The case's id in `cases.ts`, to find the row again in the raw JSON. */
+  caseId: string;
   model: string;
   language: EvalLanguage;
   hits: Hit[];

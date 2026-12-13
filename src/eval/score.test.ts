@@ -57,6 +57,7 @@ describe("scoreCase", () => {
 });
 
 const row = (over: Partial<EvalRow>): EvalRow => ({
+  caseId: "case-1",
   model: "openai/gpt-4.1-mini",
   language: "cs",
   hits: [{ top1: true, top4: true }],

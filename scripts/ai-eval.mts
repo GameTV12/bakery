@@ -19,13 +19,14 @@ import { E2E_FIXED_NOW, EVAL_DATABASE_URL, ensureDatabase, migrateDatabase, rese
 // It calls real models through the Vercel AI Gateway and spends credit, so it is not part of `npm test` or CI.
 // It never touches the app's database: it seeds the demo into its own, EVAL_DATABASE_URL (default: the Docker test
 // server's bakery_eval_test, see `npm run test:db`), with the clock fixed at the e2e instant.
-// Options: --models a,b  the models to compare;  --pause-ms N  the pause before every request of the set (default 2000,
-// so that the free tier's 429s do not lower the accuracy);  --burst [model]  send 10 real-size requests, one every 6 seconds.
+// Options: --models a,b  the models to compare;  --pause-ms N  the pause before every request of the set (default 13000:
+// the free tier allows 5 requests per minute per model, so 429s would lower the accuracy);  --burst [model]  send 10
+// real-size requests, one every 6 seconds.
 
 const DEFAULT_MODELS = ["openai/gpt-4.1-mini", "google/gemini-2.5-flash-lite", "alibaba/qwen3.7-flash"];
 const BURST_REQUESTS = 10;
 const BURST_GAP_MS = 6_000;
-const DEFAULT_PAUSE_MS = 2_000;
+const DEFAULT_PAUSE_MS = 13_000;
 
 /** The Gateway refused the key or the team (401 or 403): nothing else in this run can work. */
 class GatewayRefused extends Error {
@@ -103,6 +104,8 @@ async function prepare() {
 async function runEval(models: string[], pauseMs: number): Promise<void> {
   const { catalog, availability, slugById } = await prepare();
   const rows: EvalRow[] = [];
+  /** For the raw JSON only: what the engine answered in the last turn of each case, to debug a row by hand. */
+  const answers: { caseId: string; model: string; kind: string; reply: string; cards: { slug: string; phrase: string }[]; notices: string[] }[] = [];
   let first = true;
 
   for (const modelId of models) {
@@ -133,7 +136,7 @@ async function runEval(models: string[], pauseMs: number): Promise<void> {
       let conversation = emptyConversation();
       let last: Turn | null = null;
       for (const text of evalCase.messages) {
-        // A pause before every request, so that the free tier's rate limit does not lower the accuracy.
+        // A pause before every request: the free tier allows 5 requests per minute per model, and a 429 would lower the accuracy.
         if (!first) await sleep(pauseMs);
         first = false;
         failure = null;
@@ -144,13 +147,11 @@ async function runEval(models: string[], pauseMs: number): Promise<void> {
       }
       if (!last) continue;
 
-      const hits = scoreCase(evalCase.expected, {
-        kind: last.kind,
-        cards: last.cards.map((card) => ({ slug: slugById.get(card.product.id) ?? `#${card.product.id}`, phrase: card.phrase })),
-        notices: last.notices,
-      });
+      const cards = last.cards.map((card) => ({ slug: slugById.get(card.product.id) ?? `#${card.product.id}`, phrase: card.phrase }));
+      const hits = scoreCase(evalCase.expected, { kind: last.kind, cards, notices: last.notices });
       const failed: Failure | null = last.kind === "overloaded" ? (statusOf(failure) === 429 ? "rate_limited" : "other") : null;
-      rows.push({ model: modelId, language: evalCase.language, hits, ...spent, failure: failed });
+      rows.push({ caseId: evalCase.id, model: modelId, language: evalCase.language, hits, ...spent, failure: failed });
+      answers.push({ caseId: evalCase.id, model: modelId, kind: last.kind, reply: last.reply, cards, notices: last.notices.map((notice) => notice.kind) });
       const mark = hits.every((hit) => hit.top1) ? "top-1" : hits.some((hit) => hit.top4) ? "top-4" : "miss";
       console.log(`${modelId}  ${evalCase.id}  ${mark}  ${spent.latencyMs} ms${failed ? `  (${failed})` : ""}`);
     }
@@ -158,7 +159,7 @@ async function runEval(models: string[], pauseMs: number): Promise<void> {
 
   const summary = summarize(rows);
   console.log(`\n${formatMarkdown(summary)}`);
-  console.log(`Raw rows: ${writeResults(stamp(), { at: new Date().toISOString(), models, pauseMs, rows, summary })}`);
+  console.log(`Raw rows: ${writeResults(stamp(), { at: new Date().toISOString(), models, pauseMs, rows, answers, summary })}`);
 }
 
 type BurstResult = {
