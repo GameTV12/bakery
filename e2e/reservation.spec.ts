@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { serialize } from "../src/lib/cart";
 import { FAKE_TURNSTILE_TOKEN } from "../src/lib/turnstile";
 import { fillIn, openCart, parts, quantity, reserve } from "../tests/support/cart-page";
-import { findCard } from "../tests/support/menu";
+import { addToCart, findCard } from "../tests/support/menu";
 import { decodeQr } from "../tests/support/qr";
 
 // The demo seed at the fixed instant, Tuesday 2026-12-01 10:00 Prague time. Every test that creates
@@ -12,7 +12,8 @@ import { decodeQr } from "../tests/support/qr";
 // fixed instant, so all of them fall in one window. This file makes 7 checkout attempts per run
 // (reservation 1, over-limit 1, the card button 1, race 2 for the second customer A and 1 for B, call-us 1), and
 // mini-app.spec.ts makes 2 (a reservation, and one with expired init data), and widgets.spec.ts makes 1 (the Cart
-// widget's test reserves), which leaves no room. Keep the total at 10 or fewer.
+// widget's test reserves), which leaves no room. Keep the total at 10 or fewer. The test of a split Cart (the last
+// describe) comes from an IP of its own, so its two Reservations take two of that IP's ten and none of these.
 test.use({ locale: "cs-CZ" });
 
 const card = (page: Page, name: string) =>
@@ -38,6 +39,9 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   await expect(cartRegion(page)).toContainText("Houska");
 
   await reserve(page);
+
+  // The Cart is empty now: the floating button has no count (the header's item is in the burger's sheet on a phone).
+  await expect(page.getByRole("button", { name: "Košík", exact: true })).toBeVisible();
 
   await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
   const code = (await page.getByTestId("pickup-code").textContent())!;
@@ -231,6 +235,60 @@ test("a Customer who loses the race for the last pieces gets the next time and k
   await expect(page.getByTestId("status")).toHaveText("Čeká na potvrzení");
   await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
   await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+});
+
+test.describe("a split Cart reserved with one press", () => {
+  // Its own IP (Next keeps a forwarded-for header that the request has), so its two checkouts do not use the ten that the other files share.
+  test.use({ extraHTTPHeaders: { "x-forwarded-for": "198.51.100.8" } });
+
+  test("makes a Reservation for each part, which link to each other, and cancelling one keeps the link", async ({ page }) => {
+    await page.goto("/");
+    await addToCart(page, "Rohlík");
+    await addToCart(page, "Čokoládový dort");
+    await openCart(page);
+    await parts(page).getByRole("button", { name: "Rozdělit na 2 rezervace" }).click();
+    await expect(parts(page)).toHaveCount(2);
+
+    // One contact box, one button, and a row for each part.
+    const contact = page.getByRole("region", { name: "Kontaktní údaje", exact: true });
+    await expect(contact).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Rezervovat", exact: true })).toHaveCount(1);
+    await expect(contact.getByRole("listitem")).toHaveCount(2);
+    await expect(contact.getByRole("listitem").nth(0)).toContainText("Rezervace 1");
+    await expect(contact.getByRole("listitem").nth(1)).toContainText("Rezervace 2");
+
+    await reserve(page);
+
+    // The Cart is empty now: the floating button has no count.
+    await expect(page.getByRole("button", { name: "Košík", exact: true })).toBeVisible();
+
+    // Rohlík's page: confirmed, with a link to the cake's Reservation. The cake is 690 Kč, over the Guest limit.
+    await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
+    const rohlikUrl = page.url();
+    const others = page.getByRole("region", { name: "Další rezervace z tohoto košíku", exact: true });
+    await expect(others).toContainText("Každá má vlastní kód rezervace.");
+    await expect(others.getByRole("link")).toHaveCount(1);
+    await expect(others.getByRole("link")).toHaveText(/^Rezervace R-\d{4} · so 5\. 12\. v 9:00 · Čeká na potvrzení$/);
+
+    // The cake's page links back.
+    await others.getByRole("link").click();
+    await expect(page).not.toHaveURL(rohlikUrl);
+    await expect(page.getByTestId("status")).toHaveText("Čeká na potvrzení");
+    await expect(others.getByRole("link")).toHaveText(/^Rezervace R-\d{4} · dnes v 10:00 · Potvrzeno$/);
+
+    // Cancelling the cake keeps the box.
+    await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
+    await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+    await expect(others.getByRole("link")).toHaveText(/^Rezervace R-\d{4} · dnes v 10:00 · Potvrzeno$/);
+
+    // Back to Rohlík's, which now shows the cancelled cake, and cancel it too.
+    await others.getByRole("link").click();
+    await expect(page).toHaveURL(rohlikUrl);
+    await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
+    await expect(others.getByRole("link")).toHaveText(/^Rezervace · so 5\. 12\. v 9:00 · Zrušeno$/);
+    await page.getByRole("button", { name: "Zrušit rezervaci" }).click();
+    await expect(page.getByTestId("status")).toHaveText("Zrušeno");
+  });
 });
 
 test.describe("an unknown confirmation link", () => {

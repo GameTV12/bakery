@@ -23,9 +23,9 @@ import { loadSettings } from "@/settings/service";
 export const dynamic = "force-dynamic";
 
 /**
- * The Cart page: on the left one box per part of the Cart (its lines and pickup), on the right the sign-in and, for each part
- * that can be reserved, a contact box with the checkout form. On a phone the columns stack in that order. Each part is
- * reserved on its own.
+ * The Cart page: on the left one box per part of the Cart (its lines and pickup), on the right the sign-in and one contact
+ * box with the checkout form, whatever the number of parts. One press reserves every part (all or none). While a part cannot
+ * be reserved the form stays, with its button disabled and the reason. On a phone the columns stack in that order.
  */
 export default async function CartPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   const locale = await getLocale();
@@ -67,14 +67,16 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
     failed: tCheckout("failed"),
     payByCard: tCheckout("payByCard"),
     total: t("total"),
+    blocked: tCheckout("blocked"),
   };
 
   const parts = state.carts.map((cart, cartIndex) => {
     const plan = planCart(input, cart.lines, cart.pickup);
     const total = linesTotal(cart.lines, products);
 
+    // The card button is on the form only when the Cart has one part: one press can go to one Stripe page.
     let cardHint: string | undefined;
-    if (card.available && total >= CARD_MIN_MINOR && total <= prepaidMax) {
+    if (state.carts.length === 1 && card.available && total >= CARD_MIN_MINOR && total <= prepaidMax) {
       const cutoffs = plan.lines.flatMap((line) => (line.run ? [line.run.cutoffAt] : []));
       const earliest = cutoffs.length > 0 ? new Date(Math.min(...cutoffs.map((c) => c.getTime()))) : null;
       const refund =
@@ -125,34 +127,30 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
 
           <div className="space-y-4">
             <CustomerSignIn customer={customer} providers={identity.providers} failed={error !== undefined} />
-            {/* Each form keeps its place (the key is the part's index) when the pickup moves, so what was typed survives. */}
-            {parts.map(({ cartIndex, plan, total, cardHint, reservable }) => {
-              const { pickup } = plan;
-              if (!reservable || !pickup) return null;
-              const heading =
-                parts.length > 1
-                  ? `${tCheckout("contact")} · ${t("reservation", { number: cartIndex + 1 })}`
-                  : tCheckout("contact");
-              return (
-                <section key={cartIndex} aria-labelledby={`contact-${cartIndex}`} className={BOX}>
-                  <h2 id={`contact-${cartIndex}`} className={BOX_HEADING}>
-                    {heading}
-                  </h2>
-                  <CheckoutForm
-                    cartIndex={cartIndex}
-                    date={pickup.date}
-                    time={pickup.time}
-                    turnstile={turnstile.widget}
-                    locale={locale}
-                    labels={checkoutLabels}
-                    defaultName={customer?.name}
-                    defaultPhone={customer?.phone ?? undefined}
-                    cardHint={cardHint}
-                    total={formatPrice(total, locale)}
-                  />
-                </section>
-              );
-            })}
+            {parts.length > 0 && (
+              <section aria-labelledby="contact" className={BOX}>
+                <h2 id="contact" className={BOX_HEADING}>
+                  {tCheckout("contact")}
+                </h2>
+                {/* One form for the whole Cart. It stays mounted when a pickup moves, so what was typed survives. */}
+                <CheckoutForm
+                  parts={parts.map(({ cartIndex, plan, total }) => ({
+                    cartIndex,
+                    pickup: plan.pickup,
+                    title: parts.length > 1 ? t("reservation", { number: cartIndex + 1 }) : null,
+                    total: formatPrice(total, locale),
+                  }))}
+                  blocked={parts.some((part) => !part.reservable)}
+                  turnstile={turnstile.widget}
+                  locale={locale}
+                  labels={checkoutLabels}
+                  defaultName={customer?.name}
+                  defaultPhone={customer?.phone ?? undefined}
+                  cardHint={parts[0].cardHint}
+                  total={formatPrice(parts.reduce((sum, part) => sum + part.total, 0), locale)}
+                />
+              </section>
+            )}
           </div>
         </div>
       </div>

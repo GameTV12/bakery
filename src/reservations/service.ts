@@ -180,6 +180,54 @@ export async function createReservation(
   });
 }
 
+export type CreateManyResult =
+  | { kind: "created"; created: Extract<CreateResult, { kind: "created" }>[] }
+  /** The input at `index` was not created, so nothing was: `result` says why. */
+  | { kind: "failed"; index: number; result: Exclude<CreateResult, { kind: "created" }> };
+
+/** Thrown inside the transaction of `createReservations` to roll it back; caught outside it. */
+class PartFailed extends Error {
+  constructor(
+    readonly index: number,
+    readonly result: Exclude<CreateResult, { kind: "created" }>,
+  ) {
+    super("A Reservation of the batch was not created");
+  }
+}
+
+/**
+ * Creates a Reservation for every input, in order, in one transaction: all of them or none. The first that is not
+ * created rolls everything back and is reported with its index. Every bake-run lock of every input is taken first,
+ * in the one sorted order of `lockBakeRuns`, so two batches never wait for each other in a circle. Each
+ * `createReservation` then runs as a savepoint of the transaction, and sees the pieces of the ones before it.
+ */
+export async function createReservations(
+  db: Pick<Database, "transaction">,
+  inputs: NewReservation[],
+  options: CreateOptions = {},
+): Promise<CreateManyResult> {
+  const lockable = inputs.filter((input) => isPickupShape(input.pickup));
+  try {
+    return await db.transaction(async (tx): Promise<CreateManyResult> => {
+      await lockBakeRuns(
+        tx,
+        [...new Set(lockable.flatMap((input) => input.lines.map((l) => l.productId)))],
+        [...new Set(lockable.map((input) => input.pickup.date))],
+      );
+      const created: Extract<CreateResult, { kind: "created" }>[] = [];
+      for (const [index, input] of inputs.entries()) {
+        const result = await createReservation(tx, input, options);
+        if (result.kind !== "created") throw new PartFailed(index, result);
+        created.push(result);
+      }
+      return { kind: "created", created };
+    });
+  } catch (error) {
+    if (error instanceof PartFailed) return { kind: "failed", index: error.index, result: error.result };
+    throw error;
+  }
+}
+
 /** The limits and the Customer's standing (the trust rule, ADR 0002) decide what happens to a Reservation. */
 async function decideForCustomer(
   tx: Tx,

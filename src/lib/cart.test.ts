@@ -8,12 +8,13 @@ import {
   keepProducts,
   lastLineOf,
   linesTotal,
+  MAX_CARTS,
   parse,
   parseCart,
   pieceCount,
   productPieces,
   remove,
-  removeCart,
+  removeCarts,
   serialize,
   serializeCart,
   setQuantity,
@@ -110,21 +111,28 @@ describe("remove", () => {
   });
 });
 
-describe("removeCart", () => {
-  it("removes a whole cart, as after its checkout, and keeps the others in order", () => {
+describe("removeCarts", () => {
+  it("removes whole carts, as after their checkout, and keeps the others in order", () => {
     const state = stateOf(cartOf([1, 1]), cartOf([2, 1], [3, 4]), cartOf([5, 1]));
-    expect(removeCart(state, 1)).toEqual(stateOf(cartOf([1, 1]), cartOf([5, 1])));
+    expect(removeCarts(state, [1])).toEqual(stateOf(cartOf([1, 1]), cartOf([5, 1])));
+    expect(removeCarts(state, [2, 0])).toEqual(stateOf(cartOf([2, 1], [3, 4])));
   });
 
-  it("empties the state when the only cart goes", () => {
-    expect(removeCart(stateOf(cartOf([1, 1])), 0)).toEqual(emptyCart());
+  it("empties the state when every cart goes", () => {
+    expect(removeCarts(stateOf(cartOf([1, 1]), cartOf([2, 1])), [0, 1])).toEqual(emptyCart());
   });
 
   it("ignores an index that is not there", () => {
     const state = stateOf(cartOf([1, 1]));
-    expect(removeCart(state, 1)).toEqual(state);
-    expect(removeCart(state, -1)).toEqual(state);
+    expect(removeCarts(state, [1, -1])).toEqual(state);
+    expect(removeCarts(state, [])).toEqual(state);
   });
+});
+
+it("holds at most MAX_CARTS carts when it reads a cookie", () => {
+  const raw = JSON.stringify({ c: Array.from({ length: MAX_CARTS + 3 }, () => ({ l: [[1, 1]], p: null })) });
+  expect(MAX_CARTS).toBe(10);
+  expect(parse(raw).carts).toHaveLength(MAX_CARTS);
 });
 
 describe("choosePickup", () => {

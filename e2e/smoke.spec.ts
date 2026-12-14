@@ -91,9 +91,8 @@ test.describe("cart", () => {
     await expect(first).toContainText("Vyzvednutí: dnes v 10:00");
     await expect(second).toContainText("Čokoládový dort");
     await expect(second).toContainText("Vyzvednutí: so 5. 12. v 9:00");
-    // Each part has its own contact box, in the order of the parts.
-    await expect(page.getByRole("region", { name: "Kontaktní údaje · Rezervace 1", exact: true })).toBeVisible();
-    await expect(page.getByRole("region", { name: "Kontaktní údaje · Rezervace 2", exact: true })).toBeVisible();
+    // The parts are separate boxes, but there is one contact box for all of them.
+    await expect(page.getByRole("region", { name: "Kontaktní údaje", exact: true })).toHaveCount(1);
 
     await page.reload();
     await expect(first).toContainText("Vyzvednutí: dnes v 10:00");

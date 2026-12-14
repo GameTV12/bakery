@@ -8,7 +8,7 @@ import { type Pickup, runFor } from "@/lib/availability";
 import { resetClock, setNow } from "@/lib/clock";
 import { listDay } from "./desk";
 import { createFakeCard } from "@/payments/stripe-fake";
-import { cancelReservation, createReservation, getReservation, type NewReservation } from "./service";
+import { cancelReservation, createReservation, createReservations, getReservation, type NewReservation } from "./service";
 
 const db = getDb();
 const card = createFakeCard();
@@ -302,6 +302,61 @@ describe("the race for the last pieces", () => {
       expect(other).toEqual({ kind: "unavailable", next: { date: "2026-12-01", time: "14:30" }, productIds: [scarce] });
     }
     expect(await available(scarce, pickup)).toBe(0);
+  });
+});
+
+describe("creating several Reservations at once", () => {
+  const tomorrow = { date: "2026-12-02", time: "12:00" };
+  const later = { date: "2026-12-03", time: "15:00" };
+
+  it("creates every input, each with its own code, pickup and items", async () => {
+    const result = await createReservations(db, [
+      request({ lines: [{ productId: rohlik, quantity: 2 }], pickup: tomorrow }),
+      request({ lines: [{ productId: at50Kc, quantity: 1 }], pickup: later }),
+    ]);
+    if (result.kind !== "created") throw new Error(`Expected created, got ${JSON.stringify(result)}`);
+    expect(result.created).toHaveLength(2);
+    expect(result.created[0].pickupCode).not.toBe(result.created[1].pickupCode);
+
+    const [first, second] = await Promise.all(result.created.map((c) => getReservation(db, c.accessToken)));
+    expect(first).toMatchObject({ pickup: tomorrow, items: [{ productId: rohlik, quantity: 2 }] });
+    expect(second).toMatchObject({ pickup: later, items: [{ productId: at50Kc, quantity: 1 }] });
+  });
+
+  it.each([
+    { label: "over 2,500 Kč", second: () => request({ lines: [{ productId: at250Kc, quantity: 11 }] }), kind: "call_us" },
+    {
+      label: "unavailable",
+      second: () => request({ pickup: { date: "2026-12-01", time: "09:00" } }),
+      kind: "unavailable",
+    },
+  ])("creates nothing when the second input is $label", async ({ second, kind }) => {
+    const result = await createReservations(db, [request(), second()]);
+    expect(result).toMatchObject({ kind: "failed", index: 1, result: { kind } });
+    expect(await reserved()).toEqual([]);
+    expect(await db.select().from(reservations)).toEqual([]);
+  });
+
+  it("lets a later input see the pieces of an earlier one", async () => {
+    // The 06:00 run is past its Cutoff: Reservations may take 5 pieces of "scarce".
+    const pickup = { date: "2026-12-01", time: "12:00" };
+    const result = await createReservations(db, [
+      request({ lines: [{ productId: scarce, quantity: 5 }], pickup }),
+      request({ lines: [{ productId: scarce, quantity: 1 }], pickup }),
+    ]);
+    expect(result).toEqual({
+      kind: "failed",
+      index: 1,
+      result: { kind: "unavailable", next: { date: "2026-12-01", time: "14:30" }, productIds: [scarce] },
+    });
+    expect(await available(scarce, pickup)).toBe(5);
+    expect(await db.select().from(reservations)).toEqual([]);
+  });
+
+  it("fails an invalid name at index 0", async () => {
+    const result = await createReservations(db, [request({ name: "  " }), request()]);
+    expect(result).toEqual({ kind: "failed", index: 0, result: { kind: "invalid", fields: ["name"] } });
+    expect(await db.select().from(reservations)).toEqual([]);
   });
 });
 

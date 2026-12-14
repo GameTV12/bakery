@@ -1,6 +1,7 @@
-import { expect, type Page, test } from "@playwright/test";
+import { type BrowserContext, expect, type Page, test } from "@playwright/test";
+import { serialize } from "../src/lib/cart";
 import { openCart, parts } from "../tests/support/cart-page";
-import { addToCart } from "../tests/support/menu";
+import { addToCart, findCard } from "../tests/support/menu";
 
 // The Cart page /kosik and what leads to it: the header's "Košík" item, the floating Cart button of the menu (its panel is in widgets.spec.ts). Reserving from
 // the page is in reservation.spec.ts, signing in there in sign-in.spec.ts. Nothing here makes a checkout attempt.
@@ -123,4 +124,66 @@ test("on a phone the parts come first, then the sign-in, then the contact box", 
   expect(part).toBeLessThan(signIn);
   expect(signIn).toBeLessThan(contact);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});
+
+test.describe("the contact block of a split Cart", () => {
+  /** Sets the Cart cookie to the given parts, the way a Customer's browser would have it, and opens the Cart page. */
+  async function openSplitCart(
+    page: Page,
+    context: BrowserContext,
+    baseURL: string,
+    build: (id: (name: string) => number) => Parameters<typeof serialize>[0],
+  ) {
+    await page.goto("/");
+    const ids = new Map<string, number>();
+    for (const name of ["Rohlík", "Houska", "Čokoládový dort"]) {
+      ids.set(name, Number(await (await findCard(page, name)).locator('input[name="product"]').first().inputValue()));
+    }
+    const cart = serialize(build((name) => ids.get(name)!));
+    await context.addCookies([{ name: "bakery8-cart", value: encodeURIComponent(cart), url: baseURL }]);
+    await openCart(page);
+  }
+
+  test("is one box with one Rezervovat, a row for each part and a total that is their sum", async ({ page, context, baseURL }) => {
+    await openSplitCart(page, context, baseURL!, (id) => ({
+      carts: [
+        { lines: [{ productId: id("Rohlík"), quantity: 2 }], pickup: null }, // 9 Kč
+        { lines: [{ productId: id("Houska"), quantity: 1 }], pickup: null }, // 6 Kč
+      ],
+    }));
+
+    await expect(parts(page)).toHaveCount(2);
+    const contact = page.getByRole("region", { name: "Kontaktní údaje", exact: true });
+    await expect(contact).toHaveCount(1);
+    await expect(page.getByRole("button", { name: "Rezervovat", exact: true })).toHaveCount(1);
+    await expect(contact.getByLabel("Jméno")).toHaveCount(1);
+
+    const rows = contact.getByRole("listitem");
+    await expect(rows).toHaveCount(2);
+    await expect(rows.nth(0)).toHaveText(/^Rezervace 1\s*9\s*Kč$/);
+    await expect(rows.nth(1)).toHaveText(/^Rezervace 2\s*6\s*Kč$/);
+    await expect(contact.getByText("Celkem", { exact: true }).locator("..")).toHaveText(/^Celkem\s*15\s*Kč$/);
+    await expect(contact.getByText(/Rezervovat zatím nejde/)).toHaveCount(0);
+  });
+
+  test("stays when a part cannot be reserved, with Rezervovat disabled and the reason above it", async ({ page, context, baseURL }) => {
+    // The cake's first day is Saturday: today at 10:00 is too early for it.
+    await openSplitCart(page, context, baseURL!, (id) => ({
+      carts: [
+        { lines: [{ productId: id("Rohlík"), quantity: 1 }], pickup: null },
+        { lines: [{ productId: id("Čokoládový dort"), quantity: 1 }], pickup: { date: "2026-12-01", time: "10:00" } },
+      ],
+    }));
+
+    const contact = page.getByRole("region", { name: "Kontaktní údaje", exact: true });
+    await expect(contact).toHaveCount(1);
+    const submit = contact.getByRole("button", { name: "Rezervovat", exact: true });
+    await expect(submit).toBeDisabled();
+    const reason = contact.getByText("Rezervovat zatím nejde: nejdřív vyřešte upozornění v košíku.");
+    await expect(reason).toBeVisible();
+    await expect(submit).toHaveAccessibleDescription(/Rezervovat zatím nejde/);
+    // What is typed stays, and the form is still there.
+    await contact.getByLabel("Jméno").fill("Jana Nováková");
+    await expect(contact.getByLabel("Jméno")).toHaveValue("Jana Nováková");
+  });
 });

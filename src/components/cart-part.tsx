@@ -31,7 +31,7 @@ type Props = {
 /**
  * One part of the Cart, a box on the Cart page: its lines (thumb, name, stepper, line total, remove), what does not fit at the
  * pickup, the part's total, the pickup day and time, and the way to change them or to split the part. Each part becomes
- * one Reservation (its contact box is the page's).
+ * one Reservation (its contact box is the page's, one for all the parts).
  */
 export async function CartPart({ cartIndex, partCount, plan, total, products, options, format, locale }: Props) {
   const t = await getTranslations("Cart");

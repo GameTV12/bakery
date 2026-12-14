@@ -13,7 +13,8 @@ export type CartState = { carts: Cart[] };
 
 export const MIN_QUANTITY = 1;
 export const MAX_QUANTITY = 100;
-const MAX_CARTS = 10;
+/** The most parts a Cart holds. */
+export const MAX_CARTS = 10;
 
 export function emptyCart(): CartState {
   return { carts: [] };
@@ -59,9 +60,9 @@ export function remove(state: CartState, cartIndex: number, productId: number): 
   }));
 }
 
-/** Removes a whole cart: the one that has just been reserved. */
-export function removeCart(state: CartState, cartIndex: number): CartState {
-  return { carts: state.carts.filter((_, i) => i !== cartIndex) };
+/** Removes whole carts: the ones that have just been reserved. An index that is not there is ignored. */
+export function removeCarts(state: CartState, cartIndexes: readonly number[]): CartState {
+  return { carts: state.carts.filter((_, i) => !cartIndexes.includes(i)) };
 }
 
 export function choosePickup(state: CartState, cartIndex: number, pickup: Pickup): CartState {

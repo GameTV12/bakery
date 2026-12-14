@@ -11,6 +11,7 @@ import { resetClock, setNow } from "@/lib/clock";
 import { overrideServices, resetServices } from "@/lib/services";
 import { createFakeCard, type FakeCard } from "@/payments/stripe-fake";
 import { createFakeTurnstile, FAKE_TURNSTILE_TOKEN } from "@/lib/turnstile";
+import { LAST_CHECKOUT_COOKIE, othersOf } from "@/reservations/last-checkout";
 import { getReservation } from "@/reservations/service";
 import { signInWith } from "../../../../tests/support/customer";
 import { initDataOf, TEST_BOT_TOKEN } from "../../../../tests/support/init-data";
@@ -69,9 +70,17 @@ const cartOf = (productId: number, quantity: number): CartState["carts"][number]
   pickup: null,
 });
 
+/** One part of a checkout form: a field that is left out is not sent. */
+type Part = { cart?: string; date?: string; time?: string };
+
 function checkout(
   fields: Record<string, string> = {},
-  { cart = { carts: [cartOf(rohlik, 2)] }, ip = IP, cookie }: { cart?: CartState; ip?: string; cookie?: string } = {},
+  {
+    cart = { carts: [cartOf(rohlik, 2)] },
+    ip = IP,
+    cookie,
+    parts,
+  }: { cart?: CartState; ip?: string; cookie?: string; parts?: Part[] } = {},
 ) {
   const form = new FormData();
   const all = {
@@ -85,6 +94,15 @@ function checkout(
     ...fields,
   };
   for (const [name, value] of Object.entries(all)) form.set(name, value);
+  if (parts) {
+    // One cart, date and time per part, in part order, as the checkout form sends them.
+    for (const name of ["cart", "date", "time"] as const) form.delete(name);
+    for (const part of parts) {
+      for (const name of ["cart", "date", "time"] as const) {
+        if (part[name] !== undefined) form.append(name, part[name]);
+      }
+    }
+  }
   return POST(
     new NextRequest("http://localhost/api/checkout", {
       method: "POST",
@@ -156,6 +174,110 @@ describe("POST /api/checkout", () => {
       expect(await reservedItemCount()).toBe(0);
     },
   );
+});
+
+describe("POST /api/checkout with several parts", () => {
+  const TOMORROW = { date: "2026-12-02", time: "12:00" };
+  const LATER = { date: "2026-12-03", time: "15:00" };
+  const threeParts = () => ({ carts: [cartOf(rohlik, 2), cartOf(velky, 1), cartOf(rohlik, 1)] });
+  const stored = () => db.select().from(reservations).orderBy(reservations.id);
+
+  it("creates a Reservation for every part, takes them out of the Cart and remembers them in a cookie", async () => {
+    const response = await checkout(
+      {},
+      { cart: threeParts(), parts: [{ cart: "0", ...TOMORROW }, { cart: "2", ...LATER }] },
+    );
+
+    expect(response.status).toBe(200);
+    const rows = await stored();
+    expect(rows).toMatchObject([
+      { pickupDate: "2026-12-02", pickupTime: "12:00", customerName: "Jana Nováková" },
+      { pickupDate: "2026-12-03", pickupTime: "15:00", customerName: "Jana Nováková" },
+    ]);
+    // The URL is the first Reservation's; the middle part stays in the Cart.
+    expect((await response.json()).url).toBe(`/rezervace/${rows[0].accessToken}`);
+    expect(parse(response.cookies.get(CART_COOKIE)?.value)).toEqual({ carts: [cartOf(velky, 1)] });
+    const remembered = response.cookies.get(LAST_CHECKOUT_COOKIE)?.value ?? "";
+    expect(othersOf(remembered, rows[0].accessToken)).toEqual([rows[1].accessToken]);
+  });
+
+  it("answers 409 with the index of the part that is unavailable, and creates nothing and sets no cookie", async () => {
+    const response = await checkout(
+      {},
+      { cart: threeParts(), parts: [{ cart: "0", ...TOMORROW }, { cart: "2", date: "2026-12-01", time: "09:00" }] },
+    );
+
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: "unavailable",
+      cart: 2,
+      next: { date: "2026-12-01", time: "10:00" },
+      productIds: [],
+    });
+    expect(await stored()).toEqual([]);
+    expect(response.cookies.get(CART_COOKIE)).toBeUndefined();
+    expect(response.cookies.get(LAST_CHECKOUT_COOKIE)).toBeUndefined();
+  });
+
+  it("names the part in a call_us and in an invalid answer", async () => {
+    const cart = { carts: [cartOf(rohlik, 1), cartOf(velky, 11)] };
+    const parts = [{ cart: "0", ...TOMORROW }, { cart: "1", ...TOMORROW }];
+    const callUs = await checkout({}, { cart, parts });
+    expect(callUs.status).toBe(422);
+    expect(await callUs.json()).toEqual({ error: "call_us", cart: 1 });
+
+    const invalid = await checkout({ phone: "123" }, { cart: threeParts(), parts });
+    expect(invalid.status).toBe(422);
+    expect(await invalid.json()).toEqual({ error: "invalid", cart: 0, fields: ["phone"] });
+    expect(await stored()).toEqual([]);
+  });
+
+  it("counts every Reservation against the rate limit: 9 attempts leave room for one", async () => {
+    for (let i = 0; i < 9; i++) expect((await checkout({ "cf-turnstile-response": "a-bot" })).status).toBe(403);
+
+    const response = await checkout({}, { cart: threeParts(), parts: [{ cart: "0", ...TOMORROW }, { cart: "2", ...LATER }] });
+    expect(response.status).toBe(429);
+    expect(await response.json()).toEqual({ error: "rate_limited" });
+    expect(await stored()).toEqual([]);
+  });
+
+  it("starts no card payment and gives no payUrl, whatever pay says", async () => {
+    const cart = { carts: [cartOf(velky, 1), cartOf(velky, 1)] };
+    const response = await checkout({ pay: "card" }, { cart, parts: [{ cart: "0", ...TOMORROW }, { cart: "1", ...LATER }] });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ url: expect.stringMatching(/^\/rezervace\//), status: "confirmed" });
+    expect(card.sessions).toEqual([]);
+    expect(await stored()).toHaveLength(2);
+  });
+
+  it("still takes the old form: one cart, date and time", async () => {
+    expect((await checkout()).status).toBe(200);
+    expect(await stored()).toHaveLength(1);
+  });
+
+  it.each([
+    { label: "lists of different lengths", parts: [{ cart: "0", ...TOMORROW }, { cart: "1", date: LATER.date }] },
+    { label: "more carts than dates and times", parts: [{ cart: "0" }, { cart: "1", ...TOMORROW }] },
+    { label: "the same cart twice", parts: [{ cart: "0", ...TOMORROW }, { cart: "0", ...LATER }] },
+    {
+      label: "more parts than a Cart holds",
+      parts: Array.from({ length: 11 }, (_, i) => ({ cart: String(i), ...TOMORROW })),
+    },
+  ])("answers 400 bad_request for $label and creates nothing", async ({ parts }) => {
+    const cart = { carts: Array.from({ length: 11 }, () => cartOf(rohlik, 1)) };
+    const response = await checkout({}, { cart, parts });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "bad_request" });
+    expect(await stored()).toEqual([]);
+  });
+
+  it("answers 400 no_cart when one of the parts is not in the Cart", async () => {
+    const response = await checkout({}, { parts: [{ cart: "0", ...TOMORROW }, { cart: "5", ...TOMORROW }] });
+    expect(response.status).toBe(400);
+    expect(await response.json()).toEqual({ error: "no_cart" });
+    expect(await stored()).toEqual([]);
+  });
 });
 
 describe("POST /api/checkout with pay=card", () => {

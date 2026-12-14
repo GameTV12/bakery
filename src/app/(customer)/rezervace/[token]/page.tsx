@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { cookies } from "next/headers";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardPayButton } from "@/components/card-pay-button";
 import { getPickupFormatter } from "@/i18n/pickup-format";
@@ -13,6 +14,7 @@ import { getServices } from "@/lib/services";
 import { CARD_MIN_MINOR } from "@/payments/amounts";
 import { paymentOrder, spayd } from "@/payments/spayd";
 import { cancelFromConfirmation } from "@/reservations/actions";
+import { LAST_CHECKOUT_COOKIE, othersOf } from "@/reservations/last-checkout";
 import { getReservation } from "@/reservations/service";
 import { isOpen } from "@/reservations/status";
 
@@ -34,6 +36,17 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
 
   // A closed code may be reused by another Reservation, so only open Reservations show theirs. A No-show is not open.
   const open = isOpen(reservation.status);
+
+  // The other Reservations of the press that made this one, from the cookie that the checkout set: each is loaded by its own
+  // token (the cookie is not trusted), a missing one is left out, and the rest go by pickup time.
+  const otherTokens = othersOf((await cookies()).get(LAST_CHECKOUT_COOKIE)?.value, token);
+  const others = (
+    await Promise.all(
+      otherTokens.map(async (other) => ({ token: other, reservation: await getReservation(db, other, locale) })),
+    )
+  )
+    .flatMap(({ token: other, reservation: found }) => (found ? [{ token: other, ...found }] : []))
+    .sort((a, b) => a.pickup.date.localeCompare(b.pickup.date) || a.pickup.time.localeCompare(b.pickup.time));
   const qr = open ? await qrDataUrl(reservation.pickupCode) : null;
 
   const paid = reservation.paymentState === "paid";
@@ -65,6 +78,28 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         {reservation.status === "cancelled" && <p className="mb-4">{t("cancelledInfo")}</p>}
         {reservation.status === "picked_up" && <p className="mb-4">{t("pickedUpInfo")}</p>}
         {reservation.status === "no_show" && <p className="mb-4">{t("noShowInfo")}</p>}
+
+        {others.length > 0 && (
+          <section aria-labelledby="others" className="mb-6 rounded-xl border border-line bg-card p-4">
+            <h2 id="others" className="mb-2 font-serif text-xl font-semibold text-ink">
+              {t("others")}
+            </h2>
+            <p className="mb-2 text-sm text-muted">{t("othersHint")}</p>
+            <ul className="space-y-1">
+              {others.map((other) => (
+                <li key={other.token}>
+                  <Link href={`/rezervace/${other.token}`} className="text-accent underline">
+                    {[
+                      isOpen(other.status) ? t("title", { code: other.pickupCode }) : t("titleClosed"),
+                      format.when(other.pickup),
+                      t(STATUS_LABEL[other.status]),
+                    ].join(" · ")}
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
 
         {qr && (
           <section className="mb-6 rounded-xl border border-line bg-card p-4 text-center">
