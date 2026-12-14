@@ -1,8 +1,11 @@
 {
   "Header": {
     "name": "Bakery8",
-    "tagline": "Vinohrady, cách ga tàu điện ngầm Jiřího z Poděbrad 5 phút",
-    "description": "Một tiệm bánh hư cấu ở Vinohrady: thực đơn và đặt trước sản phẩm."
+    "description": "Một tiệm bánh hư cấu ở Vinohrady: thực đơn và đặt trước sản phẩm.",
+    "nav": "Điều hướng",
+    "menu": "Menu",
+    "close": "Đóng",
+    "map": "Mở trong bản đồ: ga tàu điện ngầm Jiřího z Poděbrad"
   },
   "SignIn": {
     "label": "Tài khoản",
@@ -388,7 +391,8 @@
     "label": "Ngôn ngữ"
   },
   "Footer": {
-    "demo": "Bakery8 – tiệm bánh hư cấu, bản demo. Vui lòng không nhập dữ liệu thật."
+    "demo": "Bakery8 – tiệm bánh hư cấu, bản demo. Vui lòng không nhập dữ liệu thật.",
+    "staff": "Dành cho nhân viên"
   },
   "Settings": {
     "menu": "Cài đặt",

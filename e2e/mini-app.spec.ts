@@ -90,7 +90,7 @@ test("the Customer is recognised by the Telegram account, the page follows the t
         scheme: style(document.documentElement).colorScheme,
         button: style(button).backgroundColor,
         buttonText: style(button).color,
-        card: style(document.querySelector("li")!).backgroundColor,
+        card: style(document.querySelector("main li")!).backgroundColor,
       };
     });
     expect(look).toEqual({

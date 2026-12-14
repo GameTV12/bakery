@@ -34,7 +34,7 @@ export default defineConfig({
     // A production build with fakes and a fixed clock. `npm run build` does not migrate.
     command: `npm run build && npm run start -- --port ${PORT}`,
     // Not the menu: the server starts before the global setup has created and seeded the database.
-    url: `http://localhost:${PORT}/favicon.ico`,
+    url: `http://localhost:${PORT}/icon.svg`,
     timeout: 300_000,
     reuseExistingServer: false,
     env: {

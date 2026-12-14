@@ -18,6 +18,13 @@ const card = (page: Page, name: string) =>
 
 const cartRegion = (page: Page) => page.getByRole("region", { name: "Košík", exact: true });
 
+/** Picks a language on the phone: the burger's sheet, its "language" row, then the modal. The names follow the language that is shown now. */
+async function chooseLanguage(page: Page, now: { menu: string; language: string }, language: string) {
+  await page.getByRole("button", { name: now.menu, exact: true }).click();
+  await page.getByRole("dialog", { name: now.menu, exact: true }).getByRole("button", { name: new RegExp(`^${now.language} · `) }).click();
+  await page.getByRole("dialog", { name: now.language, exact: true }).getByRole("button", { name: language }).click();
+}
+
 async function fillIn(page: Page) {
   await page.getByLabel("Jméno").fill("Jana Nováková");
   await page.getByLabel("Telefon").fill("777 123 456");
@@ -44,13 +51,13 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   const code = (await page.getByTestId("pickup-code").textContent())!;
   expect(code).toMatch(/^R-\d{4}$/);
 
-  // The language switcher is on this page too: the status changes with it, and the choice survives a reload.
-  await page.getByRole("navigation", { name: "Jazyk" }).getByRole("button", { name: "English" }).click();
+  // The language menu is on this page too: the status changes with it, and the choice survives a reload.
+  await chooseLanguage(page, { menu: "Menu", language: "Jazyk" }, "English");
   await expect(page.getByTestId("status")).toHaveText("Confirmed");
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Reservation ${code}`);
   await page.reload();
   await expect(page.getByTestId("status")).toHaveText("Confirmed");
-  await page.getByRole("navigation", { name: "Language" }).getByRole("button", { name: "Čeština" }).click();
+  await chooseLanguage(page, { menu: "Menu", language: "Language" }, "Čeština");
   await expect(page.getByTestId("status")).toHaveText("Potvrzeno");
 
   // The QR code encodes the same code that is written next to it.
@@ -231,13 +238,13 @@ test("a Customer who loses the race for the last pieces gets the next time and k
 });
 
 test.describe("an unknown confirmation link", () => {
-  test("is a 404 in the language of the browser, with the switcher and a link to the menu", async ({ page }) => {
+  test("is a 404 in the language of the browser, with the language menu and a link to the menu", async ({ page }) => {
     const response = await page.goto("/rezervace/7f1c4b9e-5a3d-4c8e-9b2a-1d6e8f0a2b3c");
     expect(response?.status()).toBe(404);
     await expect(page.getByRole("heading", { level: 1, name: "Stránka nenalezena" })).toBeVisible();
     await expect(page.getByRole("link", { name: "Zpět na nabídku" })).toBeVisible();
 
-    await page.getByRole("navigation", { name: "Jazyk" }).getByRole("button", { name: "Русский" }).click();
+    await chooseLanguage(page, { menu: "Menu", language: "Jazyk" }, "Русский");
     await expect(page.getByRole("heading", { level: 1, name: "Страница не найдена" })).toBeVisible();
 
     // A link that is not even a token is the same page, and the same status.
@@ -252,7 +259,7 @@ test.describe("an unknown confirmation link", () => {
       const response = await page.goto("/rezervace/7f1c4b9e-5a3d-4c8e-9b2a-1d6e8f0a2b3c");
       expect(response?.status()).toBe(404);
       await expect(page.getByRole("heading", { level: 1, name: "Page not found" })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Language" })).toBeVisible();
+      await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
       await expect(page.getByRole("link", { name: "Back to the menu" })).toBeVisible();
     });
   });

@@ -5,7 +5,7 @@ import type { SignInProvider } from "@/identity/identity";
 import { SignInButton } from "./sign-in-button";
 
 /**
- * The sign-in of the website, in the header: one button per configured provider, or the Customer's name and "Odhlásit se".
+ * The sign-in of the website, just above the Cart on the menu: one button per configured provider, or the Customer's name and "Odhlásit se".
  * Inside the Telegram Mini App the Customer is known already, so it is hidden there (`html[data-telegram]` in
  * globals.css). With `failed` the page was opened after a sign-in that did not work.
  */

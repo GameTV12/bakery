@@ -1,8 +1,11 @@
 {
   "Header": {
     "name": "Bakery8",
-    "tagline": "Vinohrady, 5 min from Jiřího z Poděbrad metro",
-    "description": "A fictional bakery in Vinohrady: browse the menu and reserve products."
+    "description": "A fictional bakery in Vinohrady: browse the menu and reserve products.",
+    "nav": "Navigation",
+    "menu": "Menu",
+    "close": "Close",
+    "map": "Open in maps: Jiřího z Poděbrad metro station"
   },
   "SignIn": {
     "label": "Account",
@@ -388,7 +391,8 @@
     "label": "Language"
   },
   "Footer": {
-    "demo": "Bakery8 – a fictional bakery, demo. Do not enter real data."
+    "demo": "Bakery8 – a fictional bakery, demo. Do not enter real data.",
+    "staff": "For staff"
   },
   "Settings": {
     "menu": "Settings",

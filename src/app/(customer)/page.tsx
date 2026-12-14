@@ -6,7 +6,6 @@ import { readCart } from "@/cart/cookie";
 import { AssistantChat } from "@/components/assistant-chat";
 import { CartSection } from "@/components/cart-section";
 import { CustomerSignIn } from "@/components/customer-sign-in";
-import { LanguageSwitcher } from "@/components/language-switcher";
 import { ProductPhoto } from "@/components/product-photo";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getMenu } from "@/db/menu";
@@ -23,7 +22,6 @@ export const dynamic = "force-dynamic";
 
 export default async function MenuPage({ searchParams }: { searchParams: Promise<{ error?: string | string[] }> }) {
   const locale = await getLocale();
-  const tHeader = await getTranslations("Header");
   const t = await getTranslations("Menu");
   const tCart = await getTranslations("Cart");
   const { db, identity } = getServices();
@@ -44,20 +42,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
 
   return (
     <>
-      <header className="border-b border-amber-200 bg-white px-4 py-4">
-        <div className="mx-auto flex max-w-3xl flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div>
-            <p className="text-2xl font-bold text-amber-900">{tHeader("name")}</p>
-            <p className="text-sm text-stone-600">{tHeader("tagline")}</p>
-          </div>
-          <div className="flex flex-col gap-2 sm:items-end">
-            <LanguageSwitcher />
-            <CustomerSignIn customer={customer} providers={identity.providers} failed={error !== undefined} />
-          </div>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
         <NextIntlClientProvider messages={{ Assistant: messages.Assistant, ProductPhoto: messages.ProductPhoto }}>
           <AssistantChat
             endpoint="/api/assistant"
@@ -66,7 +51,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
             voice={getServices().speech.available}
           />
         </NextIntlClientProvider>
-        <h1 className="mb-6 text-3xl font-bold">{t("title")}</h1>
+        <h1 className="mb-6 font-serif text-[30px] font-semibold md:text-[40px]">{t("title")}</h1>
         {menu.length === 0 && <p>{t("empty")}</p>}
         {menu.map((category) => (
           <section key={category.id} className="mb-8">
@@ -112,6 +97,7 @@ export default async function MenuPage({ searchParams }: { searchParams: Promise
           </section>
         ))}
 
+        <CustomerSignIn customer={customer} providers={identity.providers} failed={error !== undefined} />
         <CartSection
           state={cart}
           input={input}

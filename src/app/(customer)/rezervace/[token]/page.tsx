@@ -3,7 +3,6 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 import { CardPayButton } from "@/components/card-pay-button";
-import { ReservationHeader } from "@/components/reservation-header";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { formatPrice } from "@/i18n/price";
 import { STATUS_LABEL } from "@/i18n/reservation-status";
@@ -49,8 +48,6 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
 
   return (
     <>
-      <ReservationHeader />
-
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
         <h1 className="mb-2 text-3xl font-bold">{open ? t("title", { code: reservation.pickupCode }) : t("titleClosed")}</h1>
         <p className="mb-4 text-lg">

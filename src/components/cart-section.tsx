@@ -99,7 +99,7 @@ export async function CartSection({ state, input, products, locale, turnstile, p
   const prepaidMax = card.available ? (await loadSettings(db)).prepaidTotalMinor : 0;
 
   return (
-    <div id="kosik" className="mt-10 scroll-mt-4 space-y-4">
+    <div id="kosik" className="mt-10 scroll-mt-24 space-y-4">
       {state.carts.map((cart, cartIndex) => {
         const plan = planCart(input, cart.lines, cart.pickup);
         const pickup = plan.pickup;

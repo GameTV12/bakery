@@ -32,11 +32,20 @@ test.describe("menu", () => {
       .toBe(800);
   });
 
-  test("has the demo footer", async ({ page }) => {
+  test("has the demo footer, with the way in for Staff", async ({ page }) => {
     await page.goto("/");
-    await expect(page.getByRole("contentinfo")).toHaveText(
-      "Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje.",
-    );
+    const footer = page.getByRole("contentinfo");
+    await expect(footer).toContainText("Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje.");
+    await expect(footer.getByRole("link", { name: "Pro personál" })).toHaveAttribute("href", "/staff/prihlaseni");
+  });
+
+  test("loads its fonts from our own domain, never from Google", async ({ page }) => {
+    const hosts = new Set<string>();
+    page.on("request", (request) => hosts.add(new URL(request.url()).hostname));
+    await page.goto("/");
+    await page.evaluate(() => document.fonts.ready);
+    expect(hosts).not.toContain("fonts.googleapis.com");
+    expect(hosts).not.toContain("fonts.gstatic.com");
   });
 });
 
@@ -126,28 +135,33 @@ test.describe("language from the browser", () => {
       await expect(page.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Add to cart" }).first()).toBeVisible();
       await expect(page.getByRole("heading", { name: "AI assistant" })).toBeVisible();
-      await expect(page.getByRole("navigation", { name: "Language" })).toBeVisible();
+      // On a phone the language is in the burger's sheet.
+      await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeVisible();
       await expect(page.getByText("Bakery8 – a fictional bakery, demo. Do not enter real data.")).toBeVisible();
+      await expect(page.getByRole("contentinfo").getByRole("link", { name: "For staff" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Přidat do košíku" })).toHaveCount(0);
     });
   });
 });
 
-test.describe("language switcher", () => {
-  test.use({ locale: "de-DE" });
+test.describe("language menu on a wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false, locale: "de-DE" });
 
-  test("changes the language and remembers it after a reload", async ({ page }) => {
+  test("changes the language from the dropdown and remembers it after a reload", async ({ page }) => {
     await page.goto("/");
-    const nav = page.getByRole("navigation", { name: "Jazyk" });
+    const header = page.getByRole("banner");
+    await header.getByRole("button", { name: "Jazyk: CS" }).click();
+    await expect(header.getByRole("button", { name: "Jazyk: CS" })).toHaveAttribute("aria-expanded", "true");
     for (const name of ["Čeština", "English", "Tiếng Việt", "Українська", "Русский"]) {
-      await expect(nav.getByRole("button", { name })).toBeVisible();
+      await expect(header.getByRole("button", { name })).toBeVisible();
     }
+    await expect(header.getByRole("button", { name: "Čeština" })).toHaveAttribute("aria-current", "true");
 
     await expect(page.getByRole("heading", { level: 1, name: "Nabídka" })).toBeVisible();
 
-    await nav.getByRole("button", { name: "Українська" }).click();
+    await header.getByRole("button", { name: "Українська" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "uk");
-    // The words of the page change with it (the switcher itself is called "Мова" now).
+    // The words of the page change with it (the menu itself is called "Мова" now).
     await expect(page.getByRole("heading", { level: 1, name: "Меню" })).toBeVisible();
     await expect(page.getByRole("button", { name: "Додати в кошик" }).first()).toBeVisible();
     await expect(page.getByRole("button", { name: "Přidat do košíku" })).toHaveCount(0);
@@ -156,9 +170,105 @@ test.describe("language switcher", () => {
     await expect(page.locator("html")).toHaveAttribute("lang", "uk");
     await expect(page.getByRole("heading", { level: 1, name: "Меню" })).toBeVisible();
 
-    await page.getByRole("navigation", { name: "Мова" }).getByRole("button", { name: "English" }).click();
+    await header.getByRole("button", { name: "Мова: UK" }).click();
+    await header.getByRole("button", { name: "English" }).click();
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(page.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible();
+  });
+
+  test("closes on Escape, on a click outside and after choosing", async ({ page }) => {
+    await page.goto("/");
+    const button = page.getByRole("banner").getByRole("button", { name: "Jazyk: CS" });
+    const english = page.getByRole("banner").getByRole("button", { name: "English" });
+
+    await button.click();
+    await expect(english).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(english).toBeHidden();
+    await expect(button).toHaveAttribute("aria-expanded", "false");
+
+    await button.click();
+    await expect(english).toBeVisible();
+    await page.getByRole("heading", { level: 1 }).click();
+    await expect(english).toBeHidden();
+
+    await button.click();
+    await english.click();
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("banner").getByRole("button", { name: "Language: EN" })).toHaveAttribute("aria-expanded", "false");
+  });
+});
+
+test.describe("language menu on a phone", () => {
+  test.use({ viewport: { width: 375, height: 740 }, locale: "de-DE" });
+
+  test("picks a language through the burger's sheet and the language modal", async ({ page }) => {
+    await page.goto("/");
+    await page.getByRole("button", { name: "Menu", exact: true }).click();
+
+    const sheet = page.getByRole("dialog", { name: "Menu", exact: true });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole("link", { name: "nám. J. z Poděbrad 0/0" })).toBeVisible();
+
+    await sheet.getByRole("button", { name: "Jazyk · Čeština" }).click();
+    await expect(sheet).toBeHidden();
+    const modal = page.getByRole("dialog", { name: "Jazyk", exact: true });
+    await expect(modal).toBeVisible();
+    for (const name of ["Čeština", "English", "Tiếng Việt", "Українська", "Русский"]) {
+      await expect(modal.getByRole("button", { name })).toBeVisible();
+    }
+    await modal.getByRole("button", { name: "English" }).click();
+
+    await expect(page.locator("html")).toHaveAttribute("lang", "en");
+    await expect(page.getByRole("heading", { level: 1, name: "Menu" })).toBeVisible();
+    await expect(modal).toBeHidden();
+  });
+
+  test("closes the sheet and the modal with Escape and the close button", async ({ page }) => {
+    await page.goto("/");
+    const burger = page.getByRole("button", { name: "Menu", exact: true });
+    const sheet = page.getByRole("dialog", { name: "Menu", exact: true });
+    await burger.click();
+    await expect(burger).toHaveAttribute("aria-expanded", "true");
+    await page.keyboard.press("Escape");
+    await expect(sheet).toBeHidden();
+    await expect(burger).toHaveAttribute("aria-expanded", "false");
+
+    await burger.click();
+    await sheet.getByRole("button", { name: "Jazyk · Čeština" }).click();
+    const modal = page.getByRole("dialog", { name: "Jazyk", exact: true });
+    await modal.getByRole("button", { name: "Zavřít" }).click();
+    await expect(modal).toBeHidden();
+    await expect(page.locator("html")).toHaveAttribute("lang", "cs");
+  });
+});
+
+test.describe("address in the header", () => {
+  test.use({ locale: "cs-CZ" });
+
+  test("opens the maps app of an Android phone once the page has loaded", async ({ page }) => {
+    await page.goto("/");
+    const address = page.getByRole("banner").getByRole("link", { name: "nám. J. z Poděbrad 0/0" });
+    await expect(address).toHaveAttribute("href", /^geo:50\.0778,14\.4497\?q=/);
+    await expect(address).not.toHaveAttribute("target", "_blank");
+  });
+
+  test.describe("desktop Chrome on Windows", () => {
+    test.use({
+      viewport: { width: 1280, height: 800 },
+      isMobile: false,
+      hasTouch: false,
+      userAgent:
+        "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+    });
+
+    test("opens Google Maps in a new tab", async ({ page }) => {
+      await page.goto("/");
+      const address = page.getByRole("banner").getByRole("link", { name: "nám. J. z Poděbrad 0/0" });
+      await expect(address).toHaveAttribute("href", /^https:\/\/www\.google\.com\/maps\/search\/\?api=1&query=/);
+      await expect(address).toHaveAttribute("target", "_blank");
+      await expect(address).toHaveAttribute("title", "Otevřít v mapách: metro Jiřího z Poděbrad");
+    });
   });
 });
 

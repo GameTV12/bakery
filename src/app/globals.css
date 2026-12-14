@@ -1,5 +1,40 @@
 @import "tailwindcss";
 
+/* The look of DESIGN.md. The colours are used by role (bg-cream, text-muted, border-line ...), never as raw hex. */
+@theme {
+  --color-cream: #fbf6ee;
+  --color-card: #ffffff;
+  --color-ink: #2b1d14;
+  --color-muted: #7a6656;
+  --color-line: #eadfd2;
+  --color-accent: #b4532a;
+  --color-accent-hover: #9c4622;
+  --color-soft: #f5e6da;
+  --color-soft-ink: #8a3d1e;
+  --color-fresh: #5b7a4a;
+
+  --shadow-float: 0 8px 24px rgba(60, 30, 10, 0.12);
+
+  /* The fonts are loaded by next/font in src/app/layout.tsx, which sets these two variables on <html>. */
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-lora), ui-serif, Georgia, serif;
+}
+
+/* Motion is only short colour and border transitions; people who ask for none get none. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* A modal dialog (the burger's sheet, the language modal) takes the page's scrolling with it. */
+html:has(dialog[open]:modal) {
+  overflow: hidden;
+}
+
 body {
   font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
@@ -46,6 +81,18 @@ html[data-telegram] {
   --color-stone-200: var(--tg-mix-10, oklch(92.3% 0.003 48.717));
   --color-stone-300: var(--tg-mix-16, oklch(86.9% 0.005 56.366));
   --color-stone-400: var(--tg-mix-35, oklch(70.9% 0.01 56.259));
+
+  /* The tokens of DESIGN.md, each with its own colour as the fallback. */
+  --color-cream: var(--tg-theme-secondary-bg-color, #fbf6ee);
+  --color-card: var(--tg-theme-bg-color, #ffffff);
+  --color-ink: var(--tg-theme-text-color, #2b1d14);
+  --color-muted: var(--tg-theme-hint-color, #7a6656);
+  --color-line: var(--tg-mix-16, #eadfd2);
+  --color-accent: var(--tg-theme-button-color, #b4532a);
+  --color-accent-hover: var(--tg-button-hover, #9c4622);
+  --color-soft: var(--tg-mix-10, #f5e6da);
+  --color-soft-ink: var(--tg-theme-accent-text-color, #8a3d1e);
+  --color-fresh: var(--tg-theme-subtitle-text-color, var(--tg-theme-hint-color, #5b7a4a));
 }
 
 /* White on a button is the colour of the button's text, not of the page. A literal white (text-[#fff]) stays white. */
