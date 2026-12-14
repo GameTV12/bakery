@@ -20,7 +20,19 @@
     "empty": "Меню зараз готується.",
     "earliest": "Найраніше: {when}",
     "unavailable": "У найближчі {days} днів зарезервувати неможливо.",
-    "add": "Додати в кошик"
+    "add": "Додати в кошик",
+    "addShort": "Додати",
+    "searchLabel": "Пошук за назвою",
+    "searchPlaceholder": "Пошук за назвою…",
+    "categoryLabel": "Тип",
+    "allCategories": "Усі",
+    "sortLabel": "Сортування",
+    "sortRecommended": "Рекомендовані",
+    "sortPriceUp": "Ціна: від найнижчої",
+    "sortPriceDown": "Ціна: від найвищої",
+    "showMore": "Показати ще",
+    "noMatch": "Нічого не знайдено. Спробуйте інший пошук або категорію.",
+    "clearFilters": "Скинути фільтри"
   },
   "Pickup": {
     "today": "сьогодні",

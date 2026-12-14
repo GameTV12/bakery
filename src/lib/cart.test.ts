@@ -6,9 +6,11 @@ import {
   choosePickup,
   emptyCart,
   keepProducts,
+  lastLineOf,
   parse,
   parseCart,
   pieceCount,
+  productPieces,
   remove,
   removeCart,
   serialize,
@@ -242,5 +244,32 @@ describe("serializeCart and parseCart: one cart, as the cookie packs it", () => 
   it("drops invalid lines, clamps quantities and drops a pickup that is not a date and a time", () => {
     const raw = '{"l":[[1,500],[1,2],[0,1],["3",1],[4,1.5],[5,-4],"junk"],"p":["zítra","09:00"]}';
     expect(parseCart(raw)).toEqual({ lines: [line(1, 100), line(5, 1)], pickup: null });
+  });
+});
+
+describe("lastLineOf", () => {
+  it("is null when the Product is in no part", () => {
+    expect(lastLineOf(emptyCart(), 1)).toBeNull();
+    expect(lastLineOf(stateOf(cartOf([2, 3])), 1)).toBeNull();
+  });
+
+  it("gives the only part that holds the Product, with its pieces", () => {
+    expect(lastLineOf(stateOf(cartOf([2, 1], [1, 4])), 1)).toEqual({ cart: 0, quantity: 4 });
+  });
+
+  it("gives the LAST part that holds the Product", () => {
+    const state = stateOf(cartOf([1, 2], [2, 1]), cartOf([3, 1]), cartOf([1, 5]));
+    expect(lastLineOf(state, 1)).toEqual({ cart: 2, quantity: 5 });
+  });
+
+  it("skips later parts that do not hold the Product", () => {
+    expect(lastLineOf(stateOf(cartOf([1, 2]), cartOf([2, 1])), 1)).toEqual({ cart: 0, quantity: 2 });
+  });
+});
+
+describe("productPieces", () => {
+  it("adds the pieces of the Product over all parts", () => {
+    expect(productPieces(stateOf(cartOf([1, 2], [2, 1]), cartOf([1, 5])), 1)).toBe(7);
+    expect(productPieces(emptyCart(), 1)).toBe(0);
   });
 });

@@ -20,7 +20,19 @@
     "empty": "The menu is being prepared.",
     "earliest": "Earliest: {when}",
     "unavailable": "Cannot be reserved in the next {days} days.",
-    "add": "Add to cart"
+    "add": "Add to cart",
+    "addShort": "Add",
+    "searchLabel": "Search by name",
+    "searchPlaceholder": "Search by name…",
+    "categoryLabel": "Type",
+    "allCategories": "All",
+    "sortLabel": "Sort",
+    "sortRecommended": "Recommended",
+    "sortPriceUp": "Price: lowest first",
+    "sortPriceDown": "Price: highest first",
+    "showMore": "Show more",
+    "noMatch": "Nothing found. Try another search or category.",
+    "clearFilters": "Clear filters"
   },
   "Pickup": {
     "today": "today",

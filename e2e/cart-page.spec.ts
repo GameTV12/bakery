@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openCart, parts } from "../tests/support/cart-page";
+import { addToCart } from "../tests/support/menu";
 
 // The Cart page /kosik and what leads to it: the header's "Košík" item, the floating link of the menu. Reserving from
 // the page is in reservation.spec.ts, signing in there in sign-in.spec.ts. Nothing here makes a checkout attempt.
@@ -8,15 +9,14 @@ test.use({ locale: "cs-CZ" });
 const card = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
 
-const add = (page: Page, name: string) => card(page, name).getByRole("button", { name: "Přidat do košíku" }).click();
+const add = (page: Page, name: string, pieces = 1) => addToCart(page, name, pieces);
 
 test("the menu shows no Cart, only the link to it once there are pieces", async ({ page }) => {
   await page.goto("/");
   await expect(card(page, "Rohlík")).toBeVisible();
   await expect(page.getByRole("link", { name: /^Košík/ })).toHaveCount(0);
 
-  await add(page, "Rohlík");
-  await add(page, "Rohlík");
+  await add(page, "Rohlík", 2);
   await expect(page.getByRole("link", { name: "Košík: 2 ks" })).toBeVisible();
   await expect(parts(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Rezervovat", exact: true })).toHaveCount(0);
@@ -56,8 +56,7 @@ test("the header's Cart item has the piece count in its name, only when there ar
   await page.keyboard.press("Escape");
 
   await add(page, "Rohlík");
-  await add(page, "Houska");
-  await add(page, "Houska");
+  await add(page, "Houska", 2);
   await burger.click();
   const item = sheet.getByRole("link", { name: "Košík: 3 ks", exact: true });
   await expect(item).toBeVisible();

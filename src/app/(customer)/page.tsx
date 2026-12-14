@@ -4,14 +4,14 @@ import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { addToCart, changeQuantity, removeLine } from "@/cart/actions";
 import { readCart } from "@/cart/cookie";
 import { AssistantChat } from "@/components/assistant-chat";
-import { ProductPhoto } from "@/components/product-photo";
+import { MenuGrid } from "@/components/menu-grid";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getMenu } from "@/db/menu";
 import { getPickupFormatter } from "@/i18n/pickup-format";
-import { formatPrice } from "@/i18n/price";
 import { BOOKABLE_DAYS, earliestPickup } from "@/lib/availability";
 import { pieceCount } from "@/lib/cart";
 import { now, pragueDate } from "@/lib/clock";
+import type { MenuItem } from "@/lib/menu-filter";
 import { getServices } from "@/lib/services";
 
 // The menu depends on the request's language, the time and the cart: never prerender it.
@@ -29,6 +29,22 @@ export default async function MenuPage() {
   const messages = await getMessages();
   // Every line of every cart, with the cart's index: the assistant's cards change the cart through it.
   const lines = cart.carts.flatMap((c, cartIndex) => c.lines.map((l) => ({ cart: cartIndex, ...l })));
+  // One flat list in menu order, each Product with its Category and its earliest pickup, already in words.
+  const items: MenuItem[] = menu.flatMap((category) =>
+    category.products.map((product) => {
+      const earliest = earliestPickup(input, [{ productId: product.id, quantity: 1 }]);
+      return {
+        id: product.id,
+        name: product.name,
+        description: product.description,
+        priceMinor: product.priceMinor,
+        photo: product.photo,
+        category: { slug: category.slug, name: category.name },
+        earliest: earliest ? t("earliest", { when: format.when(earliest) }) : null,
+      };
+    }),
+  );
+  const categories = menu.map((category) => ({ slug: category.slug, name: category.name }));
 
   return (
     <>
@@ -43,50 +59,17 @@ export default async function MenuPage() {
         </NextIntlClientProvider>
         <h1 className="mb-6 font-serif text-[30px] font-semibold md:text-[40px]">{t("title")}</h1>
         {menu.length === 0 && <p>{t("empty")}</p>}
-        {menu.map((category) => (
-          <section key={category.id} className="mb-8">
-            <h2 className="mb-3 text-xl font-semibold text-amber-900">{category.name}</h2>
-            <ul className="grid gap-3 sm:grid-cols-2">
-              {category.products.map((product) => {
-                const earliest = earliestPickup(input, [{ productId: product.id, quantity: 1 }]);
-                return (
-                  <li
-                    key={product.id}
-                    className="flex flex-col overflow-hidden rounded-lg bg-white shadow-sm"
-                  >
-                    {product.photo && <ProductPhoto src={product.photo} alt={product.name} />}
-                    <div className="flex flex-1 items-start justify-between gap-3 p-4">
-                      <div>
-                        <h3 className="font-medium">{product.name}</h3>
-                        <p className="text-sm text-stone-600">{product.description}</p>
-                      </div>
-                      <p className="whitespace-nowrap font-semibold">
-                        {formatPrice(product.priceMinor, locale)}
-                      </p>
-                    </div>
-                    <div className="flex flex-wrap items-center justify-between gap-2 px-4 pb-4">
-                      <p className="text-sm text-stone-700">
-                        {earliest ? t("earliest", { when: format.when(earliest) }) : t("unavailable", { days: BOOKABLE_DAYS })}
-                      </p>
-                      {earliest && (
-                        <form action={addToCart}>
-                          <input type="hidden" name="product" value={product.id} />
-                          <button
-                            type="submit"
-                            className="rounded bg-amber-800 px-3 py-1.5 text-sm text-white hover:bg-amber-900"
-                          >
-                            {t("add")}
-                          </button>
-                        </form>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          </section>
-        ))}
-
+        {menu.length > 0 && (
+          <NextIntlClientProvider
+            messages={{
+              Menu: messages.Menu,
+              ProductPhoto: messages.ProductPhoto,
+              Cart: { pieces: messages.Cart.pieces, decrease: messages.Cart.decrease, increase: messages.Cart.increase },
+            }}
+          >
+            <MenuGrid items={items} categories={categories} cart={cart} locale={locale} bookableDays={BOOKABLE_DAYS} />
+          </NextIntlClientProvider>
+        )}
       </main>
 
       {pieces > 0 && (

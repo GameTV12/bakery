@@ -20,7 +20,19 @@
     "empty": "Thực đơn đang được chuẩn bị.",
     "earliest": "Sớm nhất: {when}",
     "unavailable": "Không thể đặt trước trong {days} ngày tới.",
-    "add": "Thêm vào giỏ"
+    "add": "Thêm vào giỏ",
+    "addShort": "Thêm",
+    "searchLabel": "Tìm theo tên",
+    "searchPlaceholder": "Tìm theo tên…",
+    "categoryLabel": "Loại",
+    "allCategories": "Tất cả",
+    "sortLabel": "Sắp xếp",
+    "sortRecommended": "Đề xuất",
+    "sortPriceUp": "Giá: thấp đến cao",
+    "sortPriceDown": "Giá: cao đến thấp",
+    "showMore": "Xem thêm",
+    "noMatch": "Không tìm thấy gì. Hãy thử tìm kiếm hoặc loại khác.",
+    "clearFilters": "Xóa bộ lọc"
   },
   "Pickup": {
     "today": "hôm nay",

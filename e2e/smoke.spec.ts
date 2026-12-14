@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { openCart, parts, quantity } from "../tests/support/cart-page";
+import { addToCart, findCard } from "../tests/support/menu";
 
 test.describe("menu", () => {
   test.use({ locale: "cs-CZ" });
@@ -7,15 +8,15 @@ test.describe("menu", () => {
   test("shows the seeded categories and Products with prices", async ({ page }) => {
     await page.goto("/");
 
-    for (const category of ["Chleby", "Pečivo", "Sladké pečivo", "Slané pečivo", "Dorty"]) {
-      await expect(page.getByRole("heading", { level: 2, name: category, exact: true })).toBeVisible();
-    }
+    // Each card has its Category as a label (the grid itself has no Category headings: e2e/menu.spec.ts).
     const product = (name: string) =>
       page
         .getByRole("listitem")
         .filter({ has: page.getByRole("heading", { name, exact: true }) });
     await expect(product("Rohlík")).toContainText(/4,50\s*Kč/);
+    await expect(product("Rohlík")).toContainText(/pečivo/i);
     await expect(product("Žitný chléb")).toContainText(/79\s*Kč/);
+    await expect(product("Žitný chléb")).toContainText(/chleby/i);
   });
 
   test("shows a lazy-loaded photo with the illustration label on the Rohlík card", async ({ page }) => {
@@ -64,17 +65,16 @@ test.describe("cart", () => {
     // Rohlík: the 06:00 run is past its Cutoff but has half of its 120 left. The cake (08:00 run,
     // Cutoff 72 h before) is open until Wednesday 08:00, so its first day is Saturday.
     await expect(card("Rohlík")).toContainText("Nejdříve: dnes v 10:00");
-    await expect(card("Čokoládový dort")).toContainText("Nejdříve: so 5. 12. v 9:00");
 
-    await card("Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
-    await card("Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+    await addToCart(page, "Rohlík", 2);
     await openCart(page);
     const cart = parts(page);
     await expect(quantity(cart, "Rohlík", 2)).toBeVisible();
     await expect(cart).not.toContainText("Čas určuje"); // one line: nobody sets the time
 
     await page.getByRole("link", { name: "Bakery8", exact: true }).click();
-    await card("Čokoládový dort").getByRole("button", { name: "Přidat do košíku" }).click();
+    await expect(await findCard(page, "Čokoládový dort")).toContainText("Nejdříve: so 5. 12. v 9:00");
+    await addToCart(page, "Čokoládový dort");
     // The floating link on the menu shows the pieces and leads to the Cart page.
     await expect(page.getByRole("link", { name: "Košík: 3 ks" })).toBeVisible();
     await openCart(page);
@@ -393,7 +393,7 @@ test.describe("assistant", () => {
     const menuCard = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Rohlík", exact: true }) });
     const productId = Number(await menuCard.locator('input[name="product"]').inputValue());
     await menuCard.getByRole("button", { name: "Přidat do košíku", exact: true }).click();
-    await menuCard.getByRole("button", { name: "Přidat do košíku", exact: true }).click();
+    await menuCard.getByRole("button", { name: "Přidat jeden kus", exact: true }).click();
     await expect(page.getByRole("link", { name: "Košík: 2 ks" })).toBeVisible();
 
     // The answers are stubbed: no model is asked. Two cards for the Product in the cart, "set" and "remove".

@@ -10,7 +10,7 @@ import { PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH } from "@/db/photos";
 export function ProductPhoto({ src, alt }: { src: string; alt: string }) {
   const t = useTranslations("ProductPhoto");
   return (
-    <div className="relative aspect-[4/3] w-full overflow-hidden bg-amber-50">
+    <div className="relative aspect-[4/3] w-full overflow-hidden bg-soft">
       {/* The files are already 800x600 and ship with the app: skip the image optimisation. next/image is lazy by default. */}
       <Image
         src={src}

@@ -174,3 +174,17 @@ export function parseCart(raw: string | null | undefined): Cart {
     return { lines: [], pickup: null };
   }
 }
+
+/** The pieces of one Product over all parts. */
+export function productPieces(state: CartState, productId: number): number {
+  return state.carts.reduce((sum, cart) => sum + (cart.lines.find((l) => l.productId === productId)?.quantity ?? 0), 0);
+}
+
+/** The last part that holds the Product, with its pieces there: where the card's "−" takes one piece from. Null when it is in no part. */
+export function lastLineOf(state: CartState, productId: number): { cart: number; quantity: number } | null {
+  for (let cart = state.carts.length - 1; cart >= 0; cart--) {
+    const line = state.carts[cart].lines.find((l) => l.productId === productId);
+    if (line) return { cart, quantity: line.quantity };
+  }
+  return null;
+}

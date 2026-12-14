@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { serialize } from "../src/lib/cart";
 import { FAKE_TURNSTILE_TOKEN } from "../src/lib/turnstile";
 import { openCart, parts, quantity } from "../tests/support/cart-page";
+import { findCard } from "../tests/support/menu";
 import { decodeQr } from "../tests/support/qr";
 
 // The demo seed at the fixed instant, Tuesday 2026-12-01 10:00 Prague time. Every test that creates
@@ -171,7 +172,7 @@ test("the checkout form's own card button reserves and pays at once; cancelling 
 
 test("a cart above 2,500 Kč asks the Customer to call, and creates nothing", async ({ page }) => {
   await page.goto("/");
-  const cake = card(page, "Čokoládový dort");
+  const cake = await findCard(page, "Čokoládový dort"); // a cake is far down the menu: search for it
   await expect(cake).toContainText("Nejdříve: so 5. 12. v 9:00");
   await cake.getByRole("button", { name: "Přidat do košíku" }).click();
   await openCart(page);
@@ -197,7 +198,7 @@ test("a Customer who loses the race for the last pieces gets the next time and k
   await page.goto("/");
   // Customer A puts one Rohlík in the cart: "dnes v 10:00", from the 06:00 run.
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
-  const rohlikId = Number(await card(page, "Rohlík").locator('input[name="product"]').inputValue());
+  const rohlikId = Number(await card(page, "Rohlík").locator('input[name="product"]').first().inputValue());
   await openCart(page);
   const cart = cartRegion(page);
   await expect(cart).toContainText("Vyzvednutí: dnes v 10:00");

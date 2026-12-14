@@ -20,7 +20,19 @@
     "empty": "Nabídka se právě připravuje.",
     "earliest": "Nejdříve: {when}",
     "unavailable": "V nejbližších {days} dnech nelze rezervovat.",
-    "add": "Přidat do košíku"
+    "add": "Přidat do košíku",
+    "addShort": "Přidat",
+    "searchLabel": "Hledat podle názvu",
+    "searchPlaceholder": "Hledat podle názvu…",
+    "categoryLabel": "Typ",
+    "allCategories": "Vše",
+    "sortLabel": "Řazení",
+    "sortRecommended": "Doporučené",
+    "sortPriceUp": "Cena: od nejnižší",
+    "sortPriceDown": "Cena: od nejvyšší",
+    "showMore": "Zobrazit další",
+    "noMatch": "Nic jsme nenašli. Zkuste jiné hledání nebo jinou kategorii.",
+    "clearFilters": "Zrušit filtry"
   },
   "Pickup": {
     "today": "dnes",

@@ -20,7 +20,19 @@
     "empty": "Меню сейчас готовится.",
     "earliest": "Самое раннее: {when}",
     "unavailable": "В ближайшие {days} дней забронировать нельзя.",
-    "add": "В корзину"
+    "add": "В корзину",
+    "addShort": "Добавить",
+    "searchLabel": "Поиск по названию",
+    "searchPlaceholder": "Поиск по названию…",
+    "categoryLabel": "Тип",
+    "allCategories": "Все",
+    "sortLabel": "Сортировка",
+    "sortRecommended": "Рекомендуемые",
+    "sortPriceUp": "Цена: от самой низкой",
+    "sortPriceDown": "Цена: от самой высокой",
+    "showMore": "Показать ещё",
+    "noMatch": "Ничего не найдено. Попробуйте другой поиск или категорию.",
+    "clearFilters": "Сбросить фильтры"
   },
   "Pickup": {
     "today": "сегодня",

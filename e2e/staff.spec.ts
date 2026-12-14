@@ -1126,7 +1126,9 @@ test("the owner edits the catalog, the Standard Schedule, one day's Counter Stoc
   const english = await browser.newContext({ baseURL, locale: "en-US" });
   const menu = await english.newPage();
   await menu.goto("/");
-  await expect(menu.getByText("Gingerbread house").first()).toBeVisible();
   await expect(menu.getByText("Rohlík (crescent roll)").first()).toBeVisible(); // a demo translation
+  // The new Product is last in its Category, further down than the first 20 cards: a link with the search finds it.
+  await menu.goto("/?q=gingerbread");
+  await expect(menu.getByText("Gingerbread house").first()).toBeVisible();
   await english.close();
 });
