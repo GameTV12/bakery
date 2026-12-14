@@ -2,7 +2,10 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { SIGN_IN_PATH } from "@/staff/paths";
 
-/** The footer of the Customer pages: the demo note and the way in for Staff. */
+const PHOTO_CREDITS_PATH = "/zdroje-fotografii";
+const LINK = "underline underline-offset-2 transition-colors duration-150 hover:text-accent";
+
+/** The footer of the Customer pages: the demo note, the photo credits and the way in for Staff. */
 export async function SiteFooter() {
   const t = await getTranslations("Footer");
 
@@ -10,9 +13,14 @@ export async function SiteFooter() {
     <footer className="mt-auto border-t border-line text-[13px] text-muted">
       <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 md:flex-row md:items-center md:justify-between md:px-7">
         <p>{t("demo")}</p>
-        <Link href={SIGN_IN_PATH} className="underline underline-offset-2 transition-colors duration-150 hover:text-accent">
-          {t("staff")}
-        </Link>
+        <nav className="flex gap-4">
+          <Link href={PHOTO_CREDITS_PATH} className={LINK}>
+            {t("photos")}
+          </Link>
+          <Link href={SIGN_IN_PATH} className={LINK}>
+            {t("staff")}
+          </Link>
+        </nav>
       </div>
     </footer>
   );

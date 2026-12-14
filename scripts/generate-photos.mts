@@ -1,31 +1,24 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { generateImage } from "ai";
-import sharp from "sharp";
+import sharp, { type Sharp } from "sharp";
 import { DEMO_CATALOG } from "../src/db/demo-data";
-import { PHOTO_SUBJECTS } from "../src/db/photo-subjects";
-import { PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH, productJpegPath, productPhotoPath } from "../src/db/photos";
+import { PHOTO_SOURCES, type PhotoSource } from "../src/db/photo-sources";
+import { cropBox, PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH, productJpegPath, productPhotoPath } from "../src/db/photos";
 
 // Run through `npm run photos`.
 //
+//   npm run photos -- [slug ...]                  downloads the stock photos of src/db/photo-sources.ts and crops them to 4:3
 //   npm run photos -- --placeholders [slug ...]   draws neutral placeholders locally, no network
-//   npm run photos -- [slug ...]                  generates AI photos through the Vercel AI Gateway
-//   npm run photos -- --jpegs [slug ...]          makes the JPEG copies from the WebP files that exist, locally, no network
 //
-// Without slugs it does every demo Product. The files are public/products/<slug>.webp, 800x600, and next to each a
+// Without slugs it does every Product. The files are public/products/<slug>.webp, 800x600, and next to each a
 // <slug>.jpg of the same picture: Telegram gets the JPEG, because its docs name no image format for a photo sent by URL.
-// The first two modes write both files; --jpegs only the JPEG.
-// The AI mode needs AI_GATEWAY_API_KEY or VERCEL_OIDC_TOKEN (from .env.local) and a card on the
-// Vercel team: without one the Gateway answers 403. It costs about USD 0.007 per photo (the
-// Gateway catalog price on 2026-11-29). The AI mode has not run yet: its first call got that 403.
+// Nothing secret is needed. A slug that fails (not an image, a crop that would need upscaling, a crop of a photo that is
+// listed as not cropped) is reported at the end and the others go on; the exit code is then 1.
 
-/** The Gateway model ID. */
-const IMAGE_MODEL = "recraft/recraft-v4.1-flash";
-/** A size the model supports, 4:3 enough to crop to 800x600 without losing resolution. */
-const GENERATION_SIZE = "1365x1024";
-
-const STYLE =
-  "Bakery menu photograph. The product sits alone in the centre of a small round light-oak board on a pale linen cloth. Plain warm cream background, soft daylight from the left, 45-degree camera angle, shallow depth of field, natural colours, photorealistic. No text, no labels, no logos, no hands, no people.";
+/** The pause between two downloads, so that the sources are not hammered. */
+const PAUSE_MS = 2000;
+/** A generic client name: nothing of the project goes to the sources. */
+const USER_AGENT = "photo-fetch/1.0";
 
 const OUTPUT_DIR = path.resolve(import.meta.dirname, "..", "public", "products");
 
@@ -77,8 +70,7 @@ function placeholderSvg(category: string): string {
 }
 
 /** The 800x600 picture as the WebP of the site and the JPEG of Telegram. */
-async function toPhotos(input: Buffer | Uint8Array): Promise<{ webp: Buffer; jpeg: Buffer }> {
-  const picture = sharp(input).resize(PRODUCT_PHOTO_WIDTH, PRODUCT_PHOTO_HEIGHT, { fit: "cover" });
+async function toPhotos(picture: Sharp): Promise<{ webp: Buffer; jpeg: Buffer }> {
   return {
     webp: await picture.clone().webp({ quality: 82 }).toBuffer(),
     jpeg: await picture.clone().flatten({ background: "#ffffff" }).jpeg({ quality: 85 }).toBuffer(),
@@ -87,19 +79,51 @@ async function toPhotos(input: Buffer | Uint8Array): Promise<{ webp: Buffer; jpe
 
 const fileOf = (publicPath: string) => path.join(OUTPUT_DIR, path.basename(publicPath));
 
-async function writePhotos(slug: string, input: Buffer | Uint8Array): Promise<void> {
-  const { webp, jpeg } = await toPhotos(input);
+async function writePhotos(slug: string, picture: Sharp): Promise<void> {
+  const { webp, jpeg } = await toPhotos(picture);
   await writeFile(fileOf(productPhotoPath(slug)), webp);
   await writeFile(fileOf(productJpegPath(productPhotoPath(slug))!), jpeg);
 }
 
+/** Downloads the file of a manifest entry; throws when the answer is not an image. */
+async function download(entry: PhotoSource): Promise<Buffer> {
+  const response = await fetch(entry.file, { headers: { "User-Agent": USER_AGENT } });
+  if (!response.ok) throw new Error(`HTTP ${response.status} from ${new URL(entry.file).hostname}`);
+  const type = response.headers.get("content-type") ?? "";
+  if (!type.startsWith("image/")) throw new Error(`not an image (content-type "${type}")`);
+  return Buffer.from(await response.arrayBuffer());
+}
+
+/** The 800x600 picture of a manifest entry: orientation applied, cropped to 4:3 around the focus, resized. */
+async function cropped(entry: PhotoSource, downloaded: Buffer): Promise<Sharp> {
+  let oriented: Buffer;
+  let width: number | undefined;
+  let height: number | undefined;
+  try {
+    oriented = await sharp(downloaded).rotate().toBuffer();
+    ({ width, height } = await sharp(oriented).metadata());
+  } catch {
+    throw new Error("not an image (the file cannot be read)");
+  }
+  if (!width || !height) throw new Error("not an image (no size)");
+
+  const box = cropBox({ width, height, focus: entry.focus, zoom: entry.zoom });
+  if (box.width < PRODUCT_PHOTO_WIDTH || box.height < PRODUCT_PHOTO_HEIGHT) {
+    throw new Error(`the crop is ${box.width}x${box.height}, smaller than ${PRODUCT_PHOTO_WIDTH}x${PRODUCT_PHOTO_HEIGHT} (image ${width}x${height})`);
+  }
+  if (!entry.cropped && (box.width !== width || box.height !== height)) {
+    throw new Error(`listed as not cropped, but the 4:3 box is ${box.width}x${box.height} of an image ${width}x${height}`);
+  }
+  return sharp(oriented).extract(box).resize(PRODUCT_PHOTO_WIDTH, PRODUCT_PHOTO_HEIGHT);
+}
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
 async function main(): Promise<void> {
   const args = process.argv.slice(2);
   const placeholders = args.includes("--placeholders");
-  const jpegs = args.includes("--jpegs");
   const slugArgs = args.filter((a) => !a.startsWith("--"));
-  const unknownFlags = args.filter((a) => a.startsWith("--") && a !== "--placeholders" && a !== "--jpegs");
-  if (unknownFlags.length === 0 && placeholders && jpegs) throw new Error("Use only one of --placeholders and --jpegs.");
+  const unknownFlags = args.filter((a) => a.startsWith("--") && a !== "--placeholders");
   if (unknownFlags.length > 0) throw new Error(`Unknown option: ${unknownFlags.join(", ")}`);
 
   const unknownSlugs = slugArgs.filter((s) => !products.some((p) => p.slug === s));
@@ -108,41 +132,29 @@ async function main(): Promise<void> {
 
   await mkdir(OUTPUT_DIR, { recursive: true });
 
-  if (jpegs) {
-    for (const { slug } of selected) {
-      const webp = await readFile(fileOf(productPhotoPath(slug)));
-      await writeFile(fileOf(productJpegPath(productPhotoPath(slug))!), (await toPhotos(webp)).jpeg);
-      console.log(`jpeg ${slug}`);
-    }
-    console.log(`Done: ${selected.length} JPEGs in ${OUTPUT_DIR}`);
-    return;
-  }
-
   if (placeholders) {
     for (const { slug, category } of selected) {
-      await writePhotos(slug, Buffer.from(placeholderSvg(category)));
+      await writePhotos(slug, sharp(Buffer.from(placeholderSvg(category))).resize(PRODUCT_PHOTO_WIDTH, PRODUCT_PHOTO_HEIGHT));
       console.log(`placeholder ${slug}`);
     }
     console.log(`Done: ${selected.length} placeholders in ${OUTPUT_DIR}`);
     return;
   }
 
-  // Check every subject before the first (paid) call.
-  const missing = selected.filter((p) => !PHOTO_SUBJECTS[p.slug]);
-  if (missing.length > 0) {
-    throw new Error(`No photo subject for: ${missing.map((p) => p.slug).join(", ")}`);
-  }
-
   const failures: { slug: string; message: string }[] = [];
+  let first = true;
   for (const { slug } of selected) {
+    const entry = PHOTO_SOURCES.find((s) => s.slug === slug);
+    if (!entry) {
+      failures.push({ slug, message: "no entry in src/db/photo-sources.ts" });
+      console.error(`FAILED ${slug}: no entry in src/db/photo-sources.ts`);
+      continue;
+    }
+    if (!first) await sleep(PAUSE_MS);
+    first = false;
     try {
-      const { image } = await generateImage({
-        model: IMAGE_MODEL,
-        prompt: `${PHOTO_SUBJECTS[slug]} ${STYLE}`,
-        size: GENERATION_SIZE,
-      });
-      await writePhotos(slug, image.uint8Array);
-      console.log(`generated ${slug}`);
+      await writePhotos(slug, await cropped(entry, await download(entry)));
+      console.log(`photo ${slug}`);
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       failures.push({ slug, message });
@@ -150,7 +162,7 @@ async function main(): Promise<void> {
     }
   }
 
-  console.log(`Done: ${selected.length - failures.length} of ${selected.length} generated.`);
+  console.log(`Done: ${selected.length - failures.length} of ${selected.length} photos in ${OUTPUT_DIR}.`);
   if (failures.length > 0) {
     console.error("Failures:");
     for (const f of failures) console.error(`  ${f.slug}: ${f.message}`);

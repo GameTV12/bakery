@@ -409,12 +409,22 @@
   "ProductPhoto": {
     "label": "ilustrační foto"
   },
+  "PhotoCredits": {
+    "title": "Zdroje fotografií",
+    "intro": "Fotografie jsou ilustrační: ukazují podobné pečivo z fotobank Pexels a Wikimedia Commons, ne zboží této pekárny.",
+    "author": "Autor",
+    "source": "Zdroj",
+    "license": "Licence",
+    "cropped": "oříznuto",
+    "shareAlike": "Oříznutá verze je sdílena pod stejnou licencí."
+  },
   "LanguageSwitcher": {
     "label": "Jazyk"
   },
   "Footer": {
     "demo": "Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje.",
-    "staff": "Pro personál"
+    "staff": "Pro personál",
+    "photos": "Zdroje fotografií"
   },
   "Settings": {
     "menu": "Nastavení",

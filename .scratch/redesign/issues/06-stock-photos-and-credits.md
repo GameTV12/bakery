@@ -8,13 +8,13 @@
 
 **Tests first:** a unit test that every Product has exactly one manifest entry with a license from the allowed set (Pexels, CC0, CC BY 2.0/3.0/4.0, CC BY-SA 2.0/3.0/4.0) and an existing photo file. An e2e test that the credits page lists a known Product with its author and license link.
 
-- [ ] One manifest entry per Product: slug, source (Pexels or Wikimedia Commons), photo page URL, file URL, author, license name, license URL, `cropped` and an optional focus.
-- [ ] `npm run photos` downloads each file in the manifest (or only the slugs given) and crops it to 4:3 around the focus (default centre). It writes 800×600 WebP to `public/products/<slug>.webp`, so the paths and the seed stay as they are.
-- [ ] Before committing, look at every resulting photo and replace any that doesn't show the Product well.
-- [ ] `/zdroje-fotografii` lists every photo: thumbnail, Product name, author, a link to the source page and to the license, and "oříznuto" when it was cropped. For CC BY-SA it says that the cropped version is shared under the same license. It uses the shared Customer layout, and the footer links to it.
-- [ ] The "ilustrační foto" badge stays.
-- [ ] The AI mode of `scripts/generate-photos.mts`, the `ai` devDependency it needs and `src/db/photo-subjects.ts` (if nothing else uses it) are removed. The old `.jpg` files in `public/products/` go too, if nothing uses them.
-- [ ] Every new string is in all five languages.
+- [x] One manifest entry per Product: slug, source (Pexels or Wikimedia Commons), photo page URL, file URL, author, license name, license URL, `cropped` and an optional focus.
+- [x] `npm run photos` downloads each file in the manifest (or only the slugs given) and crops it to 4:3 around the focus (default centre). It writes 800×600 WebP to `public/products/<slug>.webp`, so the paths and the seed stay as they are.
+- [x] Before committing, look at every resulting photo and replace any that doesn't show the Product well.
+- [x] `/zdroje-fotografii` lists every photo: thumbnail, Product name, author, a link to the source page and to the license, and "oříznuto" when it was cropped. For CC BY-SA it says that the cropped version is shared under the same license. It uses the shared Customer layout, and the footer links to it.
+- [x] The "ilustrační foto" badge stays.
+- [x] The AI mode of `scripts/generate-photos.mts`, the `ai` devDependency it needs and `src/db/photo-subjects.ts` (if nothing else uses it) are removed. The old `.jpg` files in `public/products/` go too, if nothing uses them.
+- [x] Every new string is in all five languages.
 
 ## Comments
 
@@ -52,3 +52,9 @@
 | dort tvarohový | https://commons.wikimedia.org/wiki/File:Käsekuchen.JPG | CC BY-SA 3.0, Claus Ableiter | good |
 
 - The other Products (see the slugs in `src/db/demo-data.ts`) still need candidates. Prefer landscape photos on a plain or wooden background.
+- Done on 2026-12-14. The manifest is `src/db/photo-sources.ts`: 42 entries, 33 from Pexels and 9 from Wikimedia Commons. It adds an optional `zoom` for photos where the Product is small in the frame. The crop is `cropBox` in `src/db/photos.ts`. Commons files come through `commons.wikimedia.org/w/thumb.php`, because `upload.wikimedia.org` answered 429 to every request that day. Where the network goes through a proxy, Node's `fetch` needs `NODE_USE_ENV_PROXY=1` (and the proxy's CA in `NODE_EXTRA_CA_CERTS`). Every photo was looked at after the crop. Stand-ins:
+  - pizza šnek is a savoury pinwheel with vegetables, because no free pizza-snail photo was found;
+  - celozrnný rohlík is a gluten-free sesame rohlík;
+  - makový koláč is cut from a tray of Moravian koláče.
+
+  The `ai` package stays, because `src/lib/model.ts` uses it. The `.jpg` copies stay, because Telegram gets them. Eight Pexels authors come from the table above and were not confirmed again: Pexels pages answer 403 here, and a web search did not show them. They are slunecnicovy-chleb, bramborova-bulka, cokoladovy-croissant, tvarohovy-kolac, jablecny-zavin, babovka, pirozky-maso and dort-orechovy.

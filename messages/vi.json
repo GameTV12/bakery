@@ -409,12 +409,22 @@
   "ProductPhoto": {
     "label": "ảnh minh họa"
   },
+  "PhotoCredits": {
+    "title": "Nguồn ảnh",
+    "intro": "Ảnh chỉ mang tính minh họa: đó là các loại bánh tương tự từ Pexels và Wikimedia Commons, không phải sản phẩm của tiệm bánh này.",
+    "author": "Tác giả",
+    "source": "Nguồn",
+    "license": "Giấy phép",
+    "cropped": "đã cắt",
+    "shareAlike": "Phiên bản đã cắt được chia sẻ theo cùng giấy phép."
+  },
   "LanguageSwitcher": {
     "label": "Ngôn ngữ"
   },
   "Footer": {
     "demo": "Bakery8 – tiệm bánh hư cấu, bản demo. Vui lòng không nhập dữ liệu thật.",
-    "staff": "Dành cho nhân viên"
+    "staff": "Dành cho nhân viên",
+    "photos": "Nguồn ảnh"
   },
   "Settings": {
     "menu": "Cài đặt",

@@ -409,12 +409,22 @@
   "ProductPhoto": {
     "label": "illustrative photo"
   },
+  "PhotoCredits": {
+    "title": "Photo credits",
+    "intro": "The photos are illustrative: they show similar pastries from Pexels and Wikimedia Commons, not this bakery's own goods.",
+    "author": "Author",
+    "source": "Source",
+    "license": "License",
+    "cropped": "cropped",
+    "shareAlike": "The cropped version is shared under the same license."
+  },
   "LanguageSwitcher": {
     "label": "Language"
   },
   "Footer": {
     "demo": "Bakery8 – a fictional bakery, demo. Do not enter real data.",
-    "staff": "For staff"
+    "staff": "For staff",
+    "photos": "Photo credits"
   },
   "Settings": {
     "menu": "Settings",
