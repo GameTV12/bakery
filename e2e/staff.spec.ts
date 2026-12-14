@@ -235,7 +235,7 @@ test.describe("phone entry", () => {
     const reservation = page.getByRole("region", { name: "Rezervace", exact: true });
     await expect(reservation).toBeVisible();
     return {
-      chat: page.getByRole("region", { name: "AI pomocník", exact: true }),
+      chat: page.getByRole("region", { name: "AI asistent", exact: true }),
       menu: page.getByRole("region", { name: "Přidat z menu", exact: true }),
       reservation,
       lines: reservation.getByTestId("draft-line"),
@@ -302,7 +302,7 @@ test.describe("phone entry", () => {
     await expect(page.getByRole("heading", { name: "Rezervace po telefonu", level: 1 })).toBeVisible();
     await fitsTheScreen(page);
 
-    const chat = page.getByRole("region", { name: "AI pomocník", exact: true });
+    const chat = page.getByRole("region", { name: "AI asistent", exact: true });
     const menu = page.getByRole("region", { name: "Přidat z menu", exact: true });
     const reservation = page.getByRole("region", { name: "Rezervace", exact: true });
     const lines = reservation.getByTestId("draft-line");

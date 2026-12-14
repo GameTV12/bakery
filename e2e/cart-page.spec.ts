@@ -2,7 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { openCart, parts } from "../tests/support/cart-page";
 import { addToCart } from "../tests/support/menu";
 
-// The Cart page /kosik and what leads to it: the header's "Košík" item, the floating link of the menu. Reserving from
+// The Cart page /kosik and what leads to it: the header's "Košík" item, the floating Cart button of the menu (its panel is in widgets.spec.ts). Reserving from
 // the page is in reservation.spec.ts, signing in there in sign-in.spec.ts. Nothing here makes a checkout attempt.
 test.use({ locale: "cs-CZ" });
 
@@ -11,23 +11,25 @@ const card = (page: Page, name: string) =>
 
 const add = (page: Page, name: string, pieces = 1) => addToCart(page, name, pieces);
 
-test("the menu shows no Cart, only the link to it once there are pieces", async ({ page }) => {
+test("the menu shows no Cart, only the Cart button, with the pieces in its name once there are some", async ({ page }) => {
   await page.goto("/");
   await expect(card(page, "Rohlík")).toBeVisible();
+  await expect(page.getByRole("button", { name: "Košík", exact: true })).toBeVisible();
   await expect(page.getByRole("link", { name: /^Košík/ })).toHaveCount(0);
 
   await add(page, "Rohlík", 2);
-  await expect(page.getByRole("link", { name: "Košík: 2 ks" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Košík: 2 ks" })).toBeVisible();
   await expect(parts(page)).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Rezervovat", exact: true })).toHaveCount(0);
   await expect(page.getByRole("region", { name: "Přihlášení", exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Jméno")).toHaveCount(0);
 });
 
-test("the floating link of the menu goes to the Cart page", async ({ page }) => {
+test("the Cart button of the menu opens the panel, which leads to the Cart page", async ({ page }) => {
   await page.goto("/");
   await add(page, "Rohlík");
-  await page.getByRole("link", { name: "Košík: 1 ks" }).click();
+  await page.getByRole("button", { name: "Košík: 1 ks" }).click();
+  await page.getByRole("dialog", { name: "Košík", exact: true }).getByRole("link", { name: "K rezervaci" }).click();
   await expect(page).toHaveURL("/kosik");
   await expect(parts(page)).toContainText("Rohlík");
 });
@@ -35,7 +37,7 @@ test("the floating link of the menu goes to the Cart page", async ({ page }) => 
 test("an empty Cart page invites the Customer back to the menu, and keeps the sign-in", async ({ page }) => {
   await page.goto("/kosik");
   await expect(page.getByRole("heading", { level: 1, name: "Košík", exact: true })).toBeVisible();
-  await expect(page.getByText("Košík je prázdný.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Košík je prázdný.")).toBeVisible();
   await expect(page.getByRole("region", { name: "Přihlášení", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "Rezervovat", exact: true })).toHaveCount(0);
 
@@ -68,7 +70,7 @@ test("the header's Cart item has the piece count in its name, only when there ar
   for (const name of ["Rohlík", "Houska"]) {
     await parts(page).getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Odebrat" }).click();
   }
-  await expect(page.getByText("Košík je prázdný.")).toBeVisible();
+  await expect(page.getByRole("main").getByText("Košík je prázdný.")).toBeVisible();
   await burger.click();
   await expect(sheet.getByRole("link", { name: "Košík", exact: true })).not.toContainText(/\d/);
 });

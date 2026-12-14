@@ -64,6 +64,11 @@
     "empty": "Your cart is empty.",
     "back": "Back to the menu"
   },
+  "Widgets": {
+    "openCart": "Open full page",
+    "openChat": "Full page ↗",
+    "toReserve": "Go to reservation"
+  },
   "Checkout": {
     "contact": "Contact details",
     "name": "Name",

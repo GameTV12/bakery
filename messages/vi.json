@@ -64,6 +64,11 @@
     "empty": "Giỏ hàng trống.",
     "back": "Quay lại thực đơn"
   },
+  "Widgets": {
+    "openCart": "Mở trang đầy đủ",
+    "openChat": "Cả trang ↗",
+    "toReserve": "Đến đặt trước"
+  },
   "Checkout": {
     "contact": "Thông tin liên hệ",
     "name": "Họ tên",

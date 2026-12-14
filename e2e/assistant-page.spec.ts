@@ -47,7 +47,7 @@ async function stub(page: Page, answers: unknown[]): Promise<unknown[]> {
 test("the page is a centred column with the chat under its h1, and the menu has no chat", async ({ page }) => {
   await page.goto("/asistent");
   await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
-  await expect(page.getByRole("heading", { level: 1, name: "AI pomocník", exact: true })).toBeVisible();
+  await expect(page.getByRole("heading", { level: 1, name: "AI asistent", exact: true })).toBeVisible();
   const chat = chatOf(page);
   await expect(chat.getByText("Zatím nic.")).toBeVisible();
   const box = (await chat.boundingBox())!;
@@ -61,7 +61,7 @@ test("the page is a centred column with the chat under its h1, and the menu has 
 
   await page.goto("/");
   await expect(page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Rohlík", exact: true }) })).toBeVisible();
-  await expect(page.getByRole("region", { name: "AI pomocník", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "AI asistent", exact: true })).toHaveCount(0);
   await expect(page.getByLabel("Vaše zpráva")).toHaveCount(0);
 });
 

@@ -74,9 +74,9 @@ test("the Customer is recognised by the Telegram account, the page follows the t
     expect(calls).toEqual([true, true]);
     await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
 
-    // The cart pill (a link to the Cart page) stays above the safe area, and nothing scrolls sideways at 320 px.
+    // The floating Cart button stays above the safe area, and nothing scrolls sideways at 320 px.
     expect(await noSidewaysScroll(page)).toBe(true);
-    const box = (await page.getByRole("link", { name: /Košík/ }).first().boundingBox())!;
+    const box = (await page.getByRole("button", { name: /^Košík/ }).boundingBox())!;
     expect(box.y + box.height).toBeLessThanOrEqual(640 - 20 - 16 + 1);
 
     // The header's link keeps the page (and the Telegram state) alive: a soft navigation.

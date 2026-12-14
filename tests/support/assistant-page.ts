@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 
 /** The assistant's chat on /asistent: the region named after its heading. */
-export const chatOf = (page: Page) => page.getByRole("region", { name: "AI pomocník", exact: true });
+export const chatOf = (page: Page) => page.getByRole("region", { name: "AI asistent", exact: true });
 
 /** Writes into the chat and presses "Odeslat". */
 export async function say(page: Page, text: string) {

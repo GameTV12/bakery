@@ -169,18 +169,18 @@ test("turns Přidat into a stepper that counts the pieces and goes back to Přid
   await expect(quantity(roll, "Rohlík", 1)).toBeVisible();
   await expect(quantity(roll, "Rohlík", 1)).toContainText("1");
   await expect(roll.getByRole("button", { name: "Přidat do košíku" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: "Košík: 1 ks" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Košík: 1 ks" })).toBeVisible();
 
   await roll.getByRole("button", { name: "Přidat jeden kus" }).click();
   await expect(quantity(roll, "Rohlík", 2)).toContainText("2");
-  await expect(page.getByRole("link", { name: "Košík: 2 ks" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Košík: 2 ks" })).toBeVisible();
 
   await roll.getByRole("button", { name: "Ubrat jeden kus" }).click();
   await expect(quantity(roll, "Rohlík", 1)).toBeVisible();
   await roll.getByRole("button", { name: "Ubrat jeden kus" }).click();
   await expect(roll.getByRole("button", { name: "Přidat do košíku", exact: true })).toBeVisible();
   await expect(roll.getByRole("button", { name: "Ubrat jeden kus" })).toHaveCount(0);
-  await expect(page.getByRole("link", { name: /^Košík/ })).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Košík", exact: true })).toBeVisible(); // no count in its name
 
   await roll.getByRole("button", { name: "Přidat do košíku", exact: true }).click();
   await expect(quantity(roll, "Rohlík", 1)).toBeVisible();

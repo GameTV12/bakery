@@ -64,6 +64,11 @@
     "empty": "Košík je prázdný.",
     "back": "Zpět na nabídku"
   },
+  "Widgets": {
+    "openCart": "Otevřít celý",
+    "openChat": "Celá stránka ↗",
+    "toReserve": "K rezervaci"
+  },
   "Checkout": {
     "contact": "Kontaktní údaje",
     "name": "Jméno",
@@ -362,7 +367,7 @@
     "overview": "Zpět na přehled"
   },
   "Assistant": {
-    "title": "AI pomocník",
+    "title": "AI asistent",
     "hint": "Napište vlastními slovy, co byste chtěli. Do košíku se nic nevloží, dokud nestisknete +.",
     "privacy": "Do chatu prosím nepište své jméno ani telefon.",
     "log": "Konverzace s pomocníkem",

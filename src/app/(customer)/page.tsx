@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
 import { readCart } from "@/cart/cookie";
@@ -7,7 +6,6 @@ import { loadAvailabilityInput } from "@/db/availability";
 import { getMenu } from "@/db/menu";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { BOOKABLE_DAYS, earliestPickup } from "@/lib/availability";
-import { pieceCount } from "@/lib/cart";
 import { now, pragueDate } from "@/lib/clock";
 import type { MenuItem } from "@/lib/menu-filter";
 import { getServices } from "@/lib/services";
@@ -18,12 +16,10 @@ export const dynamic = "force-dynamic";
 export default async function MenuPage() {
   const locale = await getLocale();
   const t = await getTranslations("Menu");
-  const tCart = await getTranslations("Cart");
   const { db } = getServices();
   const at = now();
   const [menu, input, cart] = await Promise.all([getMenu(db, locale), loadAvailabilityInput(db, at), readCart()]);
   const format = await getPickupFormatter(locale, pragueDate(at));
-  const pieces = pieceCount(cart);
   const messages = await getMessages();
   // One flat list in menu order, each Product with its Category and its earliest pickup, already in words.
   const items: MenuItem[] = menu.flatMap((category) =>
@@ -43,32 +39,20 @@ export default async function MenuPage() {
   const categories = menu.map((category) => ({ slug: category.slug, name: category.name }));
 
   return (
-    <>
-      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
-        <h1 className="mb-6 font-serif text-[30px] font-semibold md:text-[40px]">{t("title")}</h1>
-        {menu.length === 0 && <p>{t("empty")}</p>}
-        {menu.length > 0 && (
-          <NextIntlClientProvider
-            messages={{
-              Menu: messages.Menu,
-              ProductPhoto: messages.ProductPhoto,
-              Cart: { pieces: messages.Cart.pieces, decrease: messages.Cart.decrease, increase: messages.Cart.increase },
-            }}
-          >
-            <MenuGrid items={items} categories={categories} cart={cart} locale={locale} bookableDays={BOOKABLE_DAYS} />
-          </NextIntlClientProvider>
-        )}
-      </main>
-
-      {pieces > 0 && (
-        // The Cart is its own page; ticket 05 replaces this link with the floating Cart widget.
-        <Link
-          href="/kosik"
-          className="fixed bottom-4 right-4 z-10 rounded-full bg-accent px-4 py-2 text-sm font-semibold text-white shadow-float transition-colors duration-150 hover:bg-accent-hover"
+    <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+      <h1 className="mb-6 font-serif text-[30px] font-semibold md:text-[40px]">{t("title")}</h1>
+      {menu.length === 0 && <p>{t("empty")}</p>}
+      {menu.length > 0 && (
+        <NextIntlClientProvider
+          messages={{
+            Menu: messages.Menu,
+            ProductPhoto: messages.ProductPhoto,
+            Cart: { pieces: messages.Cart.pieces, decrease: messages.Cart.decrease, increase: messages.Cart.increase },
+          }}
         >
-          {tCart("link", { count: pieces })}
-        </Link>
+          <MenuGrid items={items} categories={categories} cart={cart} locale={locale} bookableDays={BOOKABLE_DAYS} />
+        </NextIntlClientProvider>
       )}
-    </>
+    </main>
   );
 }

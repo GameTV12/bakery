@@ -49,8 +49,8 @@ export function AssistantChat({
   voice?: boolean;
   /** Keeps the conversation in `sessionStorage` under this key. Omitted: nothing is stored. */
   storageKey?: string;
-  /** The level of the chat's own heading: 1 where the chat is what the page is about. */
-  headingLevel?: 1 | 2;
+  /** The level of the chat's own heading: 1 where the chat is what the page is about. "none" is the chat widget: its panel's header says the title, the chat fills the panel and has no frame. */
+  headingLevel?: 1 | 2 | "none";
 }) {
   const t = useTranslations("Assistant");
   const inputId = useId();
@@ -142,20 +142,32 @@ export function AssistantChat({
   const lastAssistantId = log.findLast((entry) => entry.role === "assistant")?.id;
   const anchorId = log.findLast((entry) => entry.role !== "assistant")?.id;
 
+  const framed = headingLevel !== "none";
   const Heading = headingLevel === 1 ? "h1" : "h2";
 
   return (
-    <section aria-labelledby="assistant-title" className="rounded-[14px] border border-line bg-card p-4 md:p-5">
-      <Heading
-        id="assistant-title"
-        className={`font-serif font-semibold ${headingLevel === 1 ? "text-[30px] leading-tight md:text-[40px]" : "text-xl"}`}
-      >
-        {t("title")}
-      </Heading>
-      <p className="mt-1 text-[15px]">{t("hint")}</p>
+    <section
+      // Without its own heading the region is named by the title directly.
+      {...(framed ? { "aria-labelledby": "assistant-title" } : { "aria-label": t("title") })}
+      className={framed ? "rounded-[14px] border border-line bg-card p-4 md:p-5" : "flex h-full min-h-0 flex-col p-4"}
+    >
+      {framed && (
+        <Heading
+          id="assistant-title"
+          className={`font-serif font-semibold ${headingLevel === 1 ? "text-[30px] leading-tight md:text-[40px]" : "text-xl"}`}
+        >
+          {t("title")}
+        </Heading>
+      )}
+      <p className={framed ? "mt-1 text-[15px]" : "text-[15px]"}>{t("hint")}</p>
       <p className="text-sm text-muted">{t("privacy")}</p>
 
-      <div ref={logElement} role="log" aria-label={t("log")} className="relative mt-4 max-h-[60vh] space-y-3 overflow-y-auto">
+      <div
+        ref={logElement}
+        role="log"
+        aria-label={t("log")}
+        className={`relative mt-4 space-y-3 overflow-y-auto ${framed ? "max-h-[60vh]" : "min-h-0 flex-1"}`}
+      >
         {log.length === 0 && <p className="text-sm text-muted">{t("empty")}</p>}
         {log.map((entry) => (
           <div key={entry.id} data-anchor={entry.id === anchorId ? "" : undefined}>
@@ -187,7 +199,7 @@ export function AssistantChat({
           event.preventDefault();
           void send(text);
         }}
-        className="mt-4 flex flex-wrap items-end gap-2"
+        className="mt-4 flex shrink-0 flex-wrap items-end gap-2"
       >
         <label htmlFor={inputId} className="flex min-w-0 flex-1 basis-48 flex-col text-sm text-muted">
           {t("messageLabel")}

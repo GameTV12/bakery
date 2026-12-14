@@ -76,8 +76,8 @@ test.describe("cart", () => {
     await page.getByRole("link", { name: "Bakery8", exact: true }).click();
     await expect(await findCard(page, "Čokoládový dort")).toContainText("Nejdříve: so 5. 12. v 9:00");
     await addToCart(page, "Čokoládový dort");
-    // The floating link on the menu shows the pieces and leads to the Cart page.
-    await expect(page.getByRole("link", { name: "Košík: 3 ks" })).toBeVisible();
+    // The floating Cart button on the menu shows the pieces.
+    await expect(page.getByRole("button", { name: "Košík: 3 ks" })).toBeVisible();
     await openCart(page);
     await expect(cart).toHaveCount(1);
     await expect(cart).toHaveAccessibleName("Rezervace · so 5. 12.");
@@ -300,7 +300,7 @@ test.describe("assistant", () => {
   // conversation is still there.
   async function expectCartEmpty(page: Page) {
     await openCart(page);
-    await expect(page.getByText("Košík je prázdný.")).toBeVisible();
+    await expect(page.getByRole("main").getByText("Košík je prázdný.")).toBeVisible();
     await openAssistant(page);
   }
   async function expectInCart(page: Page, product: string, pieces: number) {
