@@ -3,13 +3,15 @@
  * so the page's client component only holds the state. The menu is 42 Products, so everything runs in the browser.
  */
 
+import { fold } from "./fold";
+
 export const SORTS = ["cena-vzestupne", "cena-sestupne"] as const;
 export type MenuSort = (typeof SORTS)[number];
 
 /** `razeni` null is "Doporučené" (the menu's order), `typ` null is "Vše". */
 export type MenuQuery = { q: string; typ: string | null; razeni: MenuSort | null };
 
-export type MenuItem = {
+export type MenuProduct = {
   id: number;
   name: string;
   description: string;
@@ -21,17 +23,8 @@ export type MenuItem = {
   earliest: string | null;
 };
 
-/** Lower case, without diacritics. NFD splits most marks off; `đ` has none to split, so it is mapped by hand. */
-function fold(text: string): string {
-  return text
-    .normalize("NFD")
-    .replace(/\p{M}/gu, "")
-    .toLowerCase()
-    .replace(/đ/g, "d");
-}
-
 /** The Products that match the query, in the menu's order or sorted by price (a stable sort: ties keep the menu's order). */
-export function filterMenu(items: readonly MenuItem[], query: MenuQuery): MenuItem[] {
+export function filterMenu(items: readonly MenuProduct[], query: MenuQuery): MenuProduct[] {
   const needle = fold(query.q.trim());
   const found = items.filter(
     (item) => (query.typ === null || item.category.slug === query.typ) && (needle === "" || fold(item.name).includes(needle)),

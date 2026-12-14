@@ -17,7 +17,7 @@ describe("a menu without Products", () => {
     await say("koláč");
 
     expect(shown(bot.telegram)).toEqual([
-      { kind: "message", text: "AI pomocník je teď přetížený, vyberte prosím z menu", buttons: [] },
+      { kind: "message", text: "AI asistent je teď přetížený, vyberte prosím z menu", buttons: [] },
     ]);
   });
 });

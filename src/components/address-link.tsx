@@ -14,7 +14,7 @@ const clientSnapshot = () => mapLink(navigator.userAgent, navigator.maxTouchPoin
  * The address of the bakery, as a link to the metro station next to it. The server renders the Google Maps link; in the
  * browser it becomes the maps app of the phone (`geo:` on Android, Apple Maps on iPhone and iPad). Only the Google link opens a new tab.
  */
-export function AddressLink({ title, className }: { title: string; className?: string }) {
+export function AddressLink({ title }: { title: string }) {
   const href = useSyncExternalStore(subscribe, clientSnapshot, serverSnapshot);
   const google = href === GOOGLE_MAP_URL;
 
@@ -23,10 +23,7 @@ export function AddressLink({ title, className }: { title: string; className?: s
       href={href}
       title={title}
       {...(google ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={
-        className ??
-        "inline-flex items-center gap-1 border-b border-dashed border-line text-[13px] text-muted transition-colors duration-150 hover:text-accent"
-      }
+      className="inline-flex items-center gap-1 border-b border-dashed border-line text-[13px] text-muted transition-colors duration-150 hover:text-accent"
     >
       <PinIcon className="size-3.5 shrink-0" />
       {BAKERY_ADDRESS}

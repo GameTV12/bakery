@@ -16,7 +16,7 @@ const texts = assistantTexts("cs", "2026-12-01");
 
 describe("assistantTexts", () => {
   it("says the overloaded sentence of the ticket, with no full stop", () => {
-    expect(texts.overloaded).toBe("AI pomocník je teď přetížený, vyberte prosím z menu");
+    expect(texts.overloaded).toBe("AI asistent je teď přetížený, vyberte prosím z menu");
   });
 
   it("has a default question", () => {
@@ -66,13 +66,13 @@ describe("assistantTexts", () => {
 
   it("writes Ukrainian and Russian sentences, with the days of that language", () => {
     const ukrainian = assistantTexts("uk", "2026-12-01");
-    expect(ukrainian.overloaded).toBe("AI-помічник зараз перевантажений, виберіть, будь ласка, з меню");
+    expect(ukrainian.overloaded).toBe("AI-асистент зараз перевантажений, виберіть, будь ласка, з меню");
     expect(ukrainian.notice({ kind: "unavailable", product, quantity: 8, left: 0, next: { date: "2026-12-02", time: "09:00" } })).toBe(
       "Rohlík: 8 шт. найраніше завтра о 9:00.",
     );
 
     const russian = assistantTexts("ru", "2026-12-01");
-    expect(russian.overloaded).toBe("ИИ-помощник сейчас перегружен, выберите, пожалуйста, из меню");
+    expect(russian.overloaded).toBe("ИИ-ассистент сейчас перегружен, выберите, пожалуйста, из меню");
     expect(russian.notice({ kind: "not_found", phrase: "пицца" })).toBe("Ничего похожего на «пицца» мы не печём.");
   });
 });

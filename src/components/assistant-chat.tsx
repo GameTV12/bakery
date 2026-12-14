@@ -14,20 +14,31 @@ import { VoiceButton, type VoiceNotice } from "./voice-button";
 type Reply = Extract<ChatAnswer, { kind: string }>;
 
 /**
- * The assistant chat of the page /asistent and of the Staff phone entry screen. The conversation state lives in a store (`src/assistant/chat-store.ts`, one per
- * `storageKey`), so a reply that comes after this chat has been unmounted is still written, and travels with every message to `endpoint`. With `storageKey` (the website's chat) the log, the
- * conversation state and the next id are also kept in `sessionStorage` under that key and read after hydration (the
- * server has no `sessionStorage`, and the first render must match the server's HTML), so a trip to the menu
- * or a reload does not lose the chat and a new tab starts empty. Without it (Staff) nothing is stored: a reload starts a new chat.
- * The chat never changes the cart itself: only the forms on the cards do, through `actions`. The website's chat
- * sends `{ message, conversation }`; phone entry also sends its `draft` (the lines and pickup being typed in),
- * which is the cart the answer is checked against there. Its texts come from the `Assistant` messages of the
- * provider above it, so the Staff screen can say "reservation" where the website says "cart".
- * A network error, an answer that cannot be read and the server's "overloaded" answer show the overloaded text;
- * too many messages (429) and a session that has run out (401, Staff only) have a text of their own. In every case the
- * typed text goes back into the input, unless something else has been typed there meanwhile, and the menu and the
- * cart keep working. With `voice` the form has a microphone button (`VoiceButton`): what it hears is added to the input
- * for the Customer to read and fix, and never sent by itself.
+ * The assistant chat of the page /asistent and of the Staff phone entry screen.
+ *
+ * The conversation state lives in a store (`src/assistant/chat-store.ts`, one per `storageKey`), so a reply that comes
+ * after this chat has been unmounted is still written. The state travels with every message to `endpoint`.
+ *
+ * With `storageKey` (the website's chat) the log, the conversation state and the next id are also kept in
+ * `sessionStorage` under that key. They are read after hydration, because the server has no `sessionStorage` and the
+ * first render must match the server's HTML. So a trip to the menu or a reload does not lose the chat, and a new tab
+ * starts empty. Without `storageKey` (Staff) nothing is stored: a reload starts a new chat.
+ *
+ * The chat never changes the cart itself: only the forms on the cards do, through `actions`.
+ *
+ * The website's chat sends `{ message, conversation }`. Phone entry also sends its `draft` (the lines and pickup being
+ * typed in), which is the cart the answer is checked against there.
+ *
+ * Its texts come from the `Assistant` messages of the provider above it, so the Staff screen can say "reservation"
+ * where the website says "cart".
+ *
+ * A network error, an answer that cannot be read and the server's "overloaded" answer show the overloaded text. Too many
+ * messages (429) and a session that has run out (401, Staff only) have a text of their own. In every case the typed text
+ * goes back into the input, unless something else has been typed there meanwhile, and the menu and the cart keep
+ * working.
+ *
+ * With `voice` the form has a microphone button (`VoiceButton`): what it hears is added to the input for the Customer to
+ * read and fix, and never sent by itself.
  */
 export function AssistantChat({
   endpoint,

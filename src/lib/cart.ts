@@ -96,6 +96,11 @@ export function pieceCount(state: CartState): number {
   return state.carts.reduce((sum, cart) => sum + cart.lines.reduce((s, l) => s + l.quantity, 0), 0);
 }
 
+/** The price of a list of lines, in haléře. A Product that is not in `products` (removed from the menu) counts as 0. */
+export function linesTotal(lines: readonly CartLine[], products: ReadonlyMap<number, { priceMinor: number }>): number {
+  return lines.reduce((sum, l) => sum + (products.get(l.productId)?.priceMinor ?? 0) * l.quantity, 0);
+}
+
 // The cookie holds {"c":[{"l":[[productId, quantity], ...],"p":["YYYY-MM-DD","HH:mm"] | null}]}.
 // It is short on purpose: a cookie is limited to about 4 KB.
 

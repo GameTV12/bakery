@@ -10,7 +10,7 @@ import { match, refuse, request, scripted } from "../../tests/support/assistant"
 // The engine is pure apart from the model call: no Postgres, no seed. The catalog and the availability
 // are written by hand, and the model is scripted (see tests/support/assistant.ts).
 
-const OVERLOADED = "AI pomocník je teď přetížený, vyberte prosím z menu";
+const OVERLOADED = "AI asistent je teď přetížený, vyberte prosím z menu";
 
 let nextId = 0;
 const BREAD = { cs: "Pečivo" };

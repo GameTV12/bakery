@@ -8,14 +8,12 @@ import type { Database } from "@/db/client";
 import { reservations } from "@/db/schema";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import { now, pragueDate } from "@/lib/clock";
+import { fold } from "@/lib/fold";
 import { normalizePhone } from "@/lib/phone";
 import { parsePickupCode } from "./code-text";
 import { type DeskReservation, loadDeskReservations } from "./desk";
 import { SEARCH_MAX } from "./fields";
 import { OPEN_STATUSES } from "./status";
-
-/** Lower case without accents, so that "novak" finds "Novák" whatever the database locale. */
-const fold = (text: string) => text.normalize("NFD").replace(/\p{M}/gu, "").toLowerCase();
 
 const cut = (query: string) => query.trim().slice(0, SEARCH_MAX).trim();
 

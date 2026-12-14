@@ -13,7 +13,7 @@ import { POST } from "./route";
 const db = getDb();
 const NOW = "2026-12-01T10:00:00+01:00";
 const IP = "203.0.113.9";
-const OVERLOADED = "AI pomocník je teď přetížený, vyberte prosím z menu";
+const OVERLOADED = "AI asistent je teď přetížený, vyberte prosím z menu";
 
 let rohlik: number;
 let kolac: number;

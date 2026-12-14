@@ -444,7 +444,7 @@ test.describe("assistant", () => {
   test("treats the overloaded answer of the server like any other failure", async ({ page }) => {
     const overloaded = {
       kind: "overloaded",
-      reply: "AI pomocník je teď přetížený, vyberte prosím z menu",
+      reply: "AI asistent je teď přetížený, vyberte prosím z menu",
       notes: [],
       cards: [],
       question: null,
@@ -471,7 +471,7 @@ test.describe("assistant", () => {
     await say(page, "rohlík");
 
     // The failure is on the screen, below all the cards, and the typed text is back.
-    await expect(chat.getByText("AI pomocník je teď přetížený, vyberte prosím z menu")).toBeInViewport();
+    await expect(chat.getByText("AI asistent je teď přetížený, vyberte prosím z menu")).toBeInViewport();
     await expect(chat.getByLabel("Vaše zpráva")).toHaveValue("rohlík");
     await expect(chat.getByRole("listitem")).toHaveCount(6);
   });
@@ -481,7 +481,7 @@ test.describe("assistant", () => {
     await page.goto("/asistent");
     const chat = await say(page, "rohlík");
 
-    await expect(chat).toContainText("AI pomocník je teď přetížený, vyberte prosím z menu");
+    await expect(chat).toContainText("AI asistent je teď přetížený, vyberte prosím z menu");
     await expect(chat.getByLabel("Vaše zpráva")).toHaveValue("rohlík"); // the typed text is back
 
     await page.goto("/");

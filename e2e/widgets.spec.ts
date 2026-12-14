@@ -59,6 +59,18 @@ function holdAnswer(page: Page) {
   return { release, bodies };
 }
 
+/** A long name must stay in one piece: it keeps the width of a few letters, whatever the row holds beside it. */
+async function longNameLine(page: Page) {
+  await page.goto("/");
+  await addToCart(page, "Ořechový chléb s rozinkami");
+  await cartButton(page, "Košík: 1 ks").click();
+  const row = line(cartPanel(page), "Ořechový chléb s rozinkami");
+  const name = (await row.getByText("Ořechový chléb s rozinkami", { exact: true }).boundingBox())!;
+  const stepper = (await row.getByRole("group").boundingBox())!;
+  const remove = (await row.getByRole("button", { name: "Odebrat" }).boundingBox())!;
+  return { name, stepper, remove };
+}
+
 test.describe("on a wide screen", () => {
   test.use(wide);
 
@@ -260,6 +272,13 @@ test.describe("on a wide screen", () => {
       await expect(panel(page)).toBeHidden();
     });
   }
+
+  test("a long name stays on one row with the stepper and the total in the 400px panel", async ({ page }) => {
+    const { name, stepper, remove } = await longNameLine(page);
+    expect(name.width).toBeGreaterThanOrEqual(80);
+    expect(stepper.y).toBeLessThan(name.y + name.height);
+    expect(remove.y).toBeLessThan(name.y + name.height);
+  });
 });
 
 test.describe("on a phone", () => {
@@ -337,6 +356,17 @@ test.describe("on a phone", () => {
     await expect(chatPanel(page)).toBeVisible();
     await page.mouse.click(200, 40);
     await expect(chatPanel(page)).toBeHidden();
+  });
+
+  test.describe("narrower than a Pixel 7", () => {
+    test.use({ viewport: { width: 375, height: 700 } });
+
+    test("a long name keeps a readable width, and the stepper and the total go to a second row", async ({ page }) => {
+      const { name, stepper, remove } = await longNameLine(page);
+      expect(name.width).toBeGreaterThanOrEqual(80);
+      expect(stepper.y).toBeGreaterThanOrEqual(name.y + name.height);
+      expect(remove.y).toBeGreaterThanOrEqual(name.y + name.height);
+    });
   });
 });
 

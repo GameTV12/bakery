@@ -13,6 +13,7 @@ import { pickupOptions } from "@/i18n/pickup-options";
 import { formatPrice } from "@/i18n/price";
 import { BOOKABLE_DAYS, planCart } from "@/lib/availability";
 import { BAKERY_PHONE } from "@/lib/bakery";
+import { linesTotal } from "@/lib/cart";
 import { now, pragueDate, pragueTime } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 import { CARD_MIN_MINOR } from "@/payments/amounts";
@@ -70,7 +71,7 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
 
   const parts = state.carts.map((cart, cartIndex) => {
     const plan = planCart(input, cart.lines, cart.pickup);
-    const total = cart.lines.reduce((sum, l) => sum + (products.get(l.productId)?.priceMinor ?? 0) * l.quantity, 0);
+    const total = linesTotal(cart.lines, products);
 
     let cardHint: string | undefined;
     if (card.available && total >= CARD_MIN_MINOR && total <= prepaidMax) {

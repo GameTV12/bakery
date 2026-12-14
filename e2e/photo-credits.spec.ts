@@ -36,3 +36,15 @@ test("a Pexels photo has its author and license link, and no same-license line",
   await expect(roll.getByRole("link", { name: "Pexels", exact: true })).toHaveAttribute("href", /^https:\/\/www\.pexels\.com\/photo\//);
   await expect(roll).not.toContainText("stejnou licencí");
 });
+
+test.describe("English browser", () => {
+  test.use({ locale: "en-US" });
+
+  test("the entries carry the Product names of the menu in the visitor's language", async ({ page }) => {
+    await page.goto("/zdroje-fotografii");
+
+    await expect(page.getByRole("heading", { level: 1, name: "Photo credits" })).toBeVisible();
+    await expect(entry(page, "Rye bread")).toBeVisible();
+    await expect(entry(page, "Žitný chléb")).toHaveCount(0);
+  });
+});

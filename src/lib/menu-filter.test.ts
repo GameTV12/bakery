@@ -1,9 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { filterMenu, type MenuItem, type MenuQuery, menuQueryString, readMenuQuery } from "./menu-filter";
+import { filterMenu, type MenuProduct, type MenuQuery, menuQueryString, readMenuQuery } from "./menu-filter";
 
 const bread = { slug: "chleby", name: "Chleby" };
 const rolls = { slug: "pecivo", name: "Pečivo" };
-const item = (id: number, name: string, priceMinor: number, category = rolls): MenuItem => ({
+const item = (id: number, name: string, priceMinor: number, category = rolls): MenuProduct => ({
   id,
   name,
   description: "",
@@ -14,7 +14,7 @@ const item = (id: number, name: string, priceMinor: number, category = rolls): M
 });
 
 const everything: MenuQuery = { q: "", typ: null, razeni: null };
-const ids = (items: MenuItem[]) => items.map((i) => i.id);
+const ids = (items: MenuProduct[]) => items.map((i) => i.id);
 
 // In the menu's order.
 const menu = [

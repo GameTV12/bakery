@@ -485,7 +485,7 @@ test.describe("phone entry", () => {
     await say(s, "rohlík");
     await s.chat.getByLabel("Co si volající přeje").fill("houska");
     second.open();
-    await expect(s.chat).toContainText("AI pomocník je teď přetížený, vyberte prosím z menu");
+    await expect(s.chat).toContainText("AI asistent je teď přetížený, vyberte prosím z menu");
     await expect(s.chat.getByLabel("Co si volající přeje")).toHaveValue("houska");
   });
 
@@ -877,7 +877,7 @@ test.describe("phone entry", () => {
     const s = await openPhoneEntry(page);
 
     await say(s, "koláč");
-    await expect(s.chat).toContainText("AI pomocník je teď přetížený, vyberte prosím z menu");
+    await expect(s.chat).toContainText("AI asistent je teď přetížený, vyberte prosím z menu");
     await expect(s.chat.getByLabel("Co si volající přeje")).toHaveValue("koláč");
 
     await addFromMenu(s, "Rohlík");

@@ -340,7 +340,7 @@
   },
   "Unmet": {
     "title": "Co hledali, ale nepečeme",
-    "hint": "Co zákazníci chtěli po AI pomocníkovi a nic se nenašlo. Podobná přání jsou sloučená, počítá se posledních 90 dní.",
+    "hint": "Co zákazníci chtěli po AI asistentovi a nic se nenašlo. Podobná přání jsou sloučená, počítá se posledních 90 dní.",
     "empty": "Za posledních 90 dní nic takového nebylo.",
     "phrase": "Hledali",
     "count": "Kolikrát",
@@ -378,7 +378,7 @@
     "placeholder": "Co byste si dali?",
     "send": "Odeslat",
     "sending": "Hledám…",
-    "overloaded": "AI pomocník je teď přetížený, vyberte prosím z menu",
+    "overloaded": "AI asistent je teď přetížený, vyberte prosím z menu",
     "rateLimited": "Příliš mnoho zpráv. Zkuste to prosím za chvíli.",
     "unauthorized": "Přihlášení vypršelo. Přihlaste se prosím znovu.",
     "voice": "Nadiktovat",
@@ -411,7 +411,7 @@
   },
   "PhotoCredits": {
     "title": "Zdroje fotografií",
-    "intro": "Fotografie jsou ilustrační: ukazují podobné pečivo z fotobank Pexels a Wikimedia Commons, ne zboží této pekárny.",
+    "intro": "Fotografie jsou ilustrační: ukazují podobné pečivo z fotobank Pexels a Wikimedia Commons, ne výrobky této pekárny.",
     "author": "Autor",
     "source": "Zdroj",
     "license": "Licence",

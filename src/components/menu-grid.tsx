@@ -7,7 +7,7 @@ import { addToCart, changeQuantity, removeLine } from "@/cart/actions";
 import { formatPrice } from "@/i18n/price";
 import type { Locale } from "@/i18n/locale";
 import { type CartState, lastLineOf, productPieces } from "@/lib/cart";
-import { filterMenu, type MenuItem, type MenuQuery, type MenuSort, menuQueryString, readMenuQuery } from "@/lib/menu-filter";
+import { filterMenu, type MenuProduct, type MenuQuery, type MenuSort, menuQueryString, readMenuQuery } from "@/lib/menu-filter";
 import { ClockIcon, SearchIcon } from "./icons";
 import { ProductPhoto } from "./product-photo";
 
@@ -26,7 +26,7 @@ const STEPPER_BUTTON =
  * no history entry per keystroke), so Back from the Cart and a shared link restore it.
  */
 export function MenuGrid(props: {
-  items: MenuItem[];
+  items: MenuProduct[];
   /** The Categories in menu order. */
   categories: { slug: string; name: string }[];
   cart: CartState;
@@ -170,7 +170,7 @@ export function MenuGrid(props: {
   );
 }
 
-function MenuCard({ item, cart, locale, bookableDays }: { item: MenuItem; cart: CartState; locale: Locale; bookableDays: number }) {
+function MenuCard({ item, cart, locale, bookableDays }: { item: MenuProduct; cart: CartState; locale: Locale; bookableDays: number }) {
   const t = useTranslations("Menu");
   return (
     <li className="flex flex-col overflow-hidden rounded-[14px] border border-line bg-card transition-colors duration-150 hover:border-muted/40">
@@ -193,7 +193,7 @@ function MenuCard({ item, cart, locale, bookableDays }: { item: MenuItem; cart: 
 }
 
 /** "Přidat" for a Product that is not in the Cart, the stepper `− n +` for one that is, nothing for one that cannot be reserved. */
-function CardAction({ item, cart }: { item: MenuItem; cart: CartState }) {
+function CardAction({ item, cart }: { item: MenuProduct; cart: CartState }) {
   const t = useTranslations("Menu");
   const tCart = useTranslations("Cart");
   const pieces = productPieces(cart, item.id);

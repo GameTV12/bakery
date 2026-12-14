@@ -9,7 +9,7 @@ import { callsOf, insertProduct, jana, press, pressWithData, pressOf, removeProd
 const db = getDb();
 const bot = setUpBot();
 
-const OVERLOADED = "AI pomocník je teď přetížený, vyberte prosím z menu";
+const OVERLOADED = "AI asistent je teď přetížený, vyberte prosím z menu";
 const CATEGORIES = [["Pečivo"], ["Chleby"], ["Dorty"]];
 const PASTRY = [["Rohlík – 4,50 Kč"], ["Makový koláč – 35 Kč"], ["Skořicový šnek – 42 Kč"], ["← Kategorie"]];
 

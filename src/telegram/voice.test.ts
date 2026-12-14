@@ -237,7 +237,7 @@ describe("a voice message", () => {
       await sendVoice();
 
       const sent = shown(bot.telegram);
-      expect(sent.map((s) => s.text)).toEqual([`Rozumím: ${TRANSCRIPT}`, "AI pomocník je teď přetížený, vyberte prosím z menu"]);
+      expect(sent.map((s) => s.text)).toEqual([`Rozumím: ${TRANSCRIPT}`, "AI asistent je teď přetížený, vyberte prosím z menu"]);
       expect(sent[1].buttons.length).toBeGreaterThan(0);
     });
   });

@@ -8,7 +8,7 @@ import { SiteHeader } from "@/components/site-header";
 import { getMenu } from "@/db/menu";
 import { formatPrice } from "@/i18n/price";
 import { isLocale, DEFAULT_LOCALE } from "@/i18n/locale";
-import { pieceCount } from "@/lib/cart";
+import { linesTotal, pieceCount } from "@/lib/cart";
 import { getServices } from "@/lib/services";
 
 /** The Customer pages (the menu, the Cart, the assistant and the Reservation page) share the header, the footer and the floating Cart and chat widgets. Staff pages have their own. */
@@ -40,10 +40,7 @@ export default async function CustomerLayout({ children }: { children: React.Rea
       ];
     }),
   );
-  const total = cart.carts.reduce(
-    (sum, part) => sum + part.lines.reduce((s, l) => s + (products.get(l.productId)?.priceMinor ?? 0) * l.quantity, 0),
-    0,
-  );
+  const total = cart.carts.reduce((sum, part) => sum + linesTotal(part.lines, products), 0);
 
   return (
     <div className="flex flex-1 flex-col font-sans text-[15px]">

@@ -7,7 +7,7 @@ export default async function ReservationNotFound() {
 
   return (
     <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
-      <h1 className="mb-2 text-3xl font-bold">{t("title")}</h1>
+      <h1 className="mb-2 font-serif text-[30px] font-semibold md:text-[40px]">{t("title")}</h1>
       <p className="mb-4">{t("text")}</p>
       <p>
         <Link href="/" className="text-accent underline">

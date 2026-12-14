@@ -7,6 +7,7 @@ import {
   emptyCart,
   keepProducts,
   lastLineOf,
+  linesTotal,
   parse,
   parseCart,
   pieceCount,
@@ -165,6 +166,18 @@ describe("pieceCount", () => {
   it("counts the pieces in all carts", () => {
     expect(pieceCount(stateOf(cartOf([1, 2], [2, 1]), cartOf([3, 4])))).toBe(7);
     expect(pieceCount(emptyCart())).toBe(0);
+  });
+});
+
+describe("linesTotal", () => {
+  const prices = new Map([
+    [1, { priceMinor: 2500 }],
+    [2, { priceMinor: 1000 }],
+  ]);
+
+  it("adds the price times the quantity of every line, and counts a Product that is gone as free", () => {
+    expect(linesTotal([line(1, 2), line(2, 3), line(9, 4)], prices)).toBe(8000);
+    expect(linesTotal([], prices)).toBe(0);
   });
 });
 

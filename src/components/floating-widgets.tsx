@@ -192,53 +192,56 @@ export function FloatingWidgets({
             <>
               <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-4">
                 {lines.map((line) => (
-                  <li key={`${line.cartIndex}-${line.productId}`} className="flex items-center gap-2 py-2.5">
+                  <li key={`${line.cartIndex}-${line.productId}`} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-2.5">
                     <LineThumb photo={line.photo} />
-                    <div className="min-w-0 flex-1">
+                    <div className="min-w-0 flex-1 basis-20">
                       <p className="break-words text-sm font-medium leading-tight">{line.name}</p>
                       <p className="text-xs text-muted">{line.unitPrice}</p>
                     </div>
-                    <div
-                      role="group"
-                      aria-label={`${line.name}, ${tCart("pieces", { count: line.quantity })}`}
-                      className="flex shrink-0 items-center rounded-full border border-accent"
-                    >
+                    {/* The stepper, the total and × stay together: on a narrow sheet they take a second row. */}
+                    <div className="ml-auto flex items-center gap-2">
+                      <div
+                        role="group"
+                        aria-label={`${line.name}, ${tCart("pieces", { count: line.quantity })}`}
+                        className="flex shrink-0 items-center rounded-full border border-accent"
+                      >
+                        <LineButton
+                          action={actions.set}
+                          cartIndex={line.cartIndex}
+                          product={line.productId}
+                          quantity={line.quantity - 1}
+                          disabled={line.quantity <= 1}
+                          label={tCart("decrease")}
+                          className={STEPPER_BUTTON}
+                        >
+                          −
+                        </LineButton>
+                        <span aria-hidden="true" className="min-w-6 text-center text-[15px] font-semibold">
+                          {line.quantity}
+                        </span>
+                        <LineButton
+                          action={actions.set}
+                          cartIndex={line.cartIndex}
+                          product={line.productId}
+                          quantity={line.quantity + 1}
+                          disabled={line.quantity >= MAX_QUANTITY}
+                          label={tCart("increase")}
+                          className={STEPPER_BUTTON}
+                        >
+                          +
+                        </LineButton>
+                      </div>
+                      <span className="w-14 shrink-0 text-right text-sm font-semibold">{line.lineTotal}</span>
                       <LineButton
-                        action={actions.set}
+                        action={actions.remove}
                         cartIndex={line.cartIndex}
                         product={line.productId}
-                        quantity={line.quantity - 1}
-                        disabled={line.quantity <= 1}
-                        label={tCart("decrease")}
-                        className={STEPPER_BUTTON}
+                        label={tCart("remove")}
+                        className={REMOVE_BUTTON}
                       >
-                        −
-                      </LineButton>
-                      <span aria-hidden="true" className="min-w-6 text-center text-[15px] font-semibold">
-                        {line.quantity}
-                      </span>
-                      <LineButton
-                        action={actions.set}
-                        cartIndex={line.cartIndex}
-                        product={line.productId}
-                        quantity={line.quantity + 1}
-                        disabled={line.quantity >= MAX_QUANTITY}
-                        label={tCart("increase")}
-                        className={STEPPER_BUTTON}
-                      >
-                        +
+                        ×
                       </LineButton>
                     </div>
-                    <span className="w-14 shrink-0 text-right text-sm font-semibold">{line.lineTotal}</span>
-                    <LineButton
-                      action={actions.remove}
-                      cartIndex={line.cartIndex}
-                      product={line.productId}
-                      label={tCart("remove")}
-                      className={REMOVE_BUTTON}
-                    >
-                      ×
-                    </LineButton>
                   </li>
                 ))}
               </ul>

@@ -49,7 +49,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
   return (
     <>
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
-        <h1 className="mb-2 text-3xl font-bold">{open ? t("title", { code: reservation.pickupCode }) : t("titleClosed")}</h1>
+        <h1 className="mb-2 font-serif text-[30px] font-semibold md:text-[40px]">{open ? t("title", { code: reservation.pickupCode }) : t("titleClosed")}</h1>
         <p className="mb-4 text-lg">
           {t("status")}: <strong data-testid="status">{t(STATUS_LABEL[reservation.status])}</strong>
         </p>
@@ -87,7 +87,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         )}
 
         <section aria-labelledby="items" className="rounded-xl border border-line bg-card p-4">
-          <h2 id="items" className="mb-2 text-xl font-semibold text-ink">
+          <h2 id="items" className="mb-2 font-serif text-xl font-semibold text-ink">
             {t("items")}
           </h2>
           <ul className="divide-y divide-line">
@@ -119,7 +119,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         {order && transferQr && (
           // Closed, so that the counter scanner (which reads the first QR code it sees) never reads this one.
           <details data-testid="qr-platba" className="mt-3 rounded-xl border border-line bg-card p-4">
-            <summary className="cursor-pointer font-semibold text-ink">{t("payByTransfer")}</summary>
+            <summary className="cursor-pointer font-serif font-semibold text-ink">{t("payByTransfer")}</summary>
             <div className="mt-3 flex flex-wrap items-start gap-4">
               {/* A data URL: next/image has nothing to optimise. */}
               {/* A literal white (bg-[#fff]): `white` follows the Telegram theme, and a QR code needs a light ground. */}

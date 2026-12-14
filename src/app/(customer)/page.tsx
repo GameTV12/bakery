@@ -7,7 +7,7 @@ import { getMenu } from "@/db/menu";
 import { getPickupFormatter } from "@/i18n/pickup-format";
 import { BOOKABLE_DAYS, earliestPickup } from "@/lib/availability";
 import { now, pragueDate } from "@/lib/clock";
-import type { MenuItem } from "@/lib/menu-filter";
+import type { MenuProduct } from "@/lib/menu-filter";
 import { getServices } from "@/lib/services";
 
 // The menu depends on the request's language, the time and the cart: never prerender it.
@@ -22,7 +22,7 @@ export default async function MenuPage() {
   const format = await getPickupFormatter(locale, pragueDate(at));
   const messages = await getMessages();
   // One flat list in menu order, each Product with its Category and its earliest pickup, already in words.
-  const items: MenuItem[] = menu.flatMap((category) =>
+  const items: MenuProduct[] = menu.flatMap((category) =>
     category.products.map((product) => {
       const earliest = earliestPickup(input, [{ productId: product.id, quantity: 1 }]);
       return {
