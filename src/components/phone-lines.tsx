@@ -54,7 +54,7 @@ function QuantityField({ name, quantity, onChange }: { name: string; quantity: n
         }}
         aria-label={t("lineQuantity", { name })}
         aria-describedby={hint ? hintId : undefined}
-        className="min-h-12 w-24 rounded border border-stone-400 bg-white px-3 py-2"
+        className="min-h-[46px] w-24 rounded-xl border border-line bg-card px-3 py-2"
       />
       {hint && (
         <p id={hintId} className="mt-1 text-sm font-medium text-red-800">
@@ -88,8 +88,8 @@ export function PhoneLines(props: {
 
   return (
     <div>
-      {props.draft.lines.length === 0 && <p className="text-stone-700">{t("emptyDraft")}</p>}
-      <ul className="divide-y divide-stone-200">
+      {props.draft.lines.length === 0 && <p className="text-ink">{t("emptyDraft")}</p>}
+      <ul className="divide-y divide-line">
         {props.draft.lines.map((line) => {
           const name = props.products.get(line.productId)?.name ?? "";
           const note = props.notes.get(line.productId);
@@ -105,13 +105,13 @@ export function PhoneLines(props: {
                   type="button"
                   onClick={() => props.onRemove(line.productId)}
                   aria-label={t("removeLine", { name })}
-                  className="min-h-12 rounded border border-red-800 px-4 py-2 font-semibold text-red-900 hover:bg-red-50"
+                  className="min-h-12 rounded-xl border border-red-800 px-4 py-2 font-semibold text-red-900 transition-colors duration-150 hover:bg-red-50"
                 >
                   {t("remove")}
                 </button>
               </div>
               {note && (
-                <p className={`mt-1 text-sm ${note.ok ? "text-stone-700" : "font-medium text-red-800"} ${props.stale ? "opacity-50" : ""}`}>
+                <p className={`mt-1 text-sm ${note.ok ? "text-ink" : "font-medium text-red-800"} ${props.stale ? "opacity-50" : ""}`}>
                   {note.note}
                 </p>
               )}
@@ -119,7 +119,7 @@ export function PhoneLines(props: {
           );
         })}
       </ul>
-      <p className="mt-2 flex justify-between border-t border-stone-300 pt-3 text-lg font-bold">
+      <p className="mt-2 flex justify-between border-t border-line pt-3 text-lg font-bold">
         <span>{t("total")}</span>
         <span data-testid="draft-total">{formatPrice(total, DEFAULT_LOCALE)}</span>
       </p>

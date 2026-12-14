@@ -7,7 +7,7 @@ export default async function StaffLayout({ children }: { children: React.ReactN
   return (
     <>
       {children}
-      <footer className="mt-auto border-t border-amber-200 px-4 py-6 print:mt-2 print:py-1 text-center text-sm text-stone-600">
+      <footer className="mt-auto border-t border-line px-4 py-6 text-center text-sm text-muted print:mt-2 print:border-black print:py-1 print:text-black">
         {t("demo")}
       </footer>
     </>

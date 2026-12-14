@@ -43,10 +43,10 @@ export default async function EveningPage({ searchParams }: { searchParams: Prom
     <>
       <StaffHeader name={staff.name} role={staff.role} current="evening" />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-2 text-stone-700">{t("hint")}</p>
-        <p className="mb-4 text-stone-700">{t("pickupHint")}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
+        <p className="mb-2 text-ink">{t("hint")}</p>
+        <p className="mb-4 text-ink">{t("pickupHint")}</p>
 
         <StaffDayNav day={day} today={today} path={eveningPath} label={t("navigation")} first={first} last={today} />
 
@@ -67,9 +67,9 @@ export default async function EveningPage({ searchParams }: { searchParams: Prom
             };
             const { result } = run;
             return (
-              <li key={`${run.productId}-${run.ovenTime}`} className="rounded-lg bg-white p-4 shadow-sm" data-testid="evening-run">
+              <li key={`${run.productId}-${run.ovenTime}`} className="rounded-xl border border-line bg-card p-4" data-testid="evening-run">
                 <h2 className="text-xl font-semibold">{t("run", { name: run.name, time })}</h2>
-                <p className="text-stone-700">{t("counter", { count: run.counterPieces })}</p>
+                <p className="text-ink">{t("counter", { count: run.counterPieces })}</p>
                 {result && (
                   <p className="font-semibold text-green-800" data-testid="recorded">
                     {result.soldOutAt !== null

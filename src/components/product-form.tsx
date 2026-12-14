@@ -40,7 +40,7 @@ export async function ProductForm({
         madeToOrder: t("errors.madeToOrder"),
         notFound: tSettings("notFound"),
       }}
-      className="rounded-lg bg-white p-4 shadow-sm"
+      className="rounded-xl border border-line bg-card p-4"
     >
       {/* The fields start again from what is stored after a save; after an error they keep what was typed. */}
       <fieldset key={JSON.stringify(stored)} className="space-y-4">
@@ -82,7 +82,7 @@ export async function ProductForm({
           <input type="checkbox" name="madeToOrder" defaultChecked={stored?.madeToOrder ?? false} className="h-6 w-6" />
           <span className="font-semibold">{t("madeToOrder")}</span>
         </label>
-        <p className="text-stone-600">{t("translateHint")}</p>
+        <p className="text-muted">{t("translateHint")}</p>
       </fieldset>
     </ActionForm>
   );

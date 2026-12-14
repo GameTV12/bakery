@@ -10,7 +10,7 @@ export default async function ReservationNotFound() {
       <h1 className="mb-2 text-3xl font-bold">{t("title")}</h1>
       <p className="mb-4">{t("text")}</p>
       <p>
-        <Link href="/" className="text-amber-900 underline">
+        <Link href="/" className="text-accent underline">
           {t("link")}
         </Link>
       </p>

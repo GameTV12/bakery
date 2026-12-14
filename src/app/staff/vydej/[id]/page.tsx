@@ -55,36 +55,36 @@ export default async function PickupViewPage({ params }: { params: Promise<{ id:
       <StaffHeader name={staff.name} role={staff.role} current="counter" />
 
       <main className="mx-auto w-full max-w-xl flex-1 px-4 py-6">
-        <h1 className="mb-4 text-3xl font-bold">{t("title")}</h1>
+        <h1 className="mb-4 font-serif text-3xl font-semibold">{t("title")}</h1>
 
-        <article className="rounded-lg bg-white p-4 shadow-sm">
-          <p className="text-4xl font-bold text-amber-900" data-testid="code">
+        <article className="rounded-xl border border-line bg-card p-4">
+          <p className="text-4xl font-bold text-ink" data-testid="code">
             {r.pickupCode}
           </p>
           <p className="mt-1 text-2xl font-semibold" data-testid="name">
             {r.name}
           </p>
           <p>
-            <a href={`tel:${r.phone}`} aria-label={tStaff("call", { name: r.name })} className="inline-block py-1 text-lg text-amber-900 underline">
+            <a href={`tel:${r.phone}`} aria-label={tStaff("call", { name: r.name })} className="inline-block py-1 text-lg text-accent underline">
               {formatPhone(r.phone)}
             </a>
           </p>
 
-          <dl className="mt-2 divide-y divide-stone-100 border-t border-stone-200">
+          <dl className="mt-2 divide-y divide-line border-t border-line">
             <div className={row}>
-              <dt className="text-stone-600">{t("pickup")}</dt>
+              <dt className="text-muted">{t("pickup")}</dt>
               <dd data-testid="pickup" className="text-lg font-semibold">
                 {format.day(r.pickupDate)} {format.time(r.pickupTime)}
               </dd>
             </div>
             <div className={row}>
-              <dt className="text-stone-600">{t("status")}</dt>
+              <dt className="text-muted">{t("status")}</dt>
               <dd data-testid="status" className="text-lg font-semibold">
                 {tStatus(STATUS_LABEL[r.status])}
               </dd>
             </div>
             <div className={row}>
-              <dt className="text-stone-600">{t("payment")}</dt>
+              <dt className="text-muted">{t("payment")}</dt>
               <dd data-testid="payment" className="text-right">
                 {t(PAYMENT_LABEL[r.paymentState], { total: formatPrice(r.totalMinor, LOCALE) })}
               </dd>
@@ -92,37 +92,37 @@ export default async function PickupViewPage({ params }: { params: Promise<{ id:
           </dl>
 
           {r.pickupDate !== today && (
-            <p role="alert" data-testid="not-today" className="my-3 rounded bg-red-50 px-3 py-2 font-semibold text-red-800">
+            <p role="alert" data-testid="not-today" className="my-3 rounded-xl bg-red-50 px-3 py-2 font-semibold text-red-800">
               {t("notToday", { day: dayLong })}
             </p>
           )}
 
-          <h2 className="mt-3 mb-1 font-semibold text-amber-900">{t("items")}</h2>
+          <h2 className="mt-3 mb-1 font-semibold text-ink">{t("items")}</h2>
           <StaffItems reservation={r} />
 
           {r.note && (
-            <p className="mt-3 rounded bg-amber-50 px-3 py-2" data-testid="note">
+            <p className="mt-3 rounded-xl bg-cream px-3 py-2" data-testid="note">
               <strong>{t("note")}:</strong> {r.note}
             </p>
           )}
         </article>
 
         <div className="mt-4 space-y-3">
-          {r.status === "pending" && <p className="text-stone-700">{t("pendingHint")}</p>}
-          {r.status === "cancelled" && <p className="text-stone-700">{t("cancelledInfo")}</p>}
-          {r.status === "no_show" && <p className="text-stone-700">{t("noShowInfo")}</p>}
-          {r.status === "picked_up" && <p className="text-stone-700">{t("pickedUpInfo")}</p>}
+          {r.status === "pending" && <p className="text-ink">{t("pendingHint")}</p>}
+          {r.status === "cancelled" && <p className="text-ink">{t("cancelledInfo")}</p>}
+          {r.status === "no_show" && <p className="text-ink">{t("noShowInfo")}</p>}
+          {r.status === "picked_up" && <p className="text-ink">{t("pickedUpInfo")}</p>}
 
           {canHandOver && (
             // A plain form post: it works without JavaScript, and the 303 brings the browser back to this view.
             <form method="post" action={`/api/staff/reservations/${r.id}/pickup`}>
-              <button type="submit" className="w-full rounded bg-amber-800 px-5 py-4 text-xl font-semibold text-white hover:bg-amber-900">
+              <button type="submit" className="w-full rounded-xl bg-accent px-5 py-4 text-xl font-semibold text-white transition-colors duration-150 hover:bg-accent-hover">
                 {t("handOver")}
               </button>
             </form>
           )}
 
-          <Link href={counterPath()} className="inline-block rounded border border-amber-800 px-5 py-3 font-semibold text-amber-900 hover:bg-amber-100">
+          <Link href={counterPath()} className="inline-block rounded-xl border border-line px-5 py-3 font-semibold text-ink transition-colors duration-150 hover:bg-soft">
             {r.status === "picked_up" ? t("next") : t("back")}
           </Link>
         </div>

@@ -32,11 +32,11 @@ export default async function ProductsPage() {
       <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
         <SettingsNav current="products" />
-        <p className="mb-4 text-stone-700">{t("hint")}</p>
+        <p className="mb-4 text-ink">{t("hint")}</p>
         <p className="mb-6">
-          <Link href={newProductPath()} className="inline-flex min-h-12 items-center rounded bg-amber-800 px-5 py-2 font-semibold text-white hover:bg-amber-900">
+          <Link href={newProductPath()} className="inline-flex min-h-12 items-center rounded-xl bg-accent px-5 py-2 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover">
             {t("add")}
           </Link>
         </p>
@@ -44,20 +44,20 @@ export default async function ProductsPage() {
         <div className="space-y-8">
           {catalog.map((category) => (
             <section key={category.id} aria-labelledby={`category-${category.id}`}>
-              <h2 id={`category-${category.id}`} className="mb-2 text-xl font-semibold text-amber-900">
+              <h2 id={`category-${category.id}`} className="mb-2 text-xl font-semibold text-ink">
                 {category.name}
               </h2>
-              {category.products.length === 0 && <p className="text-stone-600">{t("empty")}</p>}
+              {category.products.length === 0 && <p className="text-muted">{t("empty")}</p>}
               <ul className="space-y-2">
                 {category.products.map((product) => (
-                  <li key={product.id} className="rounded-lg bg-white shadow-sm">
-                    <Link href={productPath(product.id)} className="block p-3 hover:bg-amber-50">
+                  <li key={product.id} className="overflow-hidden rounded-xl border border-line bg-card">
+                    <Link href={productPath(product.id)} className="block p-3 transition-colors duration-150 hover:bg-soft">
                       <span className="flex flex-wrap items-baseline justify-between gap-x-4">
                         <strong className="text-lg">{product.name}</strong>
                         <span>{formatPrice(product.priceMinor, LOCALE)}</span>
                       </span>
                       <span className="mt-1 flex flex-wrap items-center gap-2">
-                        <span className="text-amber-900 underline">{t("edit")}</span>
+                        <span className="text-accent underline">{t("edit")}</span>
                         {product.madeToOrder && <span className={BADGE}>{t("madeToOrder")}</span>}
                         {product.missing.length > 0 && (
                           <span className={BADGE}>{t("missing", { languages: product.missing.map((l) => l.toUpperCase()).join(", ") })}</span>

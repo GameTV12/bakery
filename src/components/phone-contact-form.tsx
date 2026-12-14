@@ -86,16 +86,16 @@ export function PhoneContactForm(props: {
   return (
     // A form that is submitted before the page has loaded would be sent by the browser as a GET, and the caller's name and
     // phone would land in the address and in the server log. As a POST they are in the body, and the page just renders.
-    <form method="post" onSubmit={submit} onChange={props.onEdit} className="mt-4 space-y-3 border-t border-stone-300 pt-4">
-      <label className="flex flex-col text-sm text-stone-700">
+    <form method="post" onSubmit={submit} onChange={props.onEdit} className="mt-4 space-y-3 border-t border-line pt-4">
+      <label className="flex flex-col text-sm text-ink">
         {t("name")}
         <input type="text" name="name" required maxLength={NAME_MAX} autoComplete="off" readOnly={props.pending} className={FIELD} />
       </label>
-      <label className="flex flex-col text-sm text-stone-700">
+      <label className="flex flex-col text-sm text-ink">
         {t("phone")}
         <input type="tel" name="phone" required autoComplete="off" readOnly={props.pending} className={FIELD} />
       </label>
-      <label className="flex flex-col text-sm text-stone-700">
+      <label className="flex flex-col text-sm text-ink">
         {t("note")}
         <textarea name="note" rows={2} maxLength={NOTE_MAX} autoComplete="off" readOnly={props.pending} className={FIELD} />
       </label>
@@ -112,7 +112,7 @@ export function PhoneContactForm(props: {
         <button
           type="submit"
           disabled={props.pending}
-          className="min-h-12 rounded bg-amber-800 px-5 py-2 font-semibold text-white hover:bg-amber-900 disabled:opacity-60"
+          className="min-h-12 rounded-xl bg-accent px-5 py-2 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
         >
           {props.pending ? t("submitting") : t("submit")}
         </button>
@@ -120,7 +120,7 @@ export function PhoneContactForm(props: {
           type="button"
           onClick={props.onStartOver}
           disabled={props.pending}
-          className="min-h-12 rounded border border-stone-400 px-5 py-2 font-semibold text-stone-800 hover:bg-stone-100 disabled:opacity-60"
+          className="min-h-12 rounded-xl border border-line px-5 py-2 font-semibold text-ink transition-colors duration-150 hover:bg-soft disabled:opacity-60"
         >
           {t("startOver")}
         </button>

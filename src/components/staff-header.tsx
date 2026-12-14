@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { Logo } from "./logo";
 import { signOut } from "@/staff/actions";
 import { mayOpen, type StaffRole } from "@/staff/roles";
 import { counterPath, deskPath, eveningPath, overviewPath, packingPath, phoneEntryPath, planPath, settingsPath } from "@/staff/paths";
@@ -24,24 +25,30 @@ export async function StaffHeader({ name, role, current }: { name: string; role:
   ];
 
   return (
-    <header className="border-b border-amber-200 bg-white px-4 py-3">
-      <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <span className="text-2xl font-bold text-amber-900">Bakery8</span>
+    <header className="border-b border-line bg-cream">
+      <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 py-2.5 md:px-7">
+        <span className="flex items-center gap-2.5">
+          <Logo className="size-8 shrink-0 text-accent md:size-10" />
+          <span className="font-serif text-[22px] font-semibold leading-tight">Bakery8</span>
+        </span>
         <form action={signOut} className="flex items-center gap-3">
-          <span className="text-stone-700">{t("signedIn", { name })}</span>
-          <button type="submit" className="rounded border border-stone-400 px-3 py-2 hover:bg-stone-100">
+          <span className="text-ink">{t("signedIn", { name })}</span>
+          <button
+            type="submit"
+            className="min-h-10 rounded-xl border border-line px-4 font-medium transition-colors duration-150 hover:bg-soft"
+          >
             {t("signOut")}
           </button>
         </form>
       </div>
-      <nav aria-label={t("menu")} className="mx-auto mt-2 flex max-w-3xl flex-wrap gap-2">
+      <nav aria-label={t("menu")} className="mx-auto flex max-w-7xl flex-wrap gap-1 px-4 pb-2.5 md:px-7">
         {links.filter(({ href }) => mayOpen(role, href)).map(({ section, href, label }) => (
           <Link
             key={section}
             href={href}
             aria-current={section === current ? "page" : undefined}
-            className={`rounded px-4 py-2 font-semibold ${
-              section === current ? "bg-amber-800 text-white" : "border border-amber-800 text-amber-900 hover:bg-amber-100"
+            className={`inline-flex h-10 items-center rounded-full px-3.5 text-[15px] font-medium transition-colors duration-150 hover:bg-soft ${
+              section === current ? "bg-soft" : ""
             }`}
           >
             {label}

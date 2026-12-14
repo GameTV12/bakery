@@ -3,11 +3,11 @@
 import { type FormEvent, type ReactNode, startTransition, useActionState } from "react";
 import type { FormResult } from "@/staff/form-result";
 
-const BUTTON = "min-h-12 rounded px-5 py-2 font-semibold disabled:opacity-60";
+const BUTTON = "min-h-12 rounded-xl px-5 py-2 font-semibold disabled:opacity-60";
 const LOOK = {
-  primary: `${BUTTON} bg-amber-800 text-white hover:bg-amber-900`,
-  danger: `${BUTTON} border border-red-800 text-red-900 hover:bg-red-50`,
-  quiet: `${BUTTON} border border-stone-400 text-stone-800 hover:bg-stone-100`,
+  primary: `${BUTTON} bg-accent text-white transition-colors duration-150 hover:bg-accent-hover`,
+  danger: `${BUTTON} border border-red-800 text-red-900 transition-colors duration-150 hover:bg-red-50`,
+  quiet: `${BUTTON} border border-line text-ink transition-colors duration-150 hover:bg-soft`,
 };
 
 /**

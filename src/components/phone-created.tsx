@@ -20,9 +20,9 @@ export async function PhoneCreated({ reservation: r }: { reservation: DeskReserv
   const format = await getPickupFormatter(DEFAULT_LOCALE, pragueDate(now()));
 
   return (
-    <section role="status" data-testid="created" className="mb-6 rounded-lg border-2 border-green-800 bg-white p-4 shadow-sm">
+    <section role="status" data-testid="created" className="mb-6 rounded-xl border-2 border-green-800 bg-card p-4">
       <h2 className="text-2xl font-bold text-green-900">{t("createdTitle", { code: r.pickupCode })}</h2>
-      <p className="mt-1 text-5xl font-bold tracking-wide text-amber-900" data-testid="code" aria-hidden="true">
+      <p className="mt-1 text-5xl font-bold tracking-wide text-ink" data-testid="code" aria-hidden="true">
         {r.pickupCode}
       </p>
       <p className="mt-2 text-lg">
@@ -39,13 +39,13 @@ export async function PhoneCreated({ reservation: r }: { reservation: DeskReserv
       <div className="mt-3 flex flex-wrap gap-3">
         <Link
           href={deskPath(r.pickupDate)}
-          className="inline-block min-h-12 rounded border border-amber-800 px-5 py-3 font-semibold text-amber-900 hover:bg-amber-100"
+          className="inline-block min-h-12 rounded-xl border border-line px-5 py-3 font-semibold text-ink transition-colors duration-150 hover:bg-soft"
         >
           {t("showInDesk")}
         </Link>
         <Link
           href={phoneEntryPath()}
-          className="inline-block min-h-12 rounded border border-amber-800 px-5 py-3 font-semibold text-amber-900 hover:bg-amber-100"
+          className="inline-block min-h-12 rounded-xl border border-line px-5 py-3 font-semibold text-ink transition-colors duration-150 hover:bg-soft"
         >
           {t("nextCall")}
         </Link>

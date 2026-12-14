@@ -3,7 +3,7 @@ import { getTranslations } from "next-intl/server";
 import { longDateLabel } from "@/i18n/long-date";
 import { addDays } from "@/lib/clock";
 
-const NAV_LINK = "rounded border border-amber-800 px-3 py-2 text-amber-900 hover:bg-amber-100";
+const NAV_LINK = "rounded-xl border border-line px-3 py-2 text-ink transition-colors duration-150 hover:bg-soft";
 
 /**
  * The day of a Staff screen that works by day (the desk, the packing list): the day in words and the

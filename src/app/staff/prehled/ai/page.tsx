@@ -73,9 +73,9 @@ export default async function AiUsagePage() {
     <>
       <StaffHeader name={staff.name} role={staff.role} current="overview" />
 
-      <main className="mx-auto w-full max-w-5xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-4 text-stone-700">{t("hint")}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
+        <p className="mb-4 text-ink">{t("hint")}</p>
 
         {usage.days.length === 0 ? (
           <p data-testid="usage-empty">{t("empty")}</p>
@@ -85,14 +85,14 @@ export default async function AiUsagePage() {
             <div className="mb-6 overflow-x-auto">
               <table className="w-full border-collapse text-left" data-testid="usage-models">
                 <thead>
-                  <tr className="border-b border-stone-300">
+                  <tr className="border-b border-line">
                     <th className="py-1 pr-3">{t("model")}</th>
                     <FigureHeads labels={labels} />
                   </tr>
                 </thead>
                 <tbody>
                   {usage.models.map((row) => (
-                    <tr key={row.model} className="border-b border-stone-200">
+                    <tr key={row.model} className="border-b border-line">
                       <td className="py-1 pr-3">{row.model}</td>
                       <Figures row={row} />
                     </tr>
@@ -109,7 +109,7 @@ export default async function AiUsagePage() {
             <div className="mb-6 overflow-x-auto">
               <table className="w-full border-collapse text-left" data-testid="usage-days">
                 <thead>
-                  <tr className="border-b border-stone-300">
+                  <tr className="border-b border-line">
                     <th className="py-1 pr-3">{t("date")}</th>
                     <th className="py-1 pr-3">{t("model")}</th>
                     <FigureHeads labels={labels} />
@@ -117,7 +117,7 @@ export default async function AiUsagePage() {
                 </thead>
                 <tbody>
                   {usage.days.map((row) => (
-                    <tr key={`${row.date}-${row.model}`} className="border-b border-stone-200">
+                    <tr key={`${row.date}-${row.model}`} className="border-b border-line">
                       <td className="py-1 pr-3 whitespace-nowrap">{dayMonthLabel(row.date, LOCALE)}</td>
                       <td className="py-1 pr-3">{row.model}</td>
                       <Figures row={row} />
@@ -130,7 +130,7 @@ export default async function AiUsagePage() {
         )}
 
         <p className="mt-6">
-          <Link href={overviewPath()} className="text-amber-900 underline">
+          <Link href={overviewPath()} className="text-accent underline">
             {t("overview")}
           </Link>
         </p>

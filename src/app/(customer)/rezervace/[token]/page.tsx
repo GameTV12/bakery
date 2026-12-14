@@ -67,7 +67,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         {reservation.status === "no_show" && <p className="mb-4">{t("noShowInfo")}</p>}
 
         {qr && (
-          <section className="mb-6 rounded-lg bg-white p-4 text-center shadow-sm">
+          <section className="mb-6 rounded-xl border border-line bg-card p-4 text-center">
             {/* A data URL: next/image has nothing to optimise. */}
             {/* A literal white (bg-[#fff]): `white` follows the Telegram theme, and a QR code needs a light ground. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -78,19 +78,19 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
               height={200}
               className="mx-auto h-48 w-48 bg-[#fff]"
             />
-            <p className="mt-2 text-sm text-stone-600">{t("code")}</p>
-            <p data-testid="pickup-code" className="text-4xl font-bold tracking-wider text-amber-900">
+            <p className="mt-2 text-sm text-muted">{t("code")}</p>
+            <p data-testid="pickup-code" className="text-4xl font-bold tracking-wider text-ink">
               {reservation.pickupCode}
             </p>
-            <p className="mt-2 text-sm text-stone-600">{t("show")}</p>
+            <p className="mt-2 text-sm text-muted">{t("show")}</p>
           </section>
         )}
 
-        <section aria-labelledby="items" className="rounded-lg bg-white p-4 shadow-sm">
-          <h2 id="items" className="mb-2 text-xl font-semibold text-amber-900">
+        <section aria-labelledby="items" className="rounded-xl border border-line bg-card p-4">
+          <h2 id="items" className="mb-2 text-xl font-semibold text-ink">
             {t("items")}
           </h2>
-          <ul className="divide-y divide-stone-100">
+          <ul className="divide-y divide-line">
             {reservation.items.map((item) => (
               <li key={item.productId} className="flex justify-between gap-2 py-2">
                 <span>
@@ -100,14 +100,14 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
               </li>
             ))}
           </ul>
-          <p className="mt-2 flex justify-between border-t border-stone-200 pt-2 font-semibold">
+          <p className="mt-2 flex justify-between border-t border-line pt-2 font-semibold">
             <span>{t("total")}</span>
             <span>{formatPrice(reservation.totalMinor, locale)}</span>
           </p>
           <p className="mt-3">
             <strong>{t("pickup", { when: format.when(reservation.pickup) })}</strong>
           </p>
-          {reservation.note && <p className="mt-1 text-sm text-stone-700">{t("note", { note: reservation.note })}</p>}
+          {reservation.note && <p className="mt-1 text-sm text-ink">{t("note", { note: reservation.note })}</p>}
         </section>
 
         {payable && (
@@ -118,8 +118,8 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         )}
         {order && transferQr && (
           // Closed, so that the counter scanner (which reads the first QR code it sees) never reads this one.
-          <details data-testid="qr-platba" className="mt-3 rounded-lg bg-white p-4 shadow-sm">
-            <summary className="cursor-pointer font-semibold text-amber-900">{t("payByTransfer")}</summary>
+          <details data-testid="qr-platba" className="mt-3 rounded-xl border border-line bg-card p-4">
+            <summary className="cursor-pointer font-semibold text-ink">{t("payByTransfer")}</summary>
             <div className="mt-3 flex flex-wrap items-start gap-4">
               {/* A data URL: next/image has nothing to optimise. */}
               {/* A literal white (bg-[#fff]): `white` follows the Telegram theme, and a QR code needs a light ground. */}
@@ -133,28 +133,28 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
               />
               <div className="min-w-0 flex-1">
                 <p className="font-bold text-red-800">{t("transferDemo")}</p>
-                <p className="mb-2 text-sm text-stone-700">{t("transferDemoNote")}</p>
+                <p className="mb-2 text-sm text-ink">{t("transferDemoNote")}</p>
                 <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-                  <dt className="text-stone-600">{t("transferAccount")}</dt>
+                  <dt className="text-muted">{t("transferAccount")}</dt>
                   <dd data-testid="transfer-account">{order.account}</dd>
-                  <dt className="text-stone-600">{t("transferIban")}</dt>
+                  <dt className="text-muted">{t("transferIban")}</dt>
                   <dd data-testid="transfer-iban" className="break-all">{order.iban}</dd>
-                  <dt className="text-stone-600">{t("transferAmount")}</dt>
+                  <dt className="text-muted">{t("transferAmount")}</dt>
                   <dd data-testid="transfer-amount">{order.amount}</dd>
-                  <dt className="text-stone-600">{t("transferCurrency")}</dt>
+                  <dt className="text-muted">{t("transferCurrency")}</dt>
                   <dd data-testid="transfer-currency">{order.currency}</dd>
-                  <dt className="text-stone-600">{t("transferSymbol")}</dt>
+                  <dt className="text-muted">{t("transferSymbol")}</dt>
                   <dd data-testid="transfer-symbol">{order.variableSymbol}</dd>
-                  <dt className="text-stone-600">{t("transferMessage")}</dt>
+                  <dt className="text-muted">{t("transferMessage")}</dt>
                   <dd data-testid="transfer-message">{order.message}</dd>
                 </dl>
               </div>
             </div>
           </details>
         )}
-        {order && reservation.status === "pending" && <p className="mt-2 text-sm text-stone-600">{t("payPendingHint")}</p>}
+        {order && reservation.status === "pending" && <p className="mt-2 text-sm text-muted">{t("payPendingHint")}</p>}
         {refundUntil && (
-          <p className="mt-4 text-sm text-stone-700" data-testid="refund-rule">
+          <p className="mt-4 text-sm text-ink" data-testid="refund-rule">
             {refundUntil > now()
               ? t(byTransfer ? "refundUntilTransfer" : "refundUntil", {
                   when: format.when({ date: pragueDate(refundUntil), time: pragueTime(refundUntil) }),
@@ -163,7 +163,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
           </p>
         )}
         {paid && reservation.status === "cancelled" && (
-          <p className="mt-4 text-sm text-stone-700" data-testid="refund-rule">
+          <p className="mt-4 text-sm text-ink" data-testid="refund-rule">
             {byTransfer && reservation.refundDue ? t("refundCancelledTransfer") : t("refundCancelledLate", { phone: BAKERY_PHONE })}
           </p>
         )}
@@ -174,17 +174,17 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
               <input type="hidden" name="token" value={token} />
               <button
                 type="submit"
-                className="rounded border border-red-800 px-4 py-2 text-red-800 hover:bg-red-50"
+                className="rounded-xl border border-red-800 px-4 py-2 text-red-800 transition-colors duration-150 hover:bg-red-50"
               >
                 {t("cancel")}
               </button>
             </form>
-            <p className="mt-4 text-sm text-stone-600">{t("keep")}</p>
+            <p className="mt-4 text-sm text-muted">{t("keep")}</p>
           </>
         )}
 
         <p className="mt-6">
-          <Link href="/" className="text-amber-900 underline">
+          <Link href="/" className="text-accent underline">
             {t("backToMenu")}
           </Link>
         </p>

@@ -28,8 +28,8 @@ export function PickupSelects(props: {
   const times = timesOf(value.date);
   // The value is shown as the select shows it: the first time when the chosen one is not in the list.
   const shownTime = times.some((t) => t.value === value.time) ? value.time : (times[0]?.value ?? "");
-  const select = props.look?.select ?? `mt-1 rounded border border-stone-300 bg-white px-2 py-1.5 ${props.large ? "min-h-12 text-base" : ""}`;
-  const label = props.look?.label ?? "flex flex-col text-sm text-stone-700";
+  const select = props.look?.select ?? `mt-1 rounded-xl border border-line bg-card px-2 py-1.5 ${props.large ? "min-h-[46px] text-base" : ""}`;
+  const label = props.look?.label ?? "flex flex-col text-sm text-ink";
 
   // `time` is the time that was asked for, `seen` the time of the value when it was last looked at. A value that changes
   // without this component having sent it (the page's plan replaced the chosen time) is a new wish.

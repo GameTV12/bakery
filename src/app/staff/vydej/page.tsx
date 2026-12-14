@@ -45,9 +45,9 @@ export default async function CounterPage({ searchParams }: { searchParams: Prom
     <>
       <StaffHeader name={staff.name} role={staff.role} current="counter" />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-4 text-stone-700">{t("hint")}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-1 font-serif text-3xl font-semibold">{t("title")}</h1>
+        <p className="mb-4 text-ink">{t("hint")}</p>
 
         <CodeScanner
           labels={{
@@ -63,7 +63,7 @@ export default async function CounterPage({ searchParams }: { searchParams: Prom
 
         {/* A plain GET form: it works without JavaScript, and a search can be reloaded or shared. */}
         <form method="get" action={counterPath()} role="search" className="mb-6 flex flex-wrap items-end gap-2">
-          <label className="flex min-w-0 flex-1 flex-col text-stone-700">
+          <label className="flex min-w-0 flex-1 flex-col text-ink">
             {t("searchLabel")}
             <input
               type="search"
@@ -71,46 +71,46 @@ export default async function CounterPage({ searchParams }: { searchParams: Prom
               defaultValue={query}
               maxLength={SEARCH_MAX}
               autoComplete="off"
-              className="mt-1 rounded border border-stone-300 bg-white px-3 py-3 text-lg text-stone-900"
+              className="mt-1 min-h-[46px] rounded-xl border border-line bg-card px-3 py-3 text-lg text-ink"
             />
           </label>
-          <button type="submit" className="rounded bg-amber-800 px-5 py-3 text-lg font-semibold text-white hover:bg-amber-900">
+          <button type="submit" className="rounded-xl bg-accent px-5 py-3 text-lg font-semibold text-white transition-colors duration-150 hover:bg-accent-hover">
             {t("search")}
           </button>
         </form>
 
         {query !== "" && results.length === 0 && (
-          <p role="status" data-testid="nothing-found" className="rounded bg-white p-4 shadow-sm">
+          <p role="status" data-testid="nothing-found" className="rounded-xl border border-line bg-card p-4">
             {t("nothingFound")}
           </p>
         )}
 
         {results.length > 0 && (
           <section aria-labelledby="results">
-            <h2 id="results" className="mb-3 text-xl font-semibold text-amber-900">
+            <h2 id="results" className="mb-3 text-xl font-semibold text-ink">
               {t("results", { count: results.length })}
             </h2>
             <ul className="space-y-3">
               {results.map((r) => (
-                <li key={r.id} data-testid="result" className="rounded-lg bg-white p-4 shadow-sm">
+                <li key={r.id} data-testid="result" className="rounded-xl border border-line bg-card p-4">
                   <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-                    <p className="text-2xl font-bold text-amber-900">
+                    <p className="text-2xl font-bold text-ink">
                       {format.day(r.pickupDate)} {format.time(r.pickupTime)}
                     </p>
                     <p>
                       <strong>{tStatus(STATUS_LABEL[r.status])}</strong>
-                      <span className="text-stone-600">
+                      <span className="text-muted">
                         {" · "}
                         {tStaff("code", { code: r.pickupCode })}
                       </span>
                     </p>
                   </div>
                   <p className="mt-1 text-lg font-semibold">{r.name}</p>
-                  <p className="mb-2 text-stone-700">{formatPhone(r.phone)}</p>
+                  <p className="mb-2 text-ink">{formatPhone(r.phone)}</p>
                   <StaffItems reservation={r} />
                   <Link
                     href={pickupViewPath(r.id)}
-                    className="mt-3 inline-block rounded bg-amber-800 px-5 py-3 font-semibold text-white hover:bg-amber-900"
+                    className="mt-3 inline-block rounded-xl bg-accent px-5 py-3 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover"
                   >
                     {t("open")}
                   </Link>

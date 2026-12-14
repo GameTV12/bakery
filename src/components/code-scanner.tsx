@@ -134,7 +134,7 @@ export function CodeScanner({ labels }: { labels: Labels }) {
           <button
             type="button"
             onClick={() => setStream(null)}
-            className="rounded border border-stone-400 px-4 py-3 font-semibold hover:bg-stone-100"
+            className="rounded-xl border border-line px-4 py-3 font-semibold transition-colors duration-150 hover:bg-soft"
           >
             {labels.close}
           </button>
@@ -144,13 +144,13 @@ export function CodeScanner({ labels }: { labels: Labels }) {
           type="button"
           onClick={open}
           disabled={opening}
-          className="w-full disabled:opacity-60 rounded bg-amber-800 px-5 py-4 text-lg font-semibold text-white hover:bg-amber-900"
+          className="w-full disabled:opacity-60 rounded-xl bg-accent px-5 py-4 text-lg font-semibold text-white transition-colors duration-150 hover:bg-accent-hover"
         >
           {labels.scan}
         </button>
       )}
       {message && (
-        <p role="status" className="mt-2 rounded bg-red-50 px-3 py-2 text-red-800">
+        <p role="status" className="mt-2 rounded-xl bg-red-50 px-3 py-2 text-red-800">
           {labels[message]}
         </p>
       )}

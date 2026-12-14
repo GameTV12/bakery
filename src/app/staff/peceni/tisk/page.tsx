@@ -35,15 +35,15 @@ export default async function BakePlanPrintPage({ searchParams }: { searchParams
   const tPlan = await getTranslations("BakePlan");
   const plan = await bakePlan(getServices().db, day, { locale: LOCALE });
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-4 text-[11px] leading-tight print:max-w-none print:p-0">
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-4 text-[11px] leading-tight print:max-w-none print:bg-white print:p-0 print:text-black">
       <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-        <h1 className="text-base font-bold">{t("title", { day: longDateLabel(day) })}</h1>
+        <h1 className="font-serif text-base font-semibold">{t("title", { day: longDateLabel(day) })}</h1>
         <p>{t("asOf", { when: instantLabel(at, null) })}</p>
       </div>
 
       <div className="mb-3 flex gap-3 print:hidden">
         <PrintButton label={t("print")} />
-        <Link href={planPath(day)} className="rounded border border-amber-800 px-4 py-2 text-amber-900 hover:bg-amber-100">
+        <Link href={planPath(day)} className="rounded-xl border border-line px-4 py-2 text-ink transition-colors duration-150 hover:bg-soft">
           {t("back")}
         </Link>
       </div>
@@ -53,7 +53,7 @@ export default async function BakePlanPrintPage({ searchParams }: { searchParams
       ) : (
         <table className="w-full border-collapse text-left">
           <thead>
-            <tr className="border-b-2 border-stone-800">
+            <tr className="border-b-2 border-ink print:border-black">
               <th className="px-1 py-0.5">{t("time")}</th>
               <th className="px-1 py-0.5">{t("product")}</th>
               <th className="px-1 py-0.5 text-right">{t("total")}</th>
@@ -64,7 +64,7 @@ export default async function BakePlanPrintPage({ searchParams }: { searchParams
           </thead>
           <tbody>
             {plan.runs.map((run) => (
-              <tr key={`${run.productId}-${run.ovenTime}`} className="border-b border-stone-300">
+              <tr key={`${run.productId}-${run.ovenTime}`} className="border-b border-line print:border-black">
                 <td className="px-1 py-0.5 font-semibold">{pickupTimeLabel(run.ovenTime)}</td>
                 <td className="px-1 py-0.5">{run.name}</td>
                 <td className="px-1 py-0.5 text-right font-bold">{run.total}</td>

@@ -24,17 +24,17 @@ export default async function StaffSignInPage({
   if (await getStaffMember(await headers(), STAFF_ROLES)) redirect(next);
 
   const t = await getTranslations("StaffSignIn");
-  const field = "mt-1 w-full rounded border border-stone-300 bg-white px-3 py-2 text-base";
+  const field = "mt-1 min-h-[46px] w-full rounded-xl border border-line bg-card px-3 py-2 text-base";
 
   return (
     <main className="mx-auto w-full max-w-sm flex-1 px-4 py-10">
-      <h1 className="mb-2 text-3xl font-bold text-amber-900">{t("title")}</h1>
-      <p className="mb-6 text-stone-700">{t("intro")}</p>
+      <h1 className="mb-2 font-serif text-3xl font-semibold text-ink">{t("title")}</h1>
+      <p className="mb-6 text-ink">{t("intro")}</p>
 
-      <form action={signIn} className="space-y-4 rounded-lg bg-white p-4 shadow-sm">
+      <form action={signIn} className="space-y-4 rounded-xl border border-line bg-card p-4">
         <input type="hidden" name="next" value={next} />
         {error && (
-          <p role="alert" className="rounded bg-red-50 px-3 py-2 text-red-800">
+          <p role="alert" className="rounded-xl bg-red-50 px-3 py-2 text-red-800">
             {t("error")}
           </p>
         )}
@@ -46,7 +46,7 @@ export default async function StaffSignInPage({
           {t("password")}
           <input type="password" name="password" required autoComplete="current-password" className={field} />
         </label>
-        <button type="submit" className="w-full rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900">
+        <button type="submit" className="w-full rounded-xl bg-accent px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover">
           {t("submit")}
         </button>
       </form>

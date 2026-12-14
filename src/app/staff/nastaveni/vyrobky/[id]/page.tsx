@@ -46,10 +46,10 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
       <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{product.name}</h1>
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{product.name}</h1>
         <SettingsNav current="products" />
         <p className="mb-4">
-          <Link href={settingsPath()} className="text-amber-900 underline">
+          <Link href={settingsPath()} className="text-accent underline">
             {t("back")}
           </Link>
         </p>
@@ -62,13 +62,13 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
         <ProductForm product={product} categories={categories} />
 
         <h2 className="mb-2 mt-8 text-2xl font-semibold">{t("translations")}</h2>
-        {product.missing.length > 0 && <p className="mb-3 rounded-lg bg-amber-100 px-4 py-3">{t("missingHint")}</p>}
+        {product.missing.length > 0 && <p className="mb-3 rounded-xl bg-soft px-4 py-3 text-soft-ink">{t("missingHint")}</p>}
         <TranslationsForm product={product} />
 
         <h2 className="mb-2 mt-8 text-2xl font-semibold">
-          {tRecipe("title")} <span className="text-base font-normal text-stone-600">({tRecipe("hint")})</span>
+          {tRecipe("title")} <span className="text-base font-normal text-muted">({tRecipe("hint")})</span>
         </h2>
-        <p className="mb-3 text-stone-700">{tRecipe("help")}</p>
+        <p className="mb-3 text-ink">{tRecipe("help")}</p>
         <RecipeForm productId={id} lines={recipe} names={names} />
 
         <h2 className="mb-2 mt-8 text-2xl font-semibold">{t("runs")}</h2>
@@ -84,7 +84,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           <p className="mb-3">{t("noRuns")}</p>
         )}
         <p>
-          <Link href={schedulePath(id)} className="text-amber-900 underline">
+          <Link href={schedulePath(id)} className="text-accent underline">
             {t("editRuns")}
           </Link>
         </p>

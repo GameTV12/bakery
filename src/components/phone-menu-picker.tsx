@@ -31,12 +31,12 @@ export function PhoneMenuPicker({ menu, onAdd }: { menu: PhoneMenu; onAdd: (prod
   }
 
   return (
-    <section aria-labelledby={titleId} className="rounded-lg bg-white p-4 shadow-sm">
-      <h2 id={titleId} className="text-xl font-semibold text-amber-900">
+    <section aria-labelledby={titleId} className="rounded-xl border border-line bg-card p-4">
+      <h2 id={titleId} className="text-xl font-semibold text-ink">
         {t("menuTitle")}
       </h2>
       <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-1 basis-56 flex-col text-sm text-stone-700">
+        <label className="flex min-w-0 flex-1 basis-56 flex-col text-sm text-ink">
           {t("product")}
           <select value={productId} onChange={(e) => setProductId(e.target.value)} className={FIELD}>
             <option value="">{t("chooseProduct")}</option>
@@ -55,7 +55,7 @@ export function PhoneMenuPicker({ menu, onAdd }: { menu: PhoneMenu; onAdd: (prod
             ))}
           </select>
         </label>
-        <label className="flex flex-col text-sm text-stone-700">
+        <label className="flex flex-col text-sm text-ink">
           {t("quantity")}
           <input
             type="number"
@@ -64,13 +64,13 @@ export function PhoneMenuPicker({ menu, onAdd }: { menu: PhoneMenu; onAdd: (prod
             max={MAX_QUANTITY}
             value={quantity}
             onChange={(e) => setQuantity(e.target.value)}
-            className="mt-1 block min-h-12 w-24 rounded border border-stone-400 bg-white px-3 py-2"
+            className="mt-1 block min-h-[46px] w-24 rounded-xl border border-line bg-card px-3 py-2"
           />
         </label>
         <button
           type="submit"
           disabled={productId === ""}
-          className="min-h-12 rounded bg-amber-800 px-5 py-2 font-semibold text-white hover:bg-amber-900 disabled:opacity-60"
+          className="min-h-12 rounded-xl bg-accent px-5 py-2 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
         >
           {t("addToDraft")}
         </button>

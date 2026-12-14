@@ -57,9 +57,9 @@ export default async function PhoneEntryPage({ searchParams }: { searchParams: P
     <>
       <StaffHeader name={staff.name} role={staff.role} current="phone" />
 
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6">
-        <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-4 text-stone-700">{t("intro")}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-1 font-serif text-3xl font-semibold">{t("title")}</h1>
+        <p className="mb-4 text-ink">{t("intro")}</p>
 
         {created && <PhoneCreated reservation={created} />}
 

@@ -54,38 +54,38 @@ export default async function LimitsPage() {
       <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
         <SettingsNav current="limits" />
-        <p className="mb-4 text-stone-700">{t("hint")}</p>
+        <p className="mb-4 text-ink">{t("hint")}</p>
 
         <ActionForm
           action={changeLimits}
           errors={errors}
           labels={{ submit: tSettings("save"), submitting: tSettings("saving"), saved: tSettings("saved") }}
-          className="rounded-lg bg-white p-4 shadow-sm"
+          className="rounded-xl border border-line bg-card p-4"
         >
           <fieldset key={JSON.stringify(settings)} className="space-y-6">
             <fieldset className="space-y-3">
-              <legend className="text-lg font-semibold text-amber-900">{t("newCustomerGroup")}</legend>
+              <legend className="text-lg font-semibold text-ink">{t("newCustomerGroup")}</legend>
               {field(t("newTotal"), "newCustomerTotal", formatKc(settings.newCustomerTotalMinor), "decimal")}
               {field(t("newPieces"), "newCustomerPieces", settings.newCustomerPiecesPerProduct)}
             </fieldset>
             <fieldset className="space-y-3">
-              <legend className="text-lg font-semibold text-amber-900">{t("regularGroup")}</legend>
+              <legend className="text-lg font-semibold text-ink">{t("regularGroup")}</legend>
               {field(t("regularTotal"), "regularTotal", formatKc(settings.regularTotalMinor), "decimal")}
             </fieldset>
             <fieldset className="space-y-3">
-              <legend className="text-lg font-semibold text-amber-900">{t("noShowGroup")}</legend>
+              <legend className="text-lg font-semibold text-ink">{t("noShowGroup")}</legend>
               {field(t("noShowLimit"), "noShowLimit", settings.noShowLimit)}
               {field(t("noShowDays"), "noShowDays", settings.noShowDays)}
             </fieldset>
             <fieldset className="space-y-3">
-              <legend className="text-lg font-semibold text-amber-900">{t("prepaidGroup")}</legend>
+              <legend className="text-lg font-semibold text-ink">{t("prepaidGroup")}</legend>
               {field(t("prepaidTotal"), "prepaidTotal", formatKc(settings.prepaidTotalMinor), "decimal")}
-              <p className="text-stone-600">{t("prepaidNote")}</p>
+              <p className="text-muted">{t("prepaidNote")}</p>
             </fieldset>
             <fieldset className="space-y-3">
-              <legend className="text-lg font-semibold text-amber-900">{t("afterCutoffGroup")}</legend>
+              <legend className="text-lg font-semibold text-ink">{t("afterCutoffGroup")}</legend>
               {field(t("afterCutoffShare"), "afterCutoffShare", settings.afterCutoffSharePercent)}
             </fieldset>
           </fieldset>

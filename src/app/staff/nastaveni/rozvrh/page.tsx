@@ -31,22 +31,22 @@ export default async function SchedulePage() {
       <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
         <SettingsNav current="schedule" />
-        <p className="mb-6 text-stone-700">{t("hint")}</p>
+        <p className="mb-6 text-ink">{t("hint")}</p>
 
         <div className="space-y-8">
           {schedule.map((category) => (
             <section key={category.categoryId} aria-labelledby={`category-${category.categoryId}`}>
-              <h2 id={`category-${category.categoryId}`} className="mb-2 text-xl font-semibold text-amber-900">
+              <h2 id={`category-${category.categoryId}`} className="mb-2 text-xl font-semibold text-ink">
                 {category.category}
               </h2>
               <ul className="space-y-2">
                 {category.products.map((product) => (
-                  <li key={product.id} className="rounded-lg bg-white p-3 shadow-sm">
+                  <li key={product.id} className="rounded-xl border border-line bg-card p-3">
                     <p className="text-lg font-semibold">{product.name}</p>
                     {product.runs.length === 0 ? (
-                      <p className="text-stone-600">{t("none")}</p>
+                      <p className="text-muted">{t("none")}</p>
                     ) : (
                       <ul>
                         {product.runs.map((run) => (
@@ -59,7 +59,7 @@ export default async function SchedulePage() {
                     <Link
                       href={schedulePath(product.id)}
                       aria-label={t("editProduct", { name: product.name })}
-                      className="mt-2 inline-flex min-h-12 items-center text-amber-900 underline"
+                      className="mt-2 inline-flex min-h-12 items-center text-accent underline"
                     >
                       {t("edit")}
                     </Link>

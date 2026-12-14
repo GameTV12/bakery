@@ -132,14 +132,14 @@ function PhoneCall({ menu, initialPlan, onNextCall }: Props & { onNextCall: () =
         <PhoneMenuPicker menu={menu} onAdd={(productId, quantity) => phoneDraft.add(productId, quantity)} />
       </fieldset>
 
-      <section aria-labelledby={titleId} className="min-w-0 rounded-lg bg-white p-4 shadow-sm">
+      <section aria-labelledby={titleId} className="min-w-0 rounded-xl border border-line bg-card p-4">
         <div className="flex items-baseline justify-between gap-3">
-          <h2 id={titleId} className="text-xl font-semibold text-amber-900">
+          <h2 id={titleId} className="text-xl font-semibold text-ink">
             {t("draftTitle")}
           </h2>
           {/* In the heading row, so that nothing below it moves while the answer is on its way. */}
           {loading && (
-            <p role="status" className="text-sm text-stone-700">
+            <p role="status" className="text-sm text-ink">
               {t("checking")}
             </p>
           )}
@@ -163,7 +163,7 @@ function PhoneCall({ menu, initialPlan, onNextCall }: Props & { onNextCall: () =
 
           <div className={`mt-3 ${current ? "" : "opacity-60"}`}>
             {plan.earliest && draft.lines.length > 0 && <p className="font-semibold">{t("earliest", { when: plan.earliest })}</p>}
-            {plan.earliest && setBy && <p className="text-sm text-stone-700">{t("setBy", { name: setBy })}</p>}
+            {plan.earliest && setBy && <p className="text-sm text-ink">{t("setBy", { name: setBy })}</p>}
             {never && <p className="font-semibold text-red-800">{t("never", { days: BOOKABLE_DAYS })}</p>}
           </div>
 

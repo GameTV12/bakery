@@ -44,17 +44,17 @@ export default async function BakePlanPage({ searchParams }: { searchParams: Pro
     <>
       <StaffHeader name={staff.name} role={staff.role} current="plan" />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-1 font-serif text-3xl font-semibold">{t("title")}</h1>
         <StaffDayNav day={day} today={today} path={planPath} label={t("title")} />
         <p className="mb-4">
-          <Link href={planPrintPath(day)} className="text-amber-900 underline">
+          <Link href={planPrintPath(day)} className="text-accent underline">
             {t("print")}
           </Link>
         </p>
 
         {changes && (
-          <p data-testid="changes" className="mb-4 rounded-lg bg-white px-4 py-3 shadow-sm">
+          <p data-testid="changes" className="mb-4 rounded-xl border border-line bg-card px-4 py-3">
             {changes.newReservations > 0 ? (
               <strong>{t("changes", { count: changes.newReservations, since: sinceLabel })}</strong>
             ) : changes.cancelledReservations > 0 ? (
@@ -75,7 +75,7 @@ export default async function BakePlanPage({ searchParams }: { searchParams: Pro
             <li
               key={`${run.productId}-${run.ovenTime}`}
               data-testid="bake-run"
-              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-lg bg-white p-3 shadow-sm"
+              className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 rounded-xl border border-line bg-card p-3"
             >
               <span className="text-lg font-semibold">
                 {t("run", {
@@ -88,14 +88,14 @@ export default async function BakePlanPage({ searchParams }: { searchParams: Pro
               </span>
               <span className="flex flex-wrap items-baseline gap-2">
                 {run.newPieces > 0 && (
-                  <span className="rounded bg-amber-200 px-2 py-0.5 text-sm font-semibold text-amber-950">
+                  <span className="rounded-full bg-soft px-2.5 py-0.5 text-sm font-semibold text-soft-ink">
                     {t("newPieces", { count: run.newPieces })}
                   </span>
                 )}
                 {run.locked ? (
                   <strong>{t("locked")}</strong>
                 ) : (
-                  <span className="text-stone-600">{t("cutoff", { time: instantLabel(run.cutoffAt, day) })}</span>
+                  <span className="text-muted">{t("cutoff", { time: instantLabel(run.cutoffAt, day) })}</span>
                 )}
               </span>
             </li>

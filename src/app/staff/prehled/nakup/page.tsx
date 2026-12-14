@@ -39,16 +39,16 @@ export default async function ShoppingListPage({ searchParams }: { searchParams:
     <>
       <StaffHeader name={staff.name} role={staff.role} current="overview" />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-4 text-stone-700">{t("hint")}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
+        <p className="mb-4 text-ink">{t("hint")}</p>
 
         <form method="get" action={shoppingListPath()} className="mb-2 flex flex-wrap items-end gap-3 print:hidden">
           <label className="block">
             {t("days")}
             <input type="number" name="dni" min={1} max={SHOPPING_DAYS_MAX} step={1} defaultValue={days} className={NUMBER_FIELD} />
           </label>
-          <button type="submit" className="min-h-12 rounded bg-amber-800 px-5 py-2 font-semibold text-white hover:bg-amber-900">
+          <button type="submit" className="min-h-12 rounded-xl bg-accent px-5 py-2 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover">
             {t("show")}
           </button>
         </form>
@@ -70,7 +70,7 @@ export default async function ShoppingListPage({ searchParams }: { searchParams:
               </thead>
               <tbody>
                 {list.lines.map((line) => (
-                  <tr key={`${line.name}-${line.unit}`} className="border-b border-stone-200">
+                  <tr key={`${line.name}-${line.unit}`} className="border-b border-line">
                     <td className="py-1 pr-3">{line.name}</td>
                     <td className="py-1 text-right font-semibold">{formatAmount(line.amount, line.unit)}</td>
                   </tr>
@@ -78,7 +78,7 @@ export default async function ShoppingListPage({ searchParams }: { searchParams:
               </tbody>
             </table>
             {list.withoutRecipe.length > 0 && (
-              <p className="mb-6 rounded-lg bg-amber-100 px-4 py-3" data-testid="without-recipe">
+              <p className="mb-6 rounded-xl bg-soft px-4 py-3 text-soft-ink" data-testid="without-recipe">
                 {t("withoutRecipe", { names: list.withoutRecipe.join(", ") })}
               </p>
             )}
@@ -87,7 +87,7 @@ export default async function ShoppingListPage({ searchParams }: { searchParams:
             <table className="mb-6 w-full max-w-md border-collapse text-left">
               <tbody>
                 {list.pieces.map((product) => (
-                  <tr key={product.name} className="border-b border-stone-200">
+                  <tr key={product.name} className="border-b border-line">
                     <td className="py-1 pr-3">{product.name}</td>
                     <td className="py-1 text-right">{tStaff("pieces", { count: product.pieces })}</td>
                   </tr>
@@ -99,7 +99,7 @@ export default async function ShoppingListPage({ searchParams }: { searchParams:
         )}
 
         <p className="mt-6 print:hidden">
-          <Link href={overviewPath()} className="text-amber-900 underline">
+          <Link href={overviewPath()} className="text-accent underline">
             {t("overview")}
           </Link>
         </p>

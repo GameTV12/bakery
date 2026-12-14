@@ -22,7 +22,7 @@ export async function TranslationsForm({ product }: { product: ProductDetails })
       action={saveProductTranslations}
       labels={{ submit: t("saveTranslations"), submitting: tSettings("saving"), saved: tSettings("saved") }}
       errors={{ ...tooLong, stale: t("stale"), notFound: tSettings("notFound") }}
-      className="rounded-lg bg-white p-4 shadow-sm"
+      className="rounded-xl border border-line bg-card p-4"
     >
       <fieldset key={JSON.stringify(product.translations)} className="space-y-6">
         <input type="hidden" name="id" value={product.id} />

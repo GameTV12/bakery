@@ -47,7 +47,7 @@ export function CardPayButton(props: {
         type="button"
         onClick={pay}
         disabled={pending}
-        className="rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 disabled:opacity-60"
+        className="rounded-xl bg-accent px-4 py-2 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
       >
         {pending ? props.labels.paying : props.labels.pay}
       </button>

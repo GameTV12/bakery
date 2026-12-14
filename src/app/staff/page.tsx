@@ -49,13 +49,13 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
       <li
         key={r.id}
         data-testid="reservation"
-        className={`rounded-lg bg-white p-4 shadow-sm ${closed ? "opacity-70" : ""}`}
+        className={`rounded-xl border border-line bg-card p-4 ${closed ? "opacity-70" : ""}`}
       >
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-          <p className="text-2xl font-bold text-amber-900">{pickupTimeLabel(r.pickupTime)}</p>
+          <p className="text-2xl font-bold text-ink">{pickupTimeLabel(r.pickupTime)}</p>
           <p>
             <strong data-testid="status">{tStatus(STATUS_LABEL[r.status])}</strong>
-            <span className="text-stone-600">
+            <span className="text-muted">
               {" · "}
               {t(CHANNEL_LABEL[r.channel])}
               {" · "}
@@ -66,16 +66,16 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
 
         <p className="mt-1 text-lg font-semibold">{r.name}</p>
         <p>
-          <a href={`tel:${r.phone}`} aria-label={tStaff("call", { name: r.name })} className="inline-block py-1 text-lg text-amber-900 underline">
+          <a href={`tel:${r.phone}`} aria-label={tStaff("call", { name: r.name })} className="inline-block py-1 text-lg text-accent underline">
             {formatPhone(r.phone)}
           </a>
-          {r.phoneVerifiedBy === "staff" && <span className="ml-2 text-sm text-stone-600">{t("phoneVerified")}</span>}
+          {r.phoneVerifiedBy === "staff" && <span className="ml-2 text-sm text-muted">{t("phoneVerified")}</span>}
         </p>
 
         <div className="mt-2">
           <StaffItems reservation={r} />
         </div>
-        {r.note && <p className="mt-2 text-stone-700">{tStaff("note", { note: r.note })}</p>}
+        {r.note && <p className="mt-2 text-ink">{tStaff("note", { note: r.note })}</p>}
         {r.paymentState !== "unpaid" && (
           <p className="mt-2 font-semibold" data-testid="payment">
             {t(r.paymentState === "paid" ? (r.paidBy === "bank_transfer" ? "paymentPaidTransfer" : "paymentPaid") : "paymentRefunded")}
@@ -89,7 +89,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
               </p>
             )}
             <form method="post" action={`/api/staff/reservations/${r.id}/refund`} className="mt-2">
-              <button type="submit" className="rounded border border-red-800 px-5 py-3 font-semibold text-red-800 hover:bg-red-50">
+              <button type="submit" className="rounded-xl border border-red-800 px-5 py-3 font-semibold text-red-800 transition-colors duration-150 hover:bg-red-50">
                 {r.paidBy === "bank_transfer" ? t("refundTransfer") : t("refund")}
               </button>
             </form>
@@ -98,7 +98,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
         {r.paymentState === "unpaid" && isOpen(r.status) && (
           // Demo only: stands for the Customer's bank. Same code as a real bank feed.
           <form method="post" action={`/api/staff/reservations/${r.id}/simulate-payment`} className="mt-2">
-            <button type="submit" className="rounded border border-amber-800 px-3 py-2 text-sm font-semibold text-amber-900 hover:bg-amber-50">
+            <button type="submit" className="rounded-xl border border-line px-3 py-2 text-sm font-semibold text-ink transition-colors duration-150 hover:bg-soft">
               {t("simulatePayment")}
             </button>
           </form>
@@ -108,12 +108,12 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
           <div className="mt-3 flex gap-3">
             {/* Plain form posts: they work without JavaScript and the 303 sends the browser back to this day. */}
             <form method="post" action={`/api/staff/reservations/${r.id}/confirm`}>
-              <button type="submit" className="rounded bg-amber-800 px-5 py-3 font-semibold text-white hover:bg-amber-900">
+              <button type="submit" className="rounded-xl bg-accent px-5 py-3 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover">
                 {t("confirm")}
               </button>
             </form>
             <form method="post" action={`/api/staff/reservations/${r.id}/decline`}>
-              <button type="submit" className="rounded border border-red-800 px-5 py-3 font-semibold text-red-800 hover:bg-red-50">
+              <button type="submit" className="rounded-xl border border-red-800 px-5 py-3 font-semibold text-red-800 transition-colors duration-150 hover:bg-red-50">
                 {t("decline")}
               </button>
             </form>
@@ -127,8 +127,8 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
     <>
       <StaffHeader name={staff.name} role={staff.role} current="desk" />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-1 font-serif text-3xl font-semibold">{t("title")}</h1>
         <StaffDayNav day={day} today={today} path={deskPath} label={t("title")} />
 
         {reservations.length === 0 && <p>{t("empty")}</p>}
@@ -138,7 +138,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
             <h2 id="waiting" className="text-xl font-semibold text-red-800">
               {t("waiting")} ({waiting.length})
             </h2>
-            <p className="mb-3 text-stone-700">{t("waitingHint")}</p>
+            <p className="mb-3 text-ink">{t("waitingHint")}</p>
             <ul className="space-y-3">
               {waiting.map((r) => (
                 reservationCard(r)
@@ -149,7 +149,7 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
 
         {others.length > 0 && (
           <section aria-labelledby="others">
-            <h2 id="others" className="mb-3 text-xl font-semibold text-amber-900">
+            <h2 id="others" className="mb-3 text-xl font-semibold text-ink">
               {t("others")} ({others.length})
             </h2>
             <ul className="space-y-3">

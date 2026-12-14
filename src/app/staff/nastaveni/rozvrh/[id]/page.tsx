@@ -47,7 +47,7 @@ export default async function ProductRunsPage({ params }: { params: Promise<{ id
         <legend className="font-semibold">{t("weekdays")}</legend>
         <div className="mt-1 flex flex-wrap gap-2">
           {WEEKDAYS.map((day) => (
-            <label key={day} className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded border border-stone-400 px-3">
+            <label key={day} className="flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-xl border border-line px-3">
               <input type="checkbox" name="weekday" value={day} defaultChecked={run ? run.weekdays.includes(day) : true} className="h-5 w-5" />
               {weekdayShort(day)}
             </label>
@@ -84,19 +84,19 @@ export default async function ProductRunsPage({ params }: { params: Promise<{ id
       <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{product.name}</h1>
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{product.name}</h1>
         <SettingsNav current="schedule" />
         <p className="mb-2">
-          <Link href={schedulePath()} className="text-amber-900 underline">
+          <Link href={schedulePath()} className="text-accent underline">
             {t("back")}
           </Link>
         </p>
-        <p className="mb-2 text-stone-700">{t("hint")}</p>
-        <p className="mb-6 text-stone-700">{t("takeOver")}</p>
+        <p className="mb-2 text-ink">{t("hint")}</p>
+        <p className="mb-6 text-ink">{t("takeOver")}</p>
 
         <div className="space-y-6">
           {product.runs.map((run) => (
-            <section key={run.id} aria-labelledby={`run-${run.id}`} className="rounded-lg bg-white p-4 shadow-sm">
+            <section key={run.id} aria-labelledby={`run-${run.id}`} className="rounded-xl border border-line bg-card p-4">
               <h2 id={`run-${run.id}`} className="mb-3 text-xl font-semibold">
                 {t("runTitle", { time: pickupTimeLabel(run.ovenTime) })}
               </h2>
@@ -116,7 +116,7 @@ export default async function ProductRunsPage({ params }: { params: Promise<{ id
             </section>
           ))}
 
-          <section aria-labelledby="add-run" className="rounded-lg bg-white p-4 shadow-sm">
+          <section aria-labelledby="add-run" className="rounded-xl border border-line bg-card p-4">
             <h2 id="add-run" className="mb-3 text-xl font-semibold">
               {t("addTitle")}
             </h2>

@@ -19,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
 
   return (
     <html lang={locale} className={`${inter.variable} ${lora.variable}`}>
-      <body className="flex min-h-screen flex-col bg-cream text-ink print:block print:min-h-0">
+      <body className="font-sans flex min-h-screen flex-col bg-cream text-ink print:block print:min-h-0 print:bg-white">
         <TelegramMiniApp>{children}</TelegramMiniApp>
       </body>
     </html>

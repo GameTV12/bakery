@@ -31,11 +31,11 @@ export default async function NewProductPage() {
       <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("newTitle")}</h1>
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("newTitle")}</h1>
         <SettingsNav current="products" />
-        <p className="mb-4 text-stone-700">{tProducts("hint")}</p>
+        <p className="mb-4 text-ink">{tProducts("hint")}</p>
         <p className="mb-4">
-          <Link href={settingsPath()} className="text-amber-900 underline">
+          <Link href={settingsPath()} className="text-accent underline">
             {t("back")}
           </Link>
         </p>

@@ -35,8 +35,8 @@ export default async function PackingPage({ searchParams }: { searchParams: Prom
     <>
       <StaffHeader name={staff.name} role={staff.role} current="packing" />
 
-      <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-1 text-3xl font-bold">{t("title")}</h1>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-1 font-serif text-3xl font-semibold">{t("title")}</h1>
         <StaffDayNav day={day} today={today} path={packingPath} label={t("title")} />
 
         {hours.length === 0 && <p>{t("empty")}</p>}
@@ -44,23 +44,23 @@ export default async function PackingPage({ searchParams }: { searchParams: Prom
         <div className="space-y-6">
           {hours.map(({ hour, reservations }) => (
             <section key={hour} aria-labelledby={`hour-${hour}`} data-testid="hour">
-              <h2 id={`hour-${hour}`} className="mb-2 text-xl font-semibold text-amber-900">
+              <h2 id={`hour-${hour}`} className="mb-2 text-xl font-semibold text-ink">
                 {t("hour", { from: pickupTimeLabel(hour), to: pickupTimeLabel(`${hour.slice(0, 2)}:59`) })}
-                <span className="font-normal text-stone-600">
+                <span className="font-normal text-muted">
                   {" · "}
                   {t("count", { count: reservations.length })}
                 </span>
               </h2>
               <ul className="space-y-2">
                 {reservations.map((r) => (
-                  <li key={r.id} data-testid="packing-reservation" className="rounded-lg bg-white p-3 shadow-sm">
+                  <li key={r.id} data-testid="packing-reservation" className="rounded-xl border border-line bg-card p-3">
                     <p className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <span>
                         <strong className="text-lg">{pickupTimeLabel(r.pickupTime)}</strong>
                         {" · "}
                         <strong>{r.name}</strong>
                       </span>
-                      <span className="text-stone-600">
+                      <span className="text-muted">
                         {tStaff("code", { code: r.pickupCode })}
                         {" · "}
                         {tStatus(STATUS_LABEL[r.status])}
@@ -74,7 +74,7 @@ export default async function PackingPage({ searchParams }: { searchParams: Prom
                       ))}
                     </ul>
                     {r.note && (
-                      <p className="mt-1 text-stone-700" data-testid="packing-note">
+                      <p className="mt-1 text-ink" data-testid="packing-note">
                         {tStaff("note", { note: r.note })}
                       </p>
                     )}

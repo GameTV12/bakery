@@ -22,8 +22,8 @@ export async function SettingsNav({ current }: { current: Part }) {
           key={part}
           href={href}
           aria-current={part === current ? "page" : undefined}
-          className={`rounded px-3 py-2 ${
-            part === current ? "bg-amber-800 font-semibold text-white" : "border border-amber-800 text-amber-900 hover:bg-amber-100"
+          className={`rounded-xl px-3 py-2 ${
+            part === current ? "bg-accent font-semibold text-white" : "border border-line text-ink transition-colors duration-150 hover:bg-soft"
           }`}
         >
           {t(part)}

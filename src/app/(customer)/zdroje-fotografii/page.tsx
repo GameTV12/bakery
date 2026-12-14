@@ -37,7 +37,7 @@ export default async function PhotoCreditsPage() {
                 className="h-[72px] w-24 shrink-0 rounded-lg bg-soft object-cover"
               />
               <div className="min-w-0 text-[13px] text-muted">
-                <h2 className="font-serif text-[18px] font-semibold">{name}</h2>
+                <h2 className="font-serif text-[18px] font-semibold text-ink">{name}</h2>
                 <p>
                   {t("author")}: {photo.author}
                 </p>

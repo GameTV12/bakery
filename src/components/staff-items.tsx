@@ -8,7 +8,7 @@ export async function StaffItems({ reservation }: { reservation: Pick<DeskReserv
   const t = await getTranslations("Staff");
   return (
     <>
-      <ul className="divide-y divide-stone-100">
+      <ul className="divide-y divide-line">
         {reservation.items.map((item) => (
           <li key={item.productId} className="flex justify-between gap-2 py-1">
             <span>
@@ -18,7 +18,7 @@ export async function StaffItems({ reservation }: { reservation: Pick<DeskReserv
           </li>
         ))}
       </ul>
-      <p className="mt-1 flex justify-between border-t border-stone-200 pt-1 font-semibold">
+      <p className="mt-1 flex justify-between border-t border-line pt-1 font-semibold">
         <span>{t("total")}</span>
         <span data-testid="total">{formatPrice(reservation.totalMinor, DEFAULT_LOCALE)}</span>
       </p>

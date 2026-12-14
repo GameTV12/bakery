@@ -50,18 +50,18 @@ export default async function DayStockPage({ searchParams }: { searchParams: Pro
       <StaffHeader name={staff.name} role={staff.role} current="settings" />
 
       <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
         <SettingsNav current="day" />
-        <p className="mb-2 text-stone-700">{t("hint")}</p>
-        <p className="mb-4 text-stone-700">{t("lockedHint")}</p>
+        <p className="mb-2 text-ink">{t("hint")}</p>
+        <p className="mb-4 text-ink">{t("lockedHint")}</p>
 
         <StaffDayNav day={day} today={today} path={dayStockPath} label={t("navigation")} first={today} />
         <form action={dayStockPath()} method="get" className="mb-6 flex flex-wrap items-end gap-2">
           <label>
             <span className="block font-semibold">{t("date")}</span>
-            <input key={day} type="date" name="den" defaultValue={day} min={today} className="min-h-12 rounded border border-stone-400 bg-white px-3 py-2" />
+            <input key={day} type="date" name="den" defaultValue={day} min={today} className="min-h-[46px] rounded-xl border border-line bg-card px-3 py-2" />
           </label>
-          <button type="submit" className="min-h-12 rounded border border-amber-800 px-5 py-2 font-semibold text-amber-900 hover:bg-amber-100">
+          <button type="submit" className="min-h-12 rounded-xl border border-line px-5 py-2 font-semibold text-ink transition-colors duration-150 hover:bg-soft">
             {t("show")}
           </button>
         </form>
@@ -80,9 +80,9 @@ export default async function DayStockPage({ searchParams }: { searchParams: Pro
               </>
             );
             return (
-              <li key={`${run.productId}-${run.ovenTime}`} className="rounded-lg bg-white p-4 shadow-sm" data-testid="day-run">
+              <li key={`${run.productId}-${run.ovenTime}`} className="rounded-xl border border-line bg-card p-4" data-testid="day-run">
                 <h2 className="text-xl font-semibold">{t("run", { name: run.name, time })}</h2>
-                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-stone-700">
+                <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-ink">
                   <span>{run.locked ? t("locked") : t("cutoff", { when: instantLabel(run.cutoffAt, day) })}</span>
                   <span>{t("standard", { count: run.standard })}</span>
                   {run.overridden && <span className={BADGE}>{t("own")}</span>}

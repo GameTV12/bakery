@@ -31,7 +31,7 @@ export async function RecipeForm({ productId, lines, names }: { productId: numbe
         duplicate: t("errors.duplicate"),
         notFound: tSettings("notFound"),
       }}
-      className="rounded-lg bg-white p-4 shadow-sm"
+      className="rounded-xl border border-line bg-card p-4"
     >
       {/* A new key after a save: the rows start again from what is stored. */}
       <fieldset key={JSON.stringify(lines)} className="space-y-2">
@@ -41,7 +41,7 @@ export async function RecipeForm({ productId, lines, names }: { productId: numbe
             <option key={name} value={name} />
           ))}
         </datalist>
-        <div className={`${ROW} text-sm font-semibold text-stone-700`} aria-hidden="true">
+        <div className={`${ROW} text-sm font-semibold text-ink`} aria-hidden="true">
           <span>{t("ingredient")}</span>
           <span>{t("amount")}</span>
           <span>{t("unit")}</span>

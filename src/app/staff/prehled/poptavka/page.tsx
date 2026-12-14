@@ -26,9 +26,9 @@ export default async function UnmetRequestsPage() {
     <>
       <StaffHeader name={staff.name} role={staff.role} current="overview" />
 
-      <main className="mx-auto w-full max-w-4xl flex-1 px-4 py-6">
-        <h1 className="mb-3 text-3xl font-bold">{t("title")}</h1>
-        <p className="mb-4 text-stone-700">{t("hint")}</p>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
+        <h1 className="mb-3 font-serif text-3xl font-semibold">{t("title")}</h1>
+        <p className="mb-4 text-ink">{t("hint")}</p>
 
         {groups.length === 0 ? (
           <p data-testid="unmet-empty">{t("empty")}</p>
@@ -36,7 +36,7 @@ export default async function UnmetRequestsPage() {
           <div className="overflow-x-auto">
             <table className="mb-6 w-full border-collapse text-left" data-testid="unmet-requests">
               <thead>
-                <tr className="border-b border-stone-300">
+                <tr className="border-b border-line">
                   <th className="py-1 pr-3">{t("phrase")}</th>
                   <th className="py-1 pr-3 text-right">{t("count")}</th>
                   <th className="py-1 pr-3">{t("languages")}</th>
@@ -46,12 +46,12 @@ export default async function UnmetRequestsPage() {
               </thead>
               <tbody>
                 {groups.map((group) => (
-                  <tr key={group.phrase} className="border-b border-stone-200 align-top" data-testid="unmet-row">
+                  <tr key={group.phrase} className="border-b border-line align-top" data-testid="unmet-row">
                     <td className="py-1 pr-3 font-semibold">{group.phrase}</td>
                     <td className="py-1 pr-3 text-right">{group.count}</td>
                     <td className="py-1 pr-3">{group.languages.join(", ")}</td>
                     <td className="py-1 pr-3 whitespace-nowrap">{instantLabel(group.last, null)}</td>
-                    <td className="py-1 text-stone-700">{group.descriptions.join(" · ")}</td>
+                    <td className="py-1 text-ink">{group.descriptions.join(" · ")}</td>
                   </tr>
                 ))}
               </tbody>
@@ -60,7 +60,7 @@ export default async function UnmetRequestsPage() {
         )}
 
         <p className="mt-6">
-          <Link href={overviewPath()} className="text-amber-900 underline">
+          <Link href={overviewPath()} className="text-accent underline">
             {t("overview")}
           </Link>
         </p>
