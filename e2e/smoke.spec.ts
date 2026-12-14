@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openCart, parts, quantity } from "../tests/support/cart-page";
 
 test.describe("menu", () => {
   test.use({ locale: "cs-CZ" });
@@ -66,34 +67,43 @@ test.describe("cart", () => {
     await expect(card("Čokoládový dort")).toContainText("Nejdříve: so 5. 12. v 9:00");
 
     await card("Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
-    const cart = page.getByRole("region", { name: "Košík", exact: true });
-    await expect(cart).toContainText("1 ks");
     await card("Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
-    await expect(cart).toContainText("2 ks");
+    await openCart(page);
+    const cart = parts(page);
+    await expect(quantity(cart, "Rohlík", 2)).toBeVisible();
     await expect(cart).not.toContainText("Čas určuje"); // one line: nobody sets the time
-    await card("Čokoládový dort").getByRole("button", { name: "Přidat do košíku" }).click();
 
+    await page.getByRole("link", { name: "Bakery8", exact: true }).click();
+    await card("Čokoládový dort").getByRole("button", { name: "Přidat do košíku" }).click();
+    // The floating link on the menu shows the pieces and leads to the Cart page.
+    await expect(page.getByRole("link", { name: "Košík: 3 ks" })).toBeVisible();
+    await openCart(page);
+    await expect(cart).toHaveCount(1);
+    await expect(cart).toHaveAccessibleName("Rezervace · so 5. 12.");
     await expect(cart).toContainText("Vyzvednutí: so 5. 12. v 9:00");
     await expect(cart).toContainText("Čas určuje: Čokoládový dort");
-    await expect(page.getByRole("link", { name: "Košík: 3 ks" })).toBeVisible();
 
     await cart.getByRole("button", { name: "Rozdělit na 2 rezervace" }).click();
-    const first = page.getByRole("region", { name: "Rezervace 1", exact: true });
-    const second = page.getByRole("region", { name: "Rezervace 2", exact: true });
+    const first = page.getByRole("region", { name: /^Rezervace 1 · /});
+    const second = page.getByRole("region", { name: /^Rezervace 2 · /});
     await expect(first).toContainText("Rohlík");
     await expect(first).toContainText("Vyzvednutí: dnes v 10:00");
     await expect(second).toContainText("Čokoládový dort");
     await expect(second).toContainText("Vyzvednutí: so 5. 12. v 9:00");
+    // Each part has its own contact box, in the order of the parts.
+    await expect(page.getByRole("region", { name: "Kontaktní údaje · Rezervace 1", exact: true })).toBeVisible();
+    await expect(page.getByRole("region", { name: "Kontaktní údaje · Rezervace 2", exact: true })).toBeVisible();
 
     await page.reload();
     await expect(first).toContainText("Vyzvednutí: dnes v 10:00");
     await expect(second).toContainText("Vyzvednutí: so 5. 12. v 9:00");
 
     await first.getByRole("button", { name: "Přidat jeden kus" }).click();
-    await expect(first).toContainText("3 ks");
+    await expect(quantity(first, "Rohlík", 3)).toBeVisible();
     await second.getByRole("button", { name: "Odebrat" }).click();
     await expect(second).toHaveCount(0);
-    await expect(page.getByRole("region", { name: "Košík", exact: true })).toContainText("Rohlík");
+    await expect(parts(page)).toContainText("Rohlík");
+    await expect(parts(page)).toHaveAccessibleName("Rezervace · dnes");
   });
 
   test("the time select remembers the time that was asked for while the day is looked at", async ({ page }) => {
@@ -103,7 +113,8 @@ test.describe("cart", () => {
       .filter({ has: page.getByRole("heading", { name: "Rohlík", exact: true }) })
       .getByRole("button", { name: "Přidat do košíku" })
       .click();
-    const cart = page.getByRole("region", { name: "Košík", exact: true });
+    await openCart(page);
+    const cart = parts(page);
     const day = cart.locator('select[name="date"]');
     const time = cart.locator('select[name="time"]');
 
@@ -287,7 +298,23 @@ test.describe("assistant", () => {
     await chat.getByRole("button", { name: "Odeslat", exact: true }).click();
     return chat;
   }
-  const noCart = (page: Page) => expect(page.getByRole("region", { name: "Košík", exact: true })).toHaveCount(0);
+  // What the Cart page shows now. It is opened in a second tab, because the chat on the menu keeps its conversation only
+  // as long as the page stays.
+  async function cartPage(page: Page) {
+    const tab = await page.context().newPage();
+    await tab.goto("/kosik");
+    return tab;
+  }
+  async function expectCartEmpty(page: Page) {
+    const tab = await cartPage(page);
+    await expect(tab.getByText("Košík je prázdný.")).toBeVisible();
+    await tab.close();
+  }
+  async function expectInCart(page: Page, product: string, pieces: number) {
+    const tab = await cartPage(page);
+    await expect(quantity(parts(tab), product, pieces)).toBeVisible();
+    await tab.close();
+  }
 
   test("shows a card for every phrase, and only the + button puts something into the cart", async ({ page }) => {
     await page.goto("/");
@@ -309,15 +336,13 @@ test.describe("assistant", () => {
     await expect(roll).toContainText("→ rohlíky");
     await expect(roll.getByLabel("Množství")).toHaveValue("2");
 
-    await noCart(page); // nothing is in the cart until a click
+    await expectCartEmpty(page); // nothing is in the cart until a click
 
     await roll.getByRole("button", { name: "Přidat do košíku: Rohlík", exact: true }).click();
-    const cart = page.getByRole("region", { name: "Košík", exact: true });
-    await expect(cart).toContainText("Rohlík");
-    await expect(cart).toContainText("2 ks");
     // The chat is still there, and the card says it is in the cart.
-    await expect(chat.getByRole("heading", { name: "Makový koláč", exact: true })).toBeVisible();
     await expect(chat.getByRole("listitem").nth(1)).toContainText("V košíku: 2 ks");
+    await expect(chat.getByRole("heading", { name: "Makový koláč", exact: true })).toBeVisible();
+    await expectInCart(page, "Rohlík", 2);
 
     // Nothing is wider than the phone's screen.
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -360,18 +385,16 @@ test.describe("assistant", () => {
     const cards = chat.getByRole("listitem");
     await expect(cards.first()).toBeVisible();
     await expect(cards.first().getByLabel("Množství")).toHaveValue("100");
-    await noCart(page);
+    await expectCartEmpty(page);
   });
 
   test("changes and empties the cart with the buttons of a card, and asks with buttons on the newest answer only", async ({ page }) => {
     await page.goto("/");
     const menuCard = page.getByRole("listitem").filter({ has: page.getByRole("heading", { name: "Rohlík", exact: true }) });
     const productId = Number(await menuCard.locator('input[name="product"]').inputValue());
-    const cart = page.getByRole("region", { name: "Košík", exact: true });
     await menuCard.getByRole("button", { name: "Přidat do košíku", exact: true }).click();
-    await expect(cart).toContainText("1 ks");
     await menuCard.getByRole("button", { name: "Přidat do košíku", exact: true }).click();
-    await expect(cart).toContainText("2 ks");
+    await expect(page.getByRole("link", { name: "Košík: 2 ks" })).toBeVisible();
 
     // The answers are stubbed: no model is asked. Two cards for the Product in the cart, "set" and "remove".
     const card = (action: "set" | "remove", quantity: number) => ({
@@ -405,11 +428,12 @@ test.describe("assistant", () => {
     await expect(chat.getByRole("button", { name: "Žitný", exact: true })).toBeVisible();
 
     await cards.nth(0).getByRole("button", { name: "Změnit v košíku", exact: true }).click();
-    await expect(cart).toContainText("3 ks");
     await expect(cards.nth(0)).toContainText("V košíku: 3 ks");
+    await expectInCart(page, "Rohlík", 3);
 
     await cards.nth(1).getByRole("button", { name: "Odebrat z košíku", exact: true }).click();
-    await noCart(page);
+    await expect(page.getByRole("link", { name: /^Košík/ })).toHaveCount(0); // the floating link goes with the last piece
+    await expectCartEmpty(page);
 
     // A button of the question is the next message, and the conversation travels with it.
     await chat.getByRole("button", { name: "Žitný", exact: true }).click();
@@ -471,7 +495,8 @@ test.describe("assistant", () => {
       .filter({ has: page.getByRole("heading", { name: "Rohlík", exact: true }) })
       .getByRole("button", { name: "Přidat do košíku", exact: true })
       .click();
-    await expect(page.getByRole("region", { name: "Košík", exact: true })).toContainText("Rohlík");
+    await expect(page.getByRole("link", { name: "Košík: 1 ks" })).toBeVisible();
+    await expectInCart(page, "Rohlík", 1);
   });
 });
 

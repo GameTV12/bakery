@@ -1,4 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
+import { openCart } from "../tests/support/cart-page";
 import { E2E_DATABASE_URL, E2E_FIXED_NOW, withPool } from "../tests/support/database";
 import { initDataOf } from "../tests/support/init-data";
 import { decodeQr } from "../tests/support/qr";
@@ -71,10 +72,17 @@ test("the Customer is recognised by the Telegram account, the page follows the t
       return [w.__ready, w.__expanded];
     });
     expect(calls).toEqual([true, true]);
+    await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+
+    // The cart pill (a link to the Cart page) stays above the safe area, and nothing scrolls sideways at 320 px.
+    expect(await noSidewaysScroll(page)).toBe(true);
+    const box = (await page.getByRole("link", { name: /Košík/ }).first().boundingBox())!;
+    expect(box.y + box.height).toBeLessThanOrEqual(640 - 20 - 16 + 1);
+
+    // The header's link keeps the page (and the Telegram state) alive: a soft navigation.
+    await openCart(page);
     // The Customer is known already: the site's sign-in is not shown.
     await expect(page.getByRole("button", { name: /Přihlásit se přes/ })).toHaveCount(0);
-
-    await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
 
     // The name of the account and the phone it shared with the bot.
     await expect(page.getByLabel("Jméno")).toHaveValue("Lucie Nováková");
@@ -90,7 +98,7 @@ test("the Customer is recognised by the Telegram account, the page follows the t
         scheme: style(document.documentElement).colorScheme,
         button: style(button).backgroundColor,
         buttonText: style(button).color,
-        card: style(document.querySelector("main li")!).backgroundColor,
+        card: style(document.querySelector("main section")!).backgroundColor,
       };
     });
     expect(look).toEqual({
@@ -102,10 +110,7 @@ test("the Customer is recognised by the Telegram account, the page follows the t
       card: "rgb(23, 33, 43)",
     });
 
-    // Nothing scrolls sideways at 320 px, and the cart pill stays above the safe area.
     expect(await noSidewaysScroll(page)).toBe(true);
-    const box = (await page.getByRole("link", { name: /Košík/ }).first().boundingBox())!;
-    expect(box.y + box.height).toBeLessThanOrEqual(640 - 20 - 16 + 1);
 
     await page.getByRole("button", { name: "Rezervovat", exact: true }).click();
     await expect(page).toHaveURL(/\/rezervace\/[0-9a-f-]{36}$/);
@@ -138,6 +143,7 @@ test.describe("with a mouse", () => {
     await stubTelegram(page);
     await page.goto(miniAppAddress(NOW));
     await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+    await openCart(page);
 
     const rezervovat = page.getByRole("button", { name: "Rezervovat", exact: true });
     await rezervovat.hover();
@@ -154,6 +160,7 @@ test("init data that has expired gives no prefill, and the checkout says to open
   await expect(page.locator("html")).toHaveAttribute("data-telegram", "");
 
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+  await openCart(page);
   await expect(page.getByLabel("Jméno")).toHaveValue("");
   await expect(page.getByLabel("Telefon")).toHaveValue("");
 
@@ -174,6 +181,7 @@ test("an ordinary visit asks telegram.org for nothing and looks as before", asyn
 
   await page.goto("/");
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+  await openCart(page);
   await expect(page.getByLabel("Jméno")).toHaveValue("");
   await page.waitForLoadState("networkidle");
 

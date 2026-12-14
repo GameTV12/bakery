@@ -1,0 +1,125 @@
+import { expect, type Page, test } from "@playwright/test";
+import { openCart, parts } from "../tests/support/cart-page";
+
+// The Cart page /kosik and what leads to it: the header's "Košík" item, the floating link of the menu. Reserving from
+// the page is in reservation.spec.ts, signing in there in sign-in.spec.ts. Nothing here makes a checkout attempt.
+test.use({ locale: "cs-CZ" });
+
+const card = (page: Page, name: string) =>
+  page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
+
+const add = (page: Page, name: string) => card(page, name).getByRole("button", { name: "Přidat do košíku" }).click();
+
+test("the menu shows no Cart, only the link to it once there are pieces", async ({ page }) => {
+  await page.goto("/");
+  await expect(card(page, "Rohlík")).toBeVisible();
+  await expect(page.getByRole("link", { name: /^Košík/ })).toHaveCount(0);
+
+  await add(page, "Rohlík");
+  await add(page, "Rohlík");
+  await expect(page.getByRole("link", { name: "Košík: 2 ks" })).toBeVisible();
+  await expect(parts(page)).toHaveCount(0);
+  await expect(page.getByRole("button", { name: "Rezervovat", exact: true })).toHaveCount(0);
+  await expect(page.getByRole("region", { name: "Přihlášení", exact: true })).toHaveCount(0);
+  await expect(page.getByLabel("Jméno")).toHaveCount(0);
+});
+
+test("the floating link of the menu goes to the Cart page", async ({ page }) => {
+  await page.goto("/");
+  await add(page, "Rohlík");
+  await page.getByRole("link", { name: "Košík: 1 ks" }).click();
+  await expect(page).toHaveURL("/kosik");
+  await expect(parts(page)).toContainText("Rohlík");
+});
+
+test("an empty Cart page invites the Customer back to the menu, and keeps the sign-in", async ({ page }) => {
+  await page.goto("/kosik");
+  await expect(page.getByRole("heading", { level: 1, name: "Košík", exact: true })).toBeVisible();
+  await expect(page.getByText("Košík je prázdný.")).toBeVisible();
+  await expect(page.getByRole("region", { name: "Přihlášení", exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Rezervovat", exact: true })).toHaveCount(0);
+
+  await page.getByRole("link", { name: "Zpět na nabídku" }).click();
+  await expect(page).toHaveURL("/");
+  await expect(card(page, "Rohlík")).toBeVisible();
+});
+
+test("the header's Cart item has the piece count in its name, only when there are pieces", async ({ page }) => {
+  await page.goto("/");
+  const burger = page.getByRole("button", { name: "Menu", exact: true });
+  const sheet = page.getByRole("dialog", { name: "Menu", exact: true });
+
+  // Always there, with no count at first.
+  await burger.click();
+  await expect(sheet.getByRole("link", { name: "Košík", exact: true })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Košík", exact: true })).not.toContainText(/\d/);
+  await page.keyboard.press("Escape");
+
+  await add(page, "Rohlík");
+  await add(page, "Houska");
+  await add(page, "Houska");
+  await burger.click();
+  const item = sheet.getByRole("link", { name: "Košík: 3 ks", exact: true });
+  await expect(item).toBeVisible();
+  await expect(item).toContainText("3"); // the badge
+  await page.keyboard.press("Escape");
+
+  // The badge follows what is done on the Cart page, too: the last piece takes it away.
+  await openCart(page);
+  for (const name of ["Rohlík", "Houska"]) {
+    await parts(page).getByRole("listitem").filter({ hasText: name }).getByRole("button", { name: "Odebrat" }).click();
+  }
+  await expect(page.getByText("Košík je prázdný.")).toBeVisible();
+  await burger.click();
+  await expect(sheet.getByRole("link", { name: "Košík", exact: true })).not.toContainText(/\d/);
+});
+
+test("the burger's row is the current page on /kosik, and only there", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  const sheet = page.getByRole("dialog", { name: "Menu", exact: true });
+  await expect(sheet.getByRole("link", { name: "Košík", exact: true })).not.toHaveAttribute("aria-current", "page");
+
+  await sheet.getByRole("link", { name: "Košík", exact: true }).click();
+  await expect(page).toHaveURL("/kosik");
+  await page.getByRole("button", { name: "Menu", exact: true }).click();
+  await expect(sheet.getByRole("link", { name: "Košík", exact: true })).toHaveAttribute("aria-current", "page");
+});
+
+test.describe("on a wide screen", () => {
+  test.use({ viewport: { width: 1280, height: 800 }, isMobile: false, hasTouch: false });
+
+  test("the header's item is the current page on /kosik, with its count, and lays the parts out beside the contact box", async ({ page }) => {
+    await page.goto("/");
+    const header = page.getByRole("banner");
+    await add(page, "Rohlík");
+    const item = header.getByRole("link", { name: "Košík: 1 ks" });
+    await expect(item).toBeVisible();
+    await expect(item).not.toHaveAttribute("aria-current", "page");
+
+    await item.click();
+    await expect(page).toHaveURL("/kosik");
+    await expect(header.getByRole("link", { name: "Košík: 1 ks" })).toHaveAttribute("aria-current", "page");
+
+    // Parts on the left, sign-in and contact on the right.
+    const part = await parts(page).boundingBox();
+    const contact = await page.getByRole("region", { name: "Kontaktní údaje", exact: true }).boundingBox();
+    const signIn = await page.getByRole("region", { name: "Přihlášení", exact: true }).boundingBox();
+    expect(contact!.x).toBeGreaterThan(part!.x + part!.width);
+    expect(signIn!.x).toBe(contact!.x);
+    expect(signIn!.y).toBeLessThan(contact!.y);
+  });
+});
+
+test("on a phone the parts come first, then the sign-in, then the contact box", async ({ page }) => {
+  await page.goto("/");
+  await add(page, "Rohlík");
+  await openCart(page);
+  const y = async (locator: ReturnType<Page["getByRole"]>) => (await locator.boundingBox())!.y;
+  const part = await y(parts(page));
+  const signIn = await y(page.getByRole("region", { name: "Přihlášení", exact: true }));
+  const contact = await y(page.getByRole("region", { name: "Kontaktní údaje", exact: true }));
+  expect(part).toBeLessThan(signIn);
+  expect(signIn).toBeLessThan(contact);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+});

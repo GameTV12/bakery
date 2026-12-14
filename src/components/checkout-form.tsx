@@ -12,7 +12,6 @@ import { useTelegramCustomer } from "./telegram-mini-app";
 import { TurnstileField } from "./turnstile-field";
 
 export type CheckoutLabels = {
-  contact: string;
   name: string;
   phone: string;
   phoneHint: string;
@@ -36,6 +35,8 @@ export type CheckoutLabels = {
   failed: string;
   /** The second button, shown when `cardHint` is given. */
   payByCard: string;
+  /** The word of the row above the buttons: "Celkem". */
+  total: string;
 };
 
 /** Which message an error answer of POST /api/checkout gets. */
@@ -69,7 +70,7 @@ function messageFor(answer: Extract<CheckoutAnswer, { error: string }>, labels: 
 }
 
 /**
- * The checkout form of one cart. It sends the cart's index and the pickup the page showed to
+ * The checkout form of one cart, inside its contact box on the Cart page (the box and its heading are the page's). It sends the cart's index and the pickup the page showed to
  * POST /api/checkout, then goes to the confirmation page. The server shows it only when every line
  * fits at that pickup, and checks everything again. When someone else took the last pieces in the
  * meantime, it moves the cart's pickup to the next possible time (the `chooseTime` action) and
@@ -88,6 +89,8 @@ export function CheckoutForm(props: {
   defaultPhone?: string;
   /** What the Customer is told about paying by card; given only when the card option is offered. */
   cardHint?: string;
+  /** The cart's total, formatted: the row "Celkem ..." above the buttons. */
+  total: string;
 }) {
   const router = useRouter();
   const [pending, setPending] = useState(false);
@@ -136,56 +139,60 @@ export function CheckoutForm(props: {
   }
 
   const { labels } = props;
-  const field = "mt-1 rounded border border-stone-300 bg-white px-2 py-1.5";
+  const field = "mt-1 min-h-[46px] rounded-xl border border-line bg-card px-3 py-2 text-[15px] text-ink";
+  const label = "flex flex-col text-[13px] text-muted";
   return (
     // A form that is submitted before the page has loaded would be sent by the browser as a GET, and the Customer's name
     // and phone would land in the address and in the server log. As a POST they are in the body, and the page just renders.
-    <form method="post" onSubmit={submit} className="mt-4 border-t border-stone-200 pt-4">
-      <fieldset className="space-y-3">
-        <legend className="mb-2 font-semibold text-amber-900">{labels.contact}</legend>
+    <form method="post" onSubmit={submit}>
+      <div className="space-y-3">
         <input type="hidden" name="cart" value={props.cartIndex} />
         <input type="hidden" name="date" value={props.date} />
         <input type="hidden" name="time" value={props.time} />
         {telegram && <input type="hidden" name="initData" value={telegram.initData} />}
-        <label className="flex flex-col text-sm text-stone-700">
+        <label className={label}>
           {labels.name}
           <input ref={nameInput} type="text" name="name" defaultValue={props.defaultName} required maxLength={NAME_MAX} autoComplete="name" className={field} />
         </label>
-        <label className="flex flex-col text-sm text-stone-700">
+        <label className={label}>
           {labels.phone}
           <input ref={phoneInput} type="tel" name="phone" defaultValue={props.defaultPhone} required autoComplete="tel" className={field} />
-          <span className="mt-1 text-xs text-stone-600">{labels.phoneHint}</span>
+          <span className="mt-1 text-xs">{labels.phoneHint}</span>
         </label>
-        <label className="flex flex-col text-sm text-stone-700">
+        <label className={label}>
           {labels.note}
           <textarea name="note" rows={2} maxLength={NOTE_MAX} className={field} />
         </label>
         <TurnstileField config={props.turnstile} locale={props.locale} resetCount={resetCount} />
-      </fieldset>
+      </div>
       {message && (
         <p role="alert" className="mt-3 text-sm font-medium text-red-800">
           {message}
         </p>
       )}
+      <p className="mt-4 flex justify-between text-base font-semibold">
+        <span>{labels.total}</span>
+        <span>{props.total}</span>
+      </p>
       <button
         type="submit"
         disabled={pending}
-        className="mt-3 rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 disabled:opacity-60"
+        className="mt-3 w-full rounded-xl bg-accent px-4 py-3 text-base font-semibold text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
       >
         {pending ? labels.submitting : labels.submit}
       </button>
       {props.cardHint && (
-        <div className="mt-4">
+        <div className="mt-3">
           <button
             type="submit"
             name="pay"
             value="card"
             disabled={pending}
-            className="rounded border border-amber-800 px-4 py-2 font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+            className="w-full rounded-xl border border-accent px-4 py-3 text-base font-semibold text-accent transition-colors duration-150 hover:bg-soft disabled:opacity-60"
           >
             {pending ? labels.submitting : labels.payByCard}
           </button>
-          <p className="mt-1 text-sm text-stone-600">{props.cardHint}</p>
+          <p className="mt-1 text-[13px] text-muted">{props.cardHint}</p>
         </div>
       )}
     </form>

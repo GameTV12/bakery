@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { serialize } from "../src/lib/cart";
 import { FAKE_TURNSTILE_TOKEN } from "../src/lib/turnstile";
+import { openCart, parts, quantity } from "../tests/support/cart-page";
 import { decodeQr } from "../tests/support/qr";
 
 // The demo seed at the fixed instant, Tuesday 2026-12-01 10:00 Prague time. Every test that creates
@@ -16,7 +17,8 @@ test.use({ locale: "cs-CZ" });
 const card = (page: Page, name: string) =>
   page.getByRole("listitem").filter({ has: page.getByRole("heading", { name, exact: true }) });
 
-const cartRegion = (page: Page) => page.getByRole("region", { name: "Košík", exact: true });
+/** The one part of the Cart that these tests build. */
+const cartRegion = (page: Page) => parts(page);
 
 /** Picks a language on the phone: the burger's sheet, its "language" row, then the modal. The names follow the language that is shown now. */
 async function chooseLanguage(page: Page, now: { menu: string; language: string }, language: string) {
@@ -43,6 +45,7 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   await expect(card(page, "Houska")).toContainText("Nejdříve: dnes v 10:00");
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
   await card(page, "Houska").getByRole("button", { name: "Přidat do košíku" }).click();
+  await openCart(page);
   await expect(cartRegion(page)).toContainText("Houska");
 
   await reserve(page);
@@ -87,7 +90,7 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
   await expect(items).toContainText("Vyzvednutí: dnes v 10:00");
   await expect(items).toContainText("Poznámka: Bez sezamu, prosím");
 
-  // The cart is gone from the menu.
+  // The cart is not on the menu.
   // (Wait for the menu first: on the Reservation page the cart is absent too, so the check alone would pass before the navigation commits.)
   await page.getByRole("link", { name: "Zpět na nabídku" }).click();
   await expect(page).toHaveURL("/");
@@ -106,10 +109,11 @@ test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) 
 test("a Reservation over the Guest limit waits for the bakery to call, and paying by card confirms it", async ({ page }) => {
   await page.goto("/");
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+  await openCart(page);
   const cart = cartRegion(page);
   for (let pieces = 2; pieces <= 11; pieces++) {
     await cart.getByRole("button", { name: "Přidat jeden kus" }).click();
-    await expect(cart).toContainText(`${pieces} ks`);
+    await expect(quantity(cart, "Rohlík", pieces)).toBeVisible();
   }
 
   // The card option is offered with its rule: the 06:00 run's Cutoff (12 hours before) has passed, so no automatic refund.
@@ -140,10 +144,11 @@ test("a Reservation over the Guest limit waits for the bakery to call, and payin
 test("the checkout form's own card button reserves and pays at once; cancelling before the Cutoff gives the money back", async ({ page }) => {
   await page.goto("/");
   await card(page, "Houska").getByRole("button", { name: "Přidat do košíku" }).click();
+  await openCart(page);
   const cart = cartRegion(page);
   for (let pieces = 2; pieces <= 3; pieces++) {
     await cart.getByRole("button", { name: "Přidat jeden kus" }).click();
-    await expect(cart).toContainText(`${pieces} ks`); // 3 x 6 Kč: over the 15 Kč that Stripe takes
+    await expect(quantity(cart, "Houska", pieces)).toBeVisible(); // 3 x 6 Kč: over the 15 Kč that Stripe takes
   }
   // Tomorrow's 06:00 run has its Cutoff (12 hours before) still ahead, at 18:00 today.
   await cart.locator('select[name="date"]').selectOption({ label: "zítra" });
@@ -169,10 +174,11 @@ test("a cart above 2,500 Kč asks the Customer to call, and creates nothing", as
   const cake = card(page, "Čokoládový dort");
   await expect(cake).toContainText("Nejdříve: so 5. 12. v 9:00");
   await cake.getByRole("button", { name: "Přidat do košíku" }).click();
+  await openCart(page);
   const cart = cartRegion(page);
   for (let pieces = 2; pieces <= 4; pieces++) {
     await cart.getByRole("button", { name: "Přidat jeden kus" }).click();
-    await expect(cart).toContainText(`${pieces} ks`);
+    await expect(quantity(cart, "Čokoládový dort", pieces)).toBeVisible();
   }
   await expect(cart).toContainText(/2\s?760\s*Kč/); // 4 x 690 Kč
 
@@ -181,7 +187,7 @@ test("a cart above 2,500 Kč asks the Customer to call, and creates nothing", as
 
   await expect(page.getByText("Zavolejte nám na +420 700 000 000")).toBeVisible();
   await expect(page).not.toHaveURL(/rezervace/);
-  await expect(cart).toContainText("4 ks"); // the cart is still there
+  await expect(quantity(cart, "Čokoládový dort", 4)).toBeVisible(); // the cart is still there
 });
 
 test("a Customer who loses the race for the last pieces gets the next time and keeps what they typed", async ({
@@ -191,13 +197,14 @@ test("a Customer who loses the race for the last pieces gets the next time and k
   await page.goto("/");
   // Customer A puts one Rohlík in the cart: "dnes v 10:00", from the 06:00 run.
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
+  const rohlikId = Number(await card(page, "Rohlík").locator('input[name="product"]').inputValue());
+  await openCart(page);
   const cart = cartRegion(page);
   await expect(cart).toContainText("Vyzvednutí: dnes v 10:00");
   await page.getByLabel("Jméno").fill("Jana Nováková");
   await page.getByLabel("Telefon").fill("777 123 456");
 
   // Customer B takes everything the run has left after its Cutoff: 60 of the 120 (half of the Counter Stock).
-  const rohlikId = Number(await card(page, "Rohlík").locator('input[name="product"]').inputValue());
   const cartOfB = serialize({
     carts: [{ lines: [{ productId: rohlikId, quantity: 60 }], pickup: { date: "2026-12-01", time: "10:00" } }],
   });

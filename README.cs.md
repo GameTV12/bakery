@@ -45,7 +45,7 @@ S `BAKERY_FAKES=1` je každá externí služba nahrazená. Asistent jen porovná
 
 ### Prohlídka na deset minut
 
-1. **Rezervujte jako host.** Přidejte z nabídky pár výrobků do košíku. Košík vybere nejbližší čas, kdy je hotové všechno, a řekne, který výrobek ho určuje; den i čas můžete změnit. Vyplňte jméno a telefon (libovolné platné české číslo, třeba 777 123 456) a stiskněte „Rezervovat“. Dostanete kód k vyzvednutí jako QR kód i jako krátký kód a možnost rezervaci zrušit.
+1. **Rezervujte jako host.** Přidejte z nabídky pár výrobků do košíku a otevřete „Košík“ v záhlaví (na telefonu v burger menu). Stránka košíku vybere nejbližší čas, kdy je hotové všechno, a řekne, který výrobek ho určuje; den i čas můžete změnit. Vyplňte jméno a telefon (libovolné platné české číslo, třeba 777 123 456) a stiskněte „Rezervovat“. Dostanete kód k vyzvednutí jako QR kód i jako krátký kód a možnost rezervaci zrušit.
 2. **Překročte limit.** Rezervujte za více než 500 Kč nebo víc než 10 kusů jednoho výrobku: rezervace čeká na telefonické potvrzení. Nad 2 500 Kč vás stránka požádá, abyste zavolali.
 3. **Zeptejte se asistenta.** Do chatu na stránce s nabídkou napište „2 rohlíky a koláč s mákem“ a na kartách stiskněte „+“.
 4. **Zaplaťte předem.** Testovací kartou Stripe (níže), nebo přes „QR Platbu“ na stránce s potvrzením. Bankovní účet je fiktivní a neprojde žádnou kontrolou, platbu proto neodesílejte.
@@ -66,7 +66,7 @@ Platby kartou běží jen v testovacím režimu Stripe: nikomu se nic nestrhne. 
 
 ## Co to umí
 
-- **Web** (především pro mobil; česky, anglicky, vietnamsky, ukrajinsky, rusky): nabídka, košík, který ví, kdy je všechno hotové, rezervace bez účtu, kód k vyzvednutí, zrušení, platba předem, přihlášení přes Google nebo Telegram, diktování.
+- **Web** (především pro mobil; česky, anglicky, vietnamsky, ukrajinsky, rusky): nabídka, stránka košíku (`/kosik`), která ví, kdy je všechno hotové, rezervace bez účtu, kód k vyzvednutí, zrušení, platba předem, přihlášení přes Google nebo Telegram, diktování.
 - **Telegram**: bot s kartami výrobků, jedinou zprávou s košíkem, která se průběžně upravuje, časy vyzvednutí, kódem k vyzvednutí a hlasovými zprávami, a Mini App, která otevře web uvnitř Telegramu.
 - **Obsluha** (česky): přehled rezervací, zadávání po telefonu se stejným asistentem, výdej podle QR kódu, seznam k balení, plán pečení s tiskem, přehled na 14 dní, recepty s nákupním seznamem na příští dny, co zákazníci hledali, ale nepečeme, využití AI s odhadem ceny a nastavení pro majitele (katalog, standardní rozvrh, kusy na pult, limity).
 

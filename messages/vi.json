@@ -9,6 +9,7 @@
   },
   "SignIn": {
     "label": "Tài khoản",
+    "prompt": "Đăng nhập, hoặc tiếp tục với tư cách khách",
     "google": "Đăng nhập bằng Google",
     "telegram": "Đăng nhập bằng Telegram",
     "signOut": "Đăng xuất",
@@ -29,6 +30,7 @@
   "Cart": {
     "title": "Giỏ hàng",
     "reservation": "Đơn đặt trước {number}",
+    "single": "Đơn đặt trước",
     "link": "Giỏ hàng: {count} cái",
     "pieces": "{count} cái",
     "decrease": "Bớt một cái",
@@ -45,7 +47,9 @@
     "cannotSoon": "Không thể vào giờ này và cả trong {days} ngày tới",
     "only": "Giờ này chỉ còn {count} cái",
     "onlyNext": "Giờ này chỉ còn {count} cái, đủ số lượng sớm nhất {when}",
-    "split": "Tách thành 2 đơn đặt trước"
+    "split": "Tách thành 2 đơn đặt trước",
+    "empty": "Giỏ hàng trống.",
+    "back": "Quay lại thực đơn"
   },
   "Checkout": {
     "contact": "Thông tin liên hệ",

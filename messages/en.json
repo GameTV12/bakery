@@ -9,6 +9,7 @@
   },
   "SignIn": {
     "label": "Account",
+    "prompt": "Sign in, or continue as a guest",
     "google": "Sign in with Google",
     "telegram": "Sign in with Telegram",
     "signOut": "Sign out",
@@ -29,6 +30,7 @@
   "Cart": {
     "title": "Cart",
     "reservation": "Reservation {number}",
+    "single": "Reservation",
     "link": "Cart: {count, plural, one {# pc} other {# pcs}}",
     "pieces": "{count, plural, one {# pc} other {# pcs}}",
     "decrease": "Remove one",
@@ -45,7 +47,9 @@
     "cannotSoon": "Not possible at this time or in the next {days} days",
     "only": "Only {count, plural, one {# pc} other {# pcs}} at this time",
     "onlyNext": "Only {count, plural, one {# pc} other {# pcs}} at this time, the full quantity earliest {when}",
-    "split": "Split into 2 reservations"
+    "split": "Split into 2 reservations",
+    "empty": "Your cart is empty.",
+    "back": "Back to the menu"
   },
   "Checkout": {
     "contact": "Contact details",

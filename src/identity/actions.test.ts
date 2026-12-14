@@ -1,6 +1,7 @@
+import { eq } from "drizzle-orm";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { session, user } from "@/db/schema";
+import { session, user, verification } from "@/db/schema";
 import { getAuth } from "@/lib/auth";
 import { resetClock, setNow } from "@/lib/clock";
 import { overrideServices, resetServices } from "@/lib/services";
@@ -54,26 +55,42 @@ describe("signIn", () => {
     expect(to.searchParams.get("state")).toBeTruthy();
   });
 
-  it.each(["facebook", "", "constructor", "__proto__"])("refuses the provider %j and gives the address of the menu with an error", async (provider) => {
-    expect(await signIn(form(provider))).toBe("/?error=sign_in");
+  it("sends the Customer back to the Cart page, whatever address the form carries", async () => {
+    const data = form("telegram");
+    data.set("callbackURL", "https://evil.example/");
+    data.set("errorCallbackURL", "https://evil.example/");
+    const to = new URL(await signIn(data));
+
+    // Better Auth keeps where to go afterwards with the state: both are fixed paths of our own site.
+    const state = to.searchParams.get("state");
+    const [stored] = await db.select().from(verification).where(eq(verification.identifier, `auth-state:${state}`));
+    expect(JSON.parse(stored.value)).toMatchObject({ callbackURL: "/kosik", errorURL: "/kosik" });
+
+    // A callback that has lost its state cookie is an error, and the error lands on the Cart page too.
+    const callback = await getAuth().handler(new Request(to));
+    expect(callback.headers.get("location")).toBe("/kosik?error=state_mismatch");
+  });
+
+  it.each(["facebook", "", "constructor", "__proto__"])("refuses the provider %j and gives the address of the Cart page with an error", async (provider) => {
+    expect(await signIn(form(provider))).toBe("/kosik?error=sign_in");
   });
 
   it("refuses a provider that is not configured", async () => {
     overrideServices({ identity: NO_IDENTITY });
-    expect(await signIn(form("google"))).toBe("/?error=sign_in");
+    expect(await signIn(form("google"))).toBe("/kosik?error=sign_in");
   });
 });
 
 describe("signOut", () => {
-  it("ends the session and goes back to the menu", async () => {
+  it("ends the session and goes back to the Cart page", async () => {
     ({ cookie } = await signInWith(getAuth(), "telegram"));
     expect(await db.select().from(session)).toHaveLength(1);
 
-    expect(await redirectOf(signOut)).toBe("/");
+    expect(await redirectOf(signOut)).toBe("/kosik");
     expect(await db.select().from(session)).toEqual([]);
   });
 
-  it("goes back to the menu also when nobody is signed in", async () => {
-    expect(await redirectOf(signOut)).toBe("/");
+  it("goes back to the Cart page also when nobody is signed in", async () => {
+    expect(await redirectOf(signOut)).toBe("/kosik");
   });
 });

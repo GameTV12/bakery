@@ -862,13 +862,13 @@ test.describe("phone entry", () => {
     await plain.addCookies([
       { name: "bakery8-cart", value: encodeURIComponent(serialize({ carts: [{ lines: [{ productId: rohlik, quantity: 1 }], pickup: null }] })), url: baseURL! },
     ]);
-    await bare.goto("/");
-    const cart = bare.getByRole("region", { name: "Košík", exact: true });
-    await cart.getByLabel("Jméno").fill("Jana Nováková");
-    await cart.getByLabel("Telefon").fill("777 123 456");
-    await Promise.all([bare.waitForEvent("load"), cart.getByLabel("Telefon").press("Enter")]);
+    await bare.goto("/kosik");
+    const contact = bare.getByRole("region", { name: "Kontaktní údaje", exact: true });
+    await contact.getByLabel("Jméno").fill("Jana Nováková");
+    await contact.getByLabel("Telefon").fill("777 123 456");
+    await Promise.all([bare.waitForEvent("load"), contact.getByLabel("Telefon").press("Enter")]);
     await leaves(bare.url());
-    expect(new URL(bare.url()).pathname).toBe("/");
+    expect(new URL(bare.url()).pathname).toBe("/kosik");
     await plain.close();
   });
 

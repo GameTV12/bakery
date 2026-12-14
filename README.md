@@ -45,7 +45,7 @@ With `BAKERY_FAKES=1` every outside service is a fake. The assistant is a simple
 
 ### A ten-minute tour
 
-1. **Reserve as a Guest.** Add a few Products to the cart on the menu. The cart picks the earliest time when everything is ready and says which Product sets it; choose another day or time if you like. Fill in a name and a phone number (any valid Czech one, such as 777 123 456) and press "Rezervovat". You get a Pickup Code as a QR code and as a short code, and the link to cancel.
+1. **Reserve as a Guest.** Add a few Products to the cart on the menu, then open "Košík" in the header (on a phone, in the burger menu). The cart page picks the earliest time when everything is ready and says which Product sets it; choose another day or time if you like. Fill in a name and a phone number (any valid Czech one, such as 777 123 456) and press "Rezervovat". You get a Pickup Code as a QR code and as a short code, and the link to cancel.
 2. **Go over a limit.** Reserve for more than 500 Kč, or more than 10 pieces of one Product: the Reservation waits for confirmation by phone. Above 2,500 Kč the page asks you to call.
 3. **Ask the assistant.** In the chat on the menu write "2 rohlíky a koláč s mákem" and press "+" on the cards.
 4. **Pay in advance.** Use a Stripe test card (below), or "QR Platba" on the confirmation page. The bank account is a fictional one that fails every check, so do not send the payment.
@@ -66,7 +66,7 @@ Card payments run in Stripe's test mode only: nobody is ever charged. Use any fu
 
 ## What it does
 
-- **Website** (mobile first; Czech, English, Vietnamese, Ukrainian, Russian): the menu, a cart that knows when everything is ready, reserving without an account, a Pickup Code, cancelling, paying in advance, sign-in with Google or Telegram, dictation.
+- **Website** (mobile first; Czech, English, Vietnamese, Ukrainian, Russian): the menu, a cart page (`/kosik`) that knows when everything is ready, reserving without an account, a Pickup Code, cancelling, paying in advance, sign-in with Google or Telegram, dictation.
 - **Telegram**: a bot with Product cards, one cart message edited in place, pickup times, the Pickup Code and voice messages, and a Mini App that opens the website inside Telegram.
 - **Staff** (Czech): the reservations desk, phone entry with the same assistant, pickup by QR code, the packing list, the Bake Plan with a print view, a 14-day overview, recipes with a shopping list for the next days, what Customers asked for but we do not bake, AI usage with an estimated cost, and the owner's settings (catalog, Standard Schedule, Counter Stock, limits).
 

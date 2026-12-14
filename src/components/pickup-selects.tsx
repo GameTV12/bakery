@@ -20,13 +20,16 @@ export function PickupSelects(props: {
   timeLabel?: (option: PickupOption) => string;
   /** Bigger touch targets, for the Staff screens. */
   large?: boolean;
+  /** The look of the website's Cart page instead of the Staff one: the classes of a label and of a select. */
+  look?: { label: string; select: string };
 }) {
   const { options, value } = props;
   const timesOf = (date: string) => (date === options.today ? options.todayTimes : options.times);
   const times = timesOf(value.date);
   // The value is shown as the select shows it: the first time when the chosen one is not in the list.
   const shownTime = times.some((t) => t.value === value.time) ? value.time : (times[0]?.value ?? "");
-  const select = `mt-1 rounded border border-stone-300 bg-white px-2 py-1.5 ${props.large ? "min-h-12 text-base" : ""}`;
+  const select = props.look?.select ?? `mt-1 rounded border border-stone-300 bg-white px-2 py-1.5 ${props.large ? "min-h-12 text-base" : ""}`;
+  const label = props.look?.label ?? "flex flex-col text-sm text-stone-700";
 
   // `time` is the time that was asked for, `seen` the time of the value when it was last looked at. A value that changes
   // without this component having sent it (the page's plan replaced the chosen time) is a new wish.
@@ -47,7 +50,7 @@ export function PickupSelects(props: {
 
   return (
     <>
-      <label className="flex flex-col text-sm text-stone-700">
+      <label className={label}>
         {props.labels.day}
         <select name="date" value={value.date} onChange={(e) => changeDay(e.target.value)} className={select}>
           {options.days.map((d) => (
@@ -57,7 +60,7 @@ export function PickupSelects(props: {
           ))}
         </select>
       </label>
-      <label className="flex flex-col text-sm text-stone-700">
+      <label className={label}>
         {props.labels.time}
         <select name="time" value={shownTime} onChange={(e) => changeTime(e.target.value)} className={select}>
           {times.map((t) => (

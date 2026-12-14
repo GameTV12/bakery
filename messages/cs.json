@@ -9,6 +9,7 @@
   },
   "SignIn": {
     "label": "Přihlášení",
+    "prompt": "Přihlaste se, nebo pokračujte jako host",
     "google": "Přihlásit se přes Google",
     "telegram": "Přihlásit se přes Telegram",
     "signOut": "Odhlásit se",
@@ -29,6 +30,7 @@
   "Cart": {
     "title": "Košík",
     "reservation": "Rezervace {number}",
+    "single": "Rezervace",
     "link": "Košík: {count} ks",
     "pieces": "{count} ks",
     "decrease": "Ubrat jeden kus",
@@ -45,7 +47,9 @@
     "cannotSoon": "V tento čas nelze a v nejbližších {days} dnech už ne",
     "only": "V tento čas jen {count} ks",
     "onlyNext": "V tento čas jen {count} ks, celé množství nejdříve {when}",
-    "split": "Rozdělit na 2 rezervace"
+    "split": "Rozdělit na 2 rezervace",
+    "empty": "Košík je prázdný.",
+    "back": "Zpět na nabídku"
   },
   "Checkout": {
     "contact": "Kontaktní údaje",

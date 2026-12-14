@@ -5,16 +5,22 @@ import { LanguageMenu } from "./language-menu";
 import { Logo } from "./logo";
 import { MobileMenu } from "./mobile-menu";
 import { type NavItem, NavPill } from "./site-nav";
+import { readCart } from "@/cart/cookie";
 import { DEFAULT_LOCALE, isLocale } from "@/i18n/locale";
+import { pieceCount } from "@/lib/cart";
 
 /** The sticky header of the Customer pages: the logo, the name and the address on the left; the navigation and the language on the right (a burger below 768px). */
 export async function SiteHeader() {
   const t = await getTranslations("Header");
   const tLanguage = await getTranslations("LanguageSwitcher");
+  const tCart = await getTranslations("Cart");
   const current = await getLocale();
   const locale = isLocale(current) ? current : DEFAULT_LOCALE;
-  // The assistant and the cart come with their pages (tickets 02 and 04).
-  const items: NavItem[] = [];
+  // The cart actions set the cookie, so the layout renders again and the badge follows. The assistant comes with its page (ticket 04).
+  const pieces = pieceCount(await readCart());
+  const items: NavItem[] = [
+    { href: "/kosik", label: tCart("title"), icon: "cart", count: pieces, ariaLabel: tCart("link", { count: pieces }) },
+  ];
 
   return (
     <header className="sticky top-0 z-30 border-b border-line bg-cream/95">

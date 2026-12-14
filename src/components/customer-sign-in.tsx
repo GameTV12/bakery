@@ -5,9 +5,10 @@ import type { SignInProvider } from "@/identity/identity";
 import { SignInButton } from "./sign-in-button";
 
 /**
- * The sign-in of the website, just above the Cart on the menu: one button per configured provider, or the Customer's name and "Odhlásit se".
- * Inside the Telegram Mini App the Customer is known already, so it is hidden there (`html[data-telegram]` in
- * globals.css). With `failed` the page was opened after a sign-in that did not work.
+ * The sign-in of the website, a `soft` box at the top of the Cart page's right column: "Přihlaste se, nebo pokračujte jako
+ * host" with one white pill per configured provider, or the Customer's name and "Odhlásit se". It comes back to the Cart page
+ * (see `src/identity/actions.ts`). Inside the Telegram Mini App the Customer is known already, so it is hidden there
+ * (`html[data-telegram]` in globals.css). With `failed` the page was opened after a sign-in that did not work.
  */
 export async function CustomerSignIn({
   customer,
@@ -20,28 +21,38 @@ export async function CustomerSignIn({
 }) {
   if (!customer && providers.length === 0 && !failed) return null;
   const t = await getTranslations("SignIn");
-  const button = "rounded-full border border-stone-300 px-3 py-1 text-sm text-stone-700 hover:bg-amber-100";
+  const pill =
+    "min-h-10 rounded-full border border-line bg-card px-4 text-sm font-medium transition-colors duration-150 hover:border-accent";
 
   return (
-    <section aria-label={t("label")} data-customer-sign-in className="flex flex-wrap items-center gap-2">
+    <section
+      aria-label={t("label")}
+      data-customer-sign-in
+      className="rounded-[14px] border border-soft-ink/15 bg-soft p-5 text-soft-ink"
+    >
       {customer ? (
-        <>
-          <p className="text-sm font-medium text-stone-800">{customer.name}</p>
+        <div className="flex flex-wrap items-center gap-3">
+          <p className="font-medium">{customer.name}</p>
           <form action={signOut}>
-            <button type="submit" className={button}>
+            <button type="submit" className={`${pill} text-ink`}>
               {t("signOut")}
             </button>
           </form>
-        </>
+        </div>
       ) : (
-        providers.map((provider) => (
-          <SignInButton key={provider} provider={provider} className={button}>
-            {t(provider)}
-          </SignInButton>
-        ))
+        <>
+          <p className="mb-3 font-medium">{t("prompt")}</p>
+          <div className="flex flex-wrap gap-2">
+            {providers.map((provider) => (
+              <SignInButton key={provider} provider={provider} className={`${pill} text-ink`}>
+                {t(provider)}
+              </SignInButton>
+            ))}
+          </div>
+        </>
       )}
       {failed && !customer && (
-        <p role="alert" className="w-full text-sm font-medium text-red-800">
+        <p role="alert" className="mt-3 text-sm font-medium text-red-800">
           {t("failed")}
         </p>
       )}
