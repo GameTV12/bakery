@@ -47,7 +47,7 @@ S `BAKERY_FAKES=1` je každá externí služba nahrazená. Asistent jen porovná
 
 1. **Rezervujte jako host.** Přidejte z nabídky pár výrobků do košíku a otevřete „Košík“ v záhlaví (na telefonu v burger menu). Stránka košíku vybere nejbližší čas, kdy je hotové všechno, a řekne, který výrobek ho určuje; den i čas můžete změnit. Vyplňte jméno a telefon (libovolné platné české číslo, třeba 777 123 456) a stiskněte „Rezervovat“. Dostanete kód k vyzvednutí jako QR kód i jako krátký kód a možnost rezervaci zrušit.
 2. **Překročte limit.** Rezervujte za více než 500 Kč nebo víc než 10 kusů jednoho výrobku: rezervace čeká na telefonické potvrzení. Nad 2 500 Kč vás stránka požádá, abyste zavolali.
-3. **Zeptejte se asistenta.** Do chatu na stránce s nabídkou napište „2 rohlíky a koláč s mákem“ a na kartách stiskněte „+“.
+3. **Zeptejte se asistenta.** Na stránce „AI asistent“ (`/asistent`, v záhlaví) napište „2 rohlíky a koláč s mákem“ a na kartách stiskněte „+“.
 4. **Zaplaťte předem.** Testovací kartou Stripe (níže), nebo přes „QR Platbu“ na stránce s potvrzením. Bankovní účet je fiktivní a neprojde žádnou kontrolou, platbu proto neodesílejte.
 5. **Pracujte jako obsluha.** Přihlaste se na `/staff/prihlaseni`. Rezervaci nad limit potvrďte v **Rezervacích** (ta první se potvrdila hned), najděte ji podle kódu ve **Výdeji**, podívejte se na ni v **Balení** a na její kusy v **Plánu pečení** a v **Přehledu**. V **Telefonu** zadejte rezervaci z hovoru. V **Nastavení** změňte limit nebo várku.
 

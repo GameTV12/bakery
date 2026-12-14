@@ -5,8 +5,7 @@ import { usePathname } from "next/navigation";
 import { CartIcon, ChatIcon } from "./icons";
 
 /**
- * One item of the header's navigation: a pill on a wide screen, a row of the burger's sheet on a phone. Ticket 04 adds
- * the assistant. `count` is a badge, shown when it is above 0; a link with a badge gets `ariaLabel` as its accessible name.
+ * One item of the header's navigation: a pill on a wide screen, a row of the burger's sheet on a phone. `count` is a badge, shown when it is above 0; a link with a badge gets `ariaLabel` as its accessible name.
  */
 export type NavItem = { href: string; label: string; icon: "chat" | "cart"; count?: number; ariaLabel?: string };
 

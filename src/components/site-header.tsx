@@ -16,9 +16,10 @@ export async function SiteHeader() {
   const tCart = await getTranslations("Cart");
   const current = await getLocale();
   const locale = isLocale(current) ? current : DEFAULT_LOCALE;
-  // The cart actions set the cookie, so the layout renders again and the badge follows. The assistant comes with its page (ticket 04).
+  // The cart actions set the cookie, so the layout renders again and the badge follows.
   const pieces = pieceCount(await readCart());
   const items: NavItem[] = [
+    { href: "/asistent", label: t("assistant"), icon: "chat" },
     { href: "/kosik", label: tCart("title"), icon: "cart", count: pieces, ariaLabel: tCart("link", { count: pieces }) },
   ];
 

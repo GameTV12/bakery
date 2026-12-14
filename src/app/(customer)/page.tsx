@@ -1,9 +1,7 @@
 import Link from "next/link";
 import { NextIntlClientProvider } from "next-intl";
 import { getLocale, getMessages, getTranslations } from "next-intl/server";
-import { addToCart, changeQuantity, removeLine } from "@/cart/actions";
 import { readCart } from "@/cart/cookie";
-import { AssistantChat } from "@/components/assistant-chat";
 import { MenuGrid } from "@/components/menu-grid";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getMenu } from "@/db/menu";
@@ -27,8 +25,6 @@ export default async function MenuPage() {
   const format = await getPickupFormatter(locale, pragueDate(at));
   const pieces = pieceCount(cart);
   const messages = await getMessages();
-  // Every line of every cart, with the cart's index: the assistant's cards change the cart through it.
-  const lines = cart.carts.flatMap((c, cartIndex) => c.lines.map((l) => ({ cart: cartIndex, ...l })));
   // One flat list in menu order, each Product with its Category and its earliest pickup, already in words.
   const items: MenuItem[] = menu.flatMap((category) =>
     category.products.map((product) => {
@@ -49,14 +45,6 @@ export default async function MenuPage() {
   return (
     <>
       <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 md:px-7">
-        <NextIntlClientProvider messages={{ Assistant: messages.Assistant, ProductPhoto: messages.ProductPhoto }}>
-          <AssistantChat
-            endpoint="/api/assistant"
-            actions={{ add: addToCart, set: changeQuantity, remove: removeLine }}
-            lines={lines}
-            voice={getServices().speech.available}
-          />
-        </NextIntlClientProvider>
         <h1 className="mb-6 font-serif text-[30px] font-semibold md:text-[40px]">{t("title")}</h1>
         {menu.length === 0 && <p>{t("empty")}</p>}
         {menu.length > 0 && (

@@ -6,6 +6,7 @@ import type { ChatAnswer } from "@/assistant/chat";
 import type { ChatCard } from "@/assistant/present";
 import type { Conversation } from "@/assistant/conversation";
 import { MESSAGE_MAX } from "@/assistant/fields";
+import { type LogEntry, loadChat, saveChat } from "@/assistant/stored-chat";
 import type { Cart } from "@/lib/cart";
 import { CLIP_MAX_SECONDS } from "@/voice/limits";
 import { AssistantCard, type CardActions, type CartLineInfo } from "./assistant-card";
@@ -13,15 +14,12 @@ import { VoiceButton, type VoiceNotice } from "./voice-button";
 
 type Reply = Extract<ChatAnswer, { kind: string }>;
 
-/** What the log shows: what the Customer wrote, an answer of the assistant, or a failure. */
-type LogEntry =
-  | { id: number; role: "customer"; text: string }
-  | { id: number; role: "assistant"; reply: Reply }
-  | { id: number; role: "error"; text: string };
-
 /**
- * The assistant chat of the menu page and of the Staff phone entry screen. The conversation state lives here, in the
- * browser's memory, and travels with every message to `endpoint` (a reload starts a new chat; the cart stays).
+ * The assistant chat of the page /asistent and of the Staff phone entry screen. The conversation state lives here, in the
+ * browser's memory, and travels with every message to `endpoint`. With `storageKey` (the website's chat) the log, the
+ * conversation state and the next id are also kept in `sessionStorage` under that key and restored after the page has
+ * mounted (the server has no `sessionStorage`, and the first render must match the server's HTML), so a trip to the menu
+ * or a reload does not lose the chat and a new tab starts empty. Without it (Staff) nothing is stored: a reload starts a new chat.
  * The chat never changes the cart itself: only the forms on the cards do, through `actions`. The website's chat
  * sends `{ message, conversation }`; phone entry also sends its `draft` (the lines and pickup being typed in),
  * which is the cart the answer is checked against there. Its texts come from the `Assistant` messages of the
@@ -38,6 +36,8 @@ export function AssistantChat({
   lines,
   draft,
   voice = false,
+  storageKey,
+  headingLevel = 2,
 }: {
   /** Where a message goes: POST /api/assistant or POST /api/staff/assistant. */
   endpoint: string;
@@ -47,6 +47,10 @@ export function AssistantChat({
   draft?: Cart;
   /** Offers the microphone: the website's chat has it when speech to text is set up, the Staff screen does not. */
   voice?: boolean;
+  /** Keeps the conversation in `sessionStorage` under this key. Omitted: nothing is stored. */
+  storageKey?: string;
+  /** The level of the chat's own heading: 1 where the chat is what the page is about. */
+  headingLevel?: 1 | 2;
 }) {
   const t = useTranslations("Assistant");
   const inputId = useId();
@@ -59,6 +63,28 @@ export function AssistantChat({
   const conversation = useRef<Conversation | null>(null);
   const nextId = useRef(1);
   const logElement = useRef<HTMLDivElement>(null);
+  // Whether what was stored has been read. Until it has, nothing is written, so the empty first render cannot overwrite it.
+  const [restored, setRestored] = useState(false);
+
+  useEffect(() => {
+    if (storageKey === undefined) return;
+    // A browser-only value has to be read after mount (the server's HTML has an empty log), so this setState is the point.
+    /* eslint-disable react-hooks/set-state-in-effect */
+    const saved = loadChat(window.sessionStorage, storageKey);
+    if (saved) {
+      conversation.current = saved.conversation;
+      nextId.current = saved.nextId;
+      setLog(saved.log);
+    }
+    setRestored(true);
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [storageKey]);
+
+  // Every change of the log is kept (the conversation and the next id change in the same step).
+  useEffect(() => {
+    if (storageKey === undefined || !restored) return;
+    saveChat(window.sessionStorage, storageKey, { log, conversation: conversation.current, nextId: nextId.current });
+  }, [log, restored, storageKey]);
 
   // After a change the log scrolls to its anchor: the Customer's last message, so that the best match, which is
   // the first card of the answer, is on the screen and not the last alternative. After a failure: the failure.
@@ -116,30 +142,32 @@ export function AssistantChat({
   const lastAssistantId = log.findLast((entry) => entry.role === "assistant")?.id;
   const anchorId = log.findLast((entry) => entry.role !== "assistant")?.id;
 
-  return (
-    <section aria-labelledby="assistant-title" className="mb-8 rounded-lg bg-white p-4 shadow-sm">
-      <h2 id="assistant-title" className="text-xl font-semibold text-amber-900">
-        {t("title")}
-      </h2>
-      <p className="mt-1 text-sm text-stone-700">{t("hint")}</p>
-      <p className="text-sm text-stone-600">{t("privacy")}</p>
+  const Heading = headingLevel === 1 ? "h1" : "h2";
 
-      <div
-        ref={logElement}
-        role="log"
-        aria-label={t("log")}
-        className="relative mt-3 max-h-[60vh] space-y-3 overflow-y-auto rounded-lg bg-amber-50 p-3"
+  return (
+    <section aria-labelledby="assistant-title" className="rounded-[14px] border border-line bg-card p-4 md:p-5">
+      <Heading
+        id="assistant-title"
+        className={`font-serif font-semibold ${headingLevel === 1 ? "text-[30px] leading-tight md:text-[40px]" : "text-xl"}`}
       >
-        {log.length === 0 && <p className="text-sm text-stone-600">{t("empty")}</p>}
+        {t("title")}
+      </Heading>
+      <p className="mt-1 text-[15px]">{t("hint")}</p>
+      <p className="text-sm text-muted">{t("privacy")}</p>
+
+      <div ref={logElement} role="log" aria-label={t("log")} className="relative mt-4 max-h-[60vh] space-y-3 overflow-y-auto">
+        {log.length === 0 && <p className="text-sm text-muted">{t("empty")}</p>}
         {log.map((entry) => (
           <div key={entry.id} data-anchor={entry.id === anchorId ? "" : undefined}>
             {entry.role === "customer" && (
-              <p className="ml-auto w-fit max-w-[85%] break-words rounded-lg bg-amber-800 px-3 py-2 text-white">
+              <p className="ml-auto w-fit max-w-[85%] break-words rounded-[14px] rounded-br-[4px] bg-accent px-3.5 py-2.5 text-[15px] text-white">
                 <span className="sr-only">{t("you")}: </span>
                 {entry.text}
               </p>
             )}
-            {entry.role === "error" && <p className="break-words rounded-lg bg-red-50 px-3 py-2 text-red-900">{entry.text}</p>}
+            {entry.role === "error" && (
+              <p className="w-fit max-w-[95%] break-words rounded-[14px] bg-red-50 px-3.5 py-2.5 text-red-900">{entry.text}</p>
+            )}
             {entry.role === "assistant" && (
               <AssistantMessage
                 reply={entry.reply}
@@ -159,9 +187,9 @@ export function AssistantChat({
           event.preventDefault();
           void send(text);
         }}
-        className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-end"
+        className="mt-4 flex flex-wrap items-end gap-2"
       >
-        <label htmlFor={inputId} className="flex min-w-0 flex-1 flex-col text-sm text-stone-700">
+        <label htmlFor={inputId} className="flex min-w-0 flex-1 basis-48 flex-col text-sm text-muted">
           {t("messageLabel")}
           <input
             ref={input}
@@ -172,21 +200,21 @@ export function AssistantChat({
             maxLength={MESSAGE_MAX}
             placeholder={t("placeholder")}
             autoComplete="off"
-            className="mt-1 rounded border border-stone-300 bg-white px-3 py-2 text-base"
+            className="mt-1 h-[46px] rounded-xl border border-line bg-card px-3.5 text-base text-ink placeholder:text-muted"
           />
         </label>
         {voice && <VoiceButton disabled={pending} onText={addDictation} onNotice={setVoiceNotice} />}
         <button
           type="submit"
           disabled={pending}
-          className="rounded bg-amber-800 px-4 py-2 font-semibold text-white hover:bg-amber-900 disabled:opacity-60"
+          className="h-[46px] rounded-xl bg-accent px-5 font-medium text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
         >
           {pending ? t("sending") : t("send")}
         </button>
       </form>
-      {voice && <p className="mt-1 text-xs text-stone-600">{t("voiceNote")}</p>}
+      {voice && <p className="mt-1 text-xs text-muted">{t("voiceNote")}</p>}
       {voiceNotice && (
-        <p role="alert" className="mt-2 break-words rounded-lg bg-red-50 px-3 py-2 text-red-900">
+        <p role="alert" className="mt-2 break-words rounded-[14px] bg-red-50 px-3.5 py-2.5 text-red-900">
           {t(voiceNotice, { seconds: CLIP_MAX_SECONDS })}
         </p>
       )}
@@ -210,14 +238,14 @@ function AssistantMessage(props: {
   return (
     <div className="space-y-2">
       {reply.reply && (
-        <p className="w-fit max-w-[95%] whitespace-pre-line break-words rounded-lg bg-white px-3 py-2 shadow-sm">
+        <p className="w-fit max-w-[95%] whitespace-pre-line break-words rounded-[14px] rounded-bl-[4px] border border-line bg-cream px-3.5 py-2.5 text-[15px]">
           <span className="sr-only">{t("assistant")}: </span>
           {reply.reply}
         </p>
       )}
       {/* Two notes can be the same sentence, so the key is the place. */}
       {reply.notes.map((note, index) => (
-        <p key={index} className="break-words text-sm text-stone-700">
+        <p key={index} className="break-words text-sm text-muted">
           {note}
         </p>
       ))}
@@ -242,7 +270,7 @@ function AssistantMessage(props: {
                 type="button"
                 disabled={props.pending}
                 onClick={() => props.onChoose(option)}
-                className="rounded border border-amber-800 px-3 py-1.5 text-sm text-amber-900 hover:bg-amber-100 disabled:opacity-60"
+                className="rounded-full border border-accent px-3.5 py-1.5 text-sm font-medium text-accent transition-colors duration-150 hover:bg-soft disabled:opacity-60"
               >
                 {option}
               </button>

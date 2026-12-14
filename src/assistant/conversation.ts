@@ -44,7 +44,7 @@ export function emptyConversation(): Conversation {
 
 const productId = z.number().int().positive().safe();
 // The state comes back from the browser, so every list and text has a bound.
-const conversationSchema = z.object({
+export const conversationSchema = z.object({
   requests: z
     .array(
       z.object({

@@ -202,8 +202,8 @@ export function VoiceButton({
       type="button"
       onClick={recording ? stop : start}
       disabled={phase === "sending" || phase === "starting" || (phase === "idle" && disabled)}
-      className={`flex items-center justify-center gap-2 rounded border px-4 py-2 font-semibold disabled:opacity-60 ${
-        recording ? "border-red-700 bg-red-50 text-red-900" : "border-amber-800 text-amber-900 hover:bg-amber-100"
+      className={`flex h-[46px] items-center justify-center gap-2 rounded-xl border px-4 font-medium transition-colors duration-150 disabled:opacity-60 ${
+        recording ? "border-red-700 bg-red-50 text-red-900" : "border-accent text-accent hover:bg-soft"
       }`}
     >
       <svg aria-hidden="true" viewBox="0 0 24 24" className="size-5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">

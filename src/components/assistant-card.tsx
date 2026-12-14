@@ -19,7 +19,8 @@ export type CardActions = {
   remove: (form: FormData) => void | Promise<void>;
 };
 
-const BUTTON = "rounded bg-amber-800 px-3 py-1.5 text-sm font-semibold text-white hover:bg-amber-900";
+const BUTTON =
+  "rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-hover";
 
 /** The number of pieces, prefilled with what the Customer asked for. */
 function QuantityInput({ value }: { value: number }) {
@@ -32,7 +33,7 @@ function QuantityInput({ value }: { value: number }) {
       min={MIN_QUANTITY}
       max={MAX_QUANTITY}
       aria-label={t("quantity")}
-      className="w-20 rounded border border-stone-300 bg-white px-2 py-1.5"
+      className="w-20 rounded-xl border border-line bg-card px-2 py-1.5"
     />
   );
 }
@@ -47,7 +48,7 @@ export function AssistantCard({ card, line, actions }: { card: ChatCard; line: C
   const t = useTranslations("Assistant");
 
   return (
-    <li className="flex min-w-0 overflow-hidden rounded-lg bg-white shadow-sm">
+    <li className="flex min-w-0 overflow-hidden rounded-[14px] border border-line bg-card">
       {card.photo && (
         <div className="w-28 shrink-0 self-start">
           <ProductPhoto src={card.photo} alt={card.name} />
@@ -55,12 +56,12 @@ export function AssistantCard({ card, line, actions }: { card: ChatCard; line: C
       )}
       <div className="min-w-0 flex-1 space-y-1.5 p-3">
         <div className="flex items-start justify-between gap-2">
-          <h3 className="min-w-0 break-words font-medium">{card.name}</h3>
+          <h3 className="min-w-0 break-words font-serif font-semibold">{card.name}</h3>
           <p className="whitespace-nowrap font-semibold">{card.price}</p>
         </div>
-        <p className="break-words text-sm text-stone-600">{card.description}</p>
-        <p className="break-words text-sm font-medium text-amber-900">{t("answers", { phrase: card.phrase })}</p>
-        {line && <p className="text-sm text-stone-700">{t("inCart", { count: line.quantity })}</p>}
+        <p className="break-words text-sm text-muted">{card.description}</p>
+        <p className="break-words text-sm font-medium text-soft-ink">{t("answers", { phrase: card.phrase })}</p>
+        {line && <p className="text-sm text-ink">{t("inCart", { count: line.quantity })}</p>}
         {card.action === "add" && (
           <form action={actions.add} className="flex items-center gap-2">
             <input type="hidden" name="product" value={card.productId} />
@@ -84,7 +85,7 @@ export function AssistantCard({ card, line, actions }: { card: ChatCard; line: C
           <form action={actions.remove}>
             <input type="hidden" name="cart" value={line.cart} />
             <input type="hidden" name="product" value={card.productId} />
-            <button type="submit" className="rounded border border-red-800 px-3 py-1.5 text-sm font-semibold text-red-900 hover:bg-red-50">
+            <button type="submit" className="rounded-full border border-red-800 px-4 py-1.5 text-sm font-medium text-red-900 transition-colors duration-150 hover:bg-red-50">
               {t("remove")}
             </button>
           </form>

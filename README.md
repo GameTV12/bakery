@@ -47,7 +47,7 @@ With `BAKERY_FAKES=1` every outside service is a fake. The assistant is a simple
 
 1. **Reserve as a Guest.** Add a few Products to the cart on the menu, then open "Košík" in the header (on a phone, in the burger menu). The cart page picks the earliest time when everything is ready and says which Product sets it; choose another day or time if you like. Fill in a name and a phone number (any valid Czech one, such as 777 123 456) and press "Rezervovat". You get a Pickup Code as a QR code and as a short code, and the link to cancel.
 2. **Go over a limit.** Reserve for more than 500 Kč, or more than 10 pieces of one Product: the Reservation waits for confirmation by phone. Above 2,500 Kč the page asks you to call.
-3. **Ask the assistant.** In the chat on the menu write "2 rohlíky a koláč s mákem" and press "+" on the cards.
+3. **Ask the assistant.** On the "AI assistant" page (`/asistent`, in the header) write "2 rohlíky a koláč s mákem" and press "+" on the cards.
 4. **Pay in advance.** Use a Stripe test card (below), or "QR Platba" on the confirmation page. The bank account is a fictional one that fails every check, so do not send the payment.
 5. **Work as Staff.** Sign in at `/staff/prihlaseni`. Confirm the over-limit Reservation in **Rezervace** (the first one was confirmed at once), find it in **Výdej** by its code, see it in **Balení**, and see its pieces in **Plán pečení** and **Přehled**. Enter a call in **Telefon**. Change a limit or a Bake Run in **Nastavení**.
 
