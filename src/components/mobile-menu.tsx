@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import { AddressLink } from "./address-link";
+import { closeOnBackdrop } from "./close-on-backdrop";
 import { CloseIcon, GlobeIcon, MenuIcon } from "./icons";
 import { LanguageChoices } from "./language-choices";
 import { type NavItem, NavRow } from "./site-nav";
@@ -10,11 +11,6 @@ import { ENDONYMS, type Locale } from "@/i18n/locale";
 export type MobileMenuLabels = { menu: string; close: string; language: string; map: string };
 
 const ROW = "flex min-h-12 w-full items-center gap-3 rounded-xl px-4 text-left text-base transition-colors duration-150 hover:bg-soft";
-
-/** What a click on the backdrop of a modal dialog is: a click whose target is the dialog itself, not its content. */
-function closeOnBackdrop(event: React.MouseEvent<HTMLDialogElement>) {
-  if (event.target === event.currentTarget) event.currentTarget.close();
-}
 
 /**
  * The menu of a phone: a burger that opens a sheet from the bottom (the nav items, the language, the address), and

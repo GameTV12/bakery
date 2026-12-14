@@ -1,12 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 import type { ChatAnswer } from "@/assistant/chat";
 import type { ChatCard } from "@/assistant/present";
-import type { Conversation } from "@/assistant/conversation";
 import { MESSAGE_MAX } from "@/assistant/fields";
-import { type LogEntry, loadChat, saveChat } from "@/assistant/stored-chat";
+import { chatStoreFor, createChatStore } from "@/assistant/chat-store";
 import type { Cart } from "@/lib/cart";
 import { CLIP_MAX_SECONDS } from "@/voice/limits";
 import { AssistantCard, type CardActions, type CartLineInfo } from "./assistant-card";
@@ -15,10 +14,10 @@ import { VoiceButton, type VoiceNotice } from "./voice-button";
 type Reply = Extract<ChatAnswer, { kind: string }>;
 
 /**
- * The assistant chat of the page /asistent and of the Staff phone entry screen. The conversation state lives here, in the
- * browser's memory, and travels with every message to `endpoint`. With `storageKey` (the website's chat) the log, the
- * conversation state and the next id are also kept in `sessionStorage` under that key and restored after the page has
- * mounted (the server has no `sessionStorage`, and the first render must match the server's HTML), so a trip to the menu
+ * The assistant chat of the page /asistent and of the Staff phone entry screen. The conversation state lives in a store (`src/assistant/chat-store.ts`, one per
+ * `storageKey`), so a reply that comes after this chat has been unmounted is still written, and travels with every message to `endpoint`. With `storageKey` (the website's chat) the log, the
+ * conversation state and the next id are also kept in `sessionStorage` under that key and read after hydration (the
+ * server has no `sessionStorage`, and the first render must match the server's HTML), so a trip to the menu
  * or a reload does not lose the chat and a new tab starts empty. Without it (Staff) nothing is stored: a reload starts a new chat.
  * The chat never changes the cart itself: only the forms on the cards do, through `actions`. The website's chat
  * sends `{ message, conversation }`; phone entry also sends its `draft` (the lines and pickup being typed in),
@@ -54,37 +53,14 @@ export function AssistantChat({
 }) {
   const t = useTranslations("Assistant");
   const inputId = useId();
-  const [log, setLog] = useState<LogEntry[]>([]);
   const [text, setText] = useState("");
-  const [pending, setPending] = useState(false);
   const [voiceNotice, setVoiceNotice] = useState<VoiceNotice | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  // Null until the first answer: the server starts from an empty conversation.
-  const conversation = useRef<Conversation | null>(null);
-  const nextId = useRef(1);
   const logElement = useRef<HTMLDivElement>(null);
-  // Whether what was stored has been read. Until it has, nothing is written, so the empty first render cannot overwrite it.
-  const [restored, setRestored] = useState(false);
-
-  useEffect(() => {
-    if (storageKey === undefined) return;
-    // A browser-only value has to be read after mount (the server's HTML has an empty log), so this setState is the point.
-    /* eslint-disable react-hooks/set-state-in-effect */
-    const saved = loadChat(window.sessionStorage, storageKey);
-    if (saved) {
-      conversation.current = saved.conversation;
-      nextId.current = saved.nextId;
-      setLog(saved.log);
-    }
-    setRestored(true);
-    /* eslint-enable react-hooks/set-state-in-effect */
-  }, [storageKey]);
-
-  // Every change of the log is kept (the conversation and the next id change in the same step).
-  useEffect(() => {
-    if (storageKey === undefined || !restored) return;
-    saveChat(window.sessionStorage, storageKey, { log, conversation: conversation.current, nextId: nextId.current });
-  }, [log, restored, storageKey]);
+  // The chat's state is in a store, not here: a message finishes when this chat is gone, and every chat with the same key shows the same one.
+  const [ownStore] = useState(() => (storageKey === undefined ? createChatStore() : null));
+  const store = storageKey === undefined ? ownStore! : chatStoreFor(storageKey);
+  const { log, pending } = useSyncExternalStore(store.subscribe, store.getSnapshot, store.getServerSnapshot);
 
   // After a change the log scrolls to its anchor: the Customer's last message, so that the best match, which is
   // the first card of the answer, is on the screen and not the last alternative. After a failure: the failure.
@@ -104,39 +80,15 @@ export function AssistantChat({
     const trimmed = message.trim();
     if (trimmed === "" || pending) return;
     setVoiceNotice(null);
-    const customerId = nextId.current++;
-    setLog((current) => [...current, { id: customerId, role: "customer", text: trimmed }]);
     setText("");
-    setPending(true);
-
-    let failure: string | null = null;
-    try {
-      const response = await fetch(endpoint, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ message: trimmed, conversation: conversation.current, ...(draft ? { draft } : {}) }),
-      });
-      const answer: ChatAnswer | null = await response.json().catch(() => null);
-      if (response.status === 401) failure = t("unauthorized");
-      else if (response.status === 429) failure = t("rateLimited");
-      else if (!response.ok || !answer || "error" in answer || answer.kind === "overloaded") failure = t("overloaded");
-      else {
-        conversation.current = answer.conversation;
-        const replyId = nextId.current++;
-        setLog((current) => [...current, { id: replyId, role: "assistant", reply: answer }]);
-      }
-    } catch {
-      failure = t("overloaded");
-    }
-    if (failure !== null) {
-      const errorText = failure;
-      const errorId = nextId.current++;
-      // The message did not arrive: take it out of the log and give the Customer's text back, unless the input
-      // holds something else by now.
-      setLog((current) => [...current.filter((entry) => entry.id !== customerId), { id: errorId, role: "error", text: errorText }]);
-      setText((typed) => (typed === "" ? trimmed : typed));
-    }
-    setPending(false);
+    const result = await store.send(trimmed, {
+      endpoint,
+      draft,
+      texts: { unauthorized: t("unauthorized"), rateLimited: t("rateLimited"), overloaded: t("overloaded") },
+    });
+    // The message did not arrive: give the Customer's text back, unless the input holds something else by now. (If this
+    // chat has been unmounted meanwhile, there is no input to give it to.)
+    if (result === "failed") setText((typed) => (typed === "" ? trimmed : typed));
   }
 
   const lastAssistantId = log.findLast((entry) => entry.role === "assistant")?.id;
@@ -282,7 +234,7 @@ function AssistantMessage(props: {
                 type="button"
                 disabled={props.pending}
                 onClick={() => props.onChoose(option)}
-                className="rounded-full border border-accent px-3.5 py-1.5 text-sm font-medium text-accent transition-colors duration-150 hover:bg-soft disabled:opacity-60"
+                className="min-h-10 rounded-full border border-accent px-3.5 text-sm font-medium text-accent transition-colors duration-150 hover:bg-soft disabled:opacity-60"
               >
                 {option}
               </button>

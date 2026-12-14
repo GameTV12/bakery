@@ -29,7 +29,7 @@ export default async function CustomerLayout({ children }: { children: React.Rea
       if (!product) return [];
       return [
         {
-          cart: partIndex,
+          cartIndex: partIndex,
           productId: line.productId,
           name: product.name,
           photo: product.photo,

@@ -1,7 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { serialize } from "../src/lib/cart";
 import { FAKE_TURNSTILE_TOKEN } from "../src/lib/turnstile";
-import { openCart, parts, quantity } from "../tests/support/cart-page";
+import { fillIn, openCart, parts, quantity, reserve } from "../tests/support/cart-page";
 import { findCard } from "../tests/support/menu";
 import { decodeQr } from "../tests/support/qr";
 
@@ -11,8 +11,8 @@ import { decodeQr } from "../tests/support/qr";
 // The rate limit is 10 checkouts per IP per hour, and every e2e request comes from one IP at one
 // fixed instant, so all of them fall in one window. This file makes 7 checkout attempts per run
 // (reservation 1, over-limit 1, the card button 1, race 2 for the second customer A and 1 for B, call-us 1), and
-// mini-app.spec.ts makes 2 (a reservation, and one with expired init data), which leaves room for
-// 1 more. Keep the total at 10 or fewer.
+// mini-app.spec.ts makes 2 (a reservation, and one with expired init data), and widgets.spec.ts makes 1 (the Cart
+// widget's test reserves), which leaves no room. Keep the total at 10 or fewer.
 test.use({ locale: "cs-CZ" });
 
 const card = (page: Page, name: string) =>
@@ -26,18 +26,6 @@ async function chooseLanguage(page: Page, now: { menu: string; language: string 
   await page.getByRole("button", { name: now.menu, exact: true }).click();
   await page.getByRole("dialog", { name: now.menu, exact: true }).getByRole("button", { name: new RegExp(`^${now.language} · `) }).click();
   await page.getByRole("dialog", { name: now.language, exact: true }).getByRole("button", { name: language }).click();
-}
-
-async function fillIn(page: Page) {
-  await page.getByLabel("Jméno").fill("Jana Nováková");
-  await page.getByLabel("Telefon").fill("777 123 456");
-}
-
-async function reserve(page: Page) {
-  await fillIn(page);
-  await page.getByLabel("Poznámka").fill("Bez sezamu, prosím");
-  await page.getByRole("button", { name: "Rezervovat", exact: true }).click();
-  await expect(page).toHaveURL(/\/rezervace\/[0-9a-f-]{36}$/);
 }
 
 test("menu, cart, reservation with a QR code, and cancelling", async ({ page }) => {

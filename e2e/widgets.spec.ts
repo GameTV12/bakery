@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { chatOf, say } from "../tests/support/assistant-page";
-import { quantity } from "../tests/support/cart-page";
+import { quantity, reserve } from "../tests/support/cart-page";
 import { addToCart } from "../tests/support/menu";
 
 // The floating Cart and chat widgets of the Customer pages (the redesign's ticket 05). The answers of the assistant are
@@ -41,6 +41,22 @@ const answer = {
 
 async function stubAssistant(page: Page): Promise<void> {
   await page.route("**/api/assistant", (route) => route.fulfill({ json: answer }));
+}
+
+/**
+ * Holds the assistant's answer back until the test lets it go, and keeps the bodies of the requests. Only the first
+ * request is held; the ones after it are answered at once.
+ */
+function holdAnswer(page: Page) {
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => (release = resolve));
+  const bodies: { message: string; conversation: unknown }[] = [];
+  void page.route("**/api/assistant", async (route) => {
+    bodies.push(route.request().postDataJSON());
+    await gate;
+    await route.fulfill({ json: answer });
+  });
+  return { release, bodies };
 }
 
 test.describe("on a wide screen", () => {
@@ -84,6 +100,12 @@ test.describe("on a wide screen", () => {
     await expect(page.getByRole("heading", { level: 1, name: "Košík", exact: true })).toBeVisible();
     await expect(page.getByRole("region", { name: /^Rezervace/ })).toContainText("Rohlík");
     await expect(cartPanel(page)).toBeHidden();
+
+    // And on to the Reservation.
+    await reserve(page);
+    await expect(page.getByRole("region", { name: "Co si odnesete" })).toContainText("Rohlík, 1 ks");
+    await page.getByRole("button", { name: "Zrušit rezervaci" }).click(); // the seed's availability stays as it was
+    await expect(page.getByTestId("status")).toHaveText("Zrušeno");
   });
 
   test("an empty Cart says so, and the header of the panel leads to the Cart page", async ({ page }) => {
@@ -133,30 +155,80 @@ test.describe("on a wide screen", () => {
     await expect(page.getByRole("heading", { level: 1, name: "AI asistent", exact: true })).toBeVisible();
   });
 
+  test("an answer on its way is written when the chat panel is closed meanwhile", async ({ page }) => {
+    const held = holdAnswer(page);
+    await page.goto("/");
+    await chatButton(page).click();
+    await say(page, "koláč");
+    await expect(chatOf(page).getByText("Vy: koláč", { exact: true })).toBeVisible();
+    await chatButton(page).click();
+    await expect(chatPanel(page)).toBeHidden();
+
+    const arrived = page.waitForResponse("**/api/assistant");
+    held.release();
+    await arrived;
+    await chatButton(page).click();
+    const chat = chatOf(page);
+    await expect(chat.getByText("Vy: koláč", { exact: true })).toBeVisible();
+    await expect(chat.getByText("Tady jsou koláče.")).toBeVisible();
+    await expect(chat.getByRole("button", { name: "Odeslat", exact: true })).toBeEnabled();
+  });
+
+  test("an answer on its way when the Customer follows \"Celá stránka\" arrives on /asistent, and the next message has it", async ({
+    page,
+  }) => {
+    const held = holdAnswer(page);
+    await page.goto("/");
+    await chatButton(page).click();
+    await say(page, "koláč");
+    await chatPanel(page).getByRole("link", { name: "Celá stránka" }).click();
+    await expect(page).toHaveURL("/asistent");
+
+    const chat = chatOf(page);
+    await expect(chat.getByText("Vy: koláč", { exact: true })).toBeVisible();
+    await expect(chat.getByRole("button", { name: "Hledám…", exact: true })).toBeDisabled(); // still on its way
+    held.release();
+    await expect(chat.getByText("Tady jsou koláče.")).toBeVisible();
+    await expect(chat.getByRole("heading", { name: "Makový koláč", exact: true })).toBeVisible();
+
+    await say(page, "a rohlík");
+    await expect(chat.getByText("Vy: a rohlík", { exact: true })).toBeVisible();
+    await expect.poll(() => held.bodies.length).toBe(2);
+    expect(held.bodies[0]).toMatchObject({ message: "koláč", conversation: null });
+    expect(held.bodies[1]).toMatchObject({ message: "a rohlík", conversation: answer.conversation });
+  });
+
+  /** The panel is above the buttons, 400 wide, and its tail is centred over the open button, wherever that button is. */
+  async function expectFloating(page: Page, open: Locator, panel: Locator) {
+    await open.click();
+    await expect(panel).toBeVisible();
+    const button = (await open.boundingBox())!;
+    const box = (await panel.boundingBox())!;
+    expect(button.width).toBe(56);
+    expect(button.height).toBe(56);
+    expect(box.width).toBe(400);
+    expect(box.height).toBeGreaterThan(300);
+    expect(box.height).toBeLessThanOrEqual(560);
+    expect(box.y + box.height).toBeLessThanOrEqual(button.y); // above the buttons
+    expect(box.x + box.width).toBeLessThanOrEqual(1280);
+
+    const tail = (await panel.getByTestId("widget-tail").boundingBox())!;
+    expect(Math.abs(tail.x + tail.width / 2 - (button.x + button.width / 2))).toBeLessThanOrEqual(2);
+    expect(Math.abs(tail.y + tail.height / 2 - (box.y + box.height))).toBeLessThanOrEqual(2);
+  }
+
   test("the panel floats above its button, and the tail under it points at the open button", async ({ page }) => {
     await page.goto("/");
-    for (const [open, panel] of [
-      [cartButton(page, "Košík"), cartPanel(page)],
-      [chatButton(page), chatPanel(page)],
-    ] as const) {
-      await open.click();
-      await expect(panel).toBeVisible();
-      const button = (await open.boundingBox())!;
-      const box = (await panel.boundingBox())!;
-      expect(button.width).toBe(56);
-      expect(button.height).toBe(56);
-      expect(box.width).toBe(400);
-      expect(box.height).toBeGreaterThan(300);
-      expect(box.height).toBeLessThanOrEqual(560);
-      expect(box.y + box.height).toBeLessThanOrEqual(button.y); // above the buttons
-      expect(box.x + box.width).toBeLessThanOrEqual(1280);
-
-      const tail = (await panel.getByTestId("widget-tail").boundingBox())!;
-      expect(Math.abs(tail.x + tail.width / 2 - (button.x + button.width / 2))).toBeLessThanOrEqual(2);
-      expect(Math.abs(tail.y + tail.height / 2 - (box.y + box.height))).toBeLessThanOrEqual(2);
-    }
+    await expectFloating(page, cartButton(page, "Košík"), cartPanel(page));
+    await expectFloating(page, chatButton(page), chatPanel(page));
     // The Cart is left of the chat.
     expect((await cartButton(page, "Košík").boundingBox())!.x).toBeLessThan((await chatButton(page).boundingBox())!.x);
+  });
+
+  test("on /asistent, where the chat button is not, the Cart button is the right one and its tail points at it", async ({ page }) => {
+    await page.goto("/asistent");
+    await expect(chatButton(page)).toHaveCount(0);
+    await expectFloating(page, cartButton(page, "Košík"), cartPanel(page));
   });
 
   for (const [name, button, panel] of [
@@ -225,6 +297,34 @@ test.describe("on a phone", () => {
       await expect(open).toBeFocused();
       expect(await page.evaluate(() => getComputedStyle(document.documentElement).overflow)).not.toBe("hidden");
     }
+  });
+
+  test("the buttons of a Cart line and of a chat card are at least 40px, and a line fits the sheet", async ({ page }) => {
+    await stubAssistant(page);
+    await page.goto("/");
+    await addToCart(page, "Rohlík", 2);
+
+    await cartButton(page, "Košík: 2 ks").click();
+    const panel = cartPanel(page);
+    const row = line(panel, "Rohlík");
+    for (const name of ["Ubrat jeden kus", "Přidat jeden kus", "Odebrat"]) {
+      const box = (await row.getByRole("button", { name }).boundingBox())!;
+      expect(box.width, name).toBeGreaterThanOrEqual(40);
+      expect(box.height, name).toBeGreaterThanOrEqual(40);
+    }
+    // Nothing of the line is outside it, and the line is not wider than the sheet.
+    expect(await row.evaluate((element) => element.scrollWidth <= element.clientWidth)).toBe(true);
+    const sheet = (await panel.boundingBox())!;
+    const rowBox = (await row.boundingBox())!;
+    expect(rowBox.x + rowBox.width).toBeLessThanOrEqual(sheet.x + sheet.width);
+
+    await page.keyboard.press("Escape");
+    await chatButton(page).click();
+    const chat = await say(page, "koláč");
+    const add = chat.getByRole("button", { name: "Přidat do košíku: Makový koláč" });
+    await expect(add).toBeVisible();
+    expect((await add.boundingBox())!.height).toBeGreaterThanOrEqual(40);
+    expect((await chat.getByRole("spinbutton", { name: "Množství" }).boundingBox())!.height).toBe(46);
   });
 
   test("the close button and a tap on the dimmed page close the sheet", async ({ page }) => {

@@ -17,3 +17,17 @@ export const parts = (page: Page): Locator => page.getByRole("region", { name: /
 /** The quantity stepper of a line: its group is named after the Product and the pieces ("Rohlík, 3 ks"). */
 export const quantity = (within: Locator, product: string, pieces: number): Locator =>
   within.getByRole("group", { name: `${product}, ${pieces} ks`, exact: true });
+
+/** Fills in the name and the phone of the checkout form on the Cart page. */
+export async function fillIn(page: Page): Promise<void> {
+  await page.getByLabel("Jméno").fill("Jana Nováková");
+  await page.getByLabel("Telefon").fill("777 123 456");
+}
+
+/** Fills in the contact and the note and presses "Rezervovat"; waits for the Reservation page. */
+export async function reserve(page: Page): Promise<void> {
+  await fillIn(page);
+  await page.getByLabel("Poznámka").fill("Bez sezamu, prosím");
+  await page.getByRole("button", { name: "Rezervovat", exact: true }).click();
+  await expect(page).toHaveURL(/\/rezervace\/[0-9a-f-]{36}$/);
+}

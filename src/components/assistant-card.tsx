@@ -20,7 +20,7 @@ export type CardActions = {
 };
 
 const BUTTON =
-  "rounded-full bg-accent px-4 py-1.5 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-hover";
+  "min-h-10 min-w-10 rounded-full bg-accent px-4 text-sm font-medium text-white transition-colors duration-150 hover:bg-accent-hover";
 
 /** The number of pieces, prefilled with what the Customer asked for. */
 function QuantityInput({ value }: { value: number }) {
@@ -33,7 +33,7 @@ function QuantityInput({ value }: { value: number }) {
       min={MIN_QUANTITY}
       max={MAX_QUANTITY}
       aria-label={t("quantity")}
-      className="w-20 rounded-xl border border-line bg-card px-2 py-1.5"
+      className="h-[46px] w-20 rounded-xl border border-line bg-card px-2"
     />
   );
 }
@@ -85,7 +85,7 @@ export function AssistantCard({ card, line, actions }: { card: ChatCard; line: C
           <form action={actions.remove}>
             <input type="hidden" name="cart" value={line.cart} />
             <input type="hidden" name="product" value={card.productId} />
-            <button type="submit" className="rounded-full border border-red-800 px-4 py-1.5 text-sm font-medium text-red-900 transition-colors duration-150 hover:bg-red-50">
+            <button type="submit" className="min-h-10 rounded-full border border-red-800 px-4 text-sm font-medium text-red-900 transition-colors duration-150 hover:bg-red-50">
               {t("remove")}
             </button>
           </form>

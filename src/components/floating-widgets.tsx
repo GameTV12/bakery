@@ -1,20 +1,20 @@
 "use client";
 
-import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState } from "react";
 import { CHAT_KEY } from "@/assistant/stored-chat";
-import { PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH } from "@/db/photos";
 import { MAX_QUANTITY } from "@/lib/cart";
 import type { CardActions } from "./assistant-card";
 import { AssistantChat } from "./assistant-chat";
+import { LineButton, LineThumb, REMOVE_BUTTON, STEPPER_BUTTON } from "./cart-line";
+import { closeOnBackdrop } from "./close-on-backdrop";
 import { CartIcon, ChatIcon, CloseIcon } from "./icons";
 
-/** One line of the Cart as the Cart panel shows it, with the Product's data and the prices already formatted for the language. `cart` is the index of the line's part. */
+/** One line of the Cart as the Cart panel shows it, with the Product's data and the prices already formatted for the language. `cartIndex` is the index of the line's part, as on the Cart page. */
 export type WidgetLine = {
-  cart: number;
+  cartIndex: number;
   productId: number;
   name: string;
   photo: string | null;
@@ -35,21 +35,14 @@ const DIALOG =
   "fixed bottom-0 left-0 right-0 top-auto z-40 m-0 h-[90dvh] max-h-none w-full max-w-none overflow-hidden rounded-t-[20px] border-0 bg-card p-0 text-ink backdrop:bg-ink/40 " +
   "md:bottom-[5.5rem] md:left-auto md:right-4 md:h-[560px] md:max-h-[calc(100dvh-7rem)] md:w-[400px] md:overflow-visible md:rounded-[18px] md:border md:border-line md:shadow-float";
 
-const STEPPER_BUTTON =
-  "size-[34px] rounded-full text-lg leading-none text-accent transition-colors duration-150 hover:bg-soft disabled:opacity-40 disabled:hover:bg-transparent";
-
-/** What a click on the backdrop of a modal dialog is: a click whose target is the dialog itself, not its content. */
-function closeOnBackdrop(event: React.MouseEvent<HTMLDialogElement>) {
-  if (event.target === event.currentTarget) event.currentTarget.close();
-}
-
 /**
  * The two round buttons at the bottom right of every Customer page (the Cart on the left, the chat on the right) and the
  * panels they open: one at a time. A panel is a `<dialog>`: a modal one on a phone (a bottom sheet, which also takes the
  * page's scrolling, see globals.css), a non-modal one above the buttons on a wide screen. Escape, the close button and a
  * second click on the button close it and give the focus back to the button. The Cart button is not on /kosik and the chat
- * button is not on /asistent, and a panel closes when the page changes. The chat is mounted only while its panel is open,
- * so it reads the conversation of /asistent (`CHAT_KEY` in `sessionStorage`) each time, and two chats never run at once.
+ * button is not on /asistent, and a panel closes when the page changes. The chat is mounted only while its panel is open, so two
+ * chats never run at once; its state is in the store of `CHAT_KEY` (`chat-store.ts`), which is also /asistent's, so a reply that
+ * comes after the panel has closed, or the page has changed, is still written.
  * The Cart's data comes from the layout, which renders again after every cart action.
  */
 export function FloatingWidgets({
@@ -199,19 +192,8 @@ export function FloatingWidgets({
             <>
               <ul className="min-h-0 flex-1 divide-y divide-line overflow-y-auto px-4">
                 {lines.map((line) => (
-                  <li key={`${line.cart}-${line.productId}`} className="flex items-center gap-2 py-2.5">
-                    {line.photo ? (
-                      <Image
-                        src={line.photo}
-                        alt=""
-                        width={PRODUCT_PHOTO_WIDTH}
-                        height={PRODUCT_PHOTO_HEIGHT}
-                        unoptimized
-                        className="h-[33px] w-11 shrink-0 rounded-md object-cover"
-                      />
-                    ) : (
-                      <div aria-hidden="true" className="h-[33px] w-11 shrink-0 rounded-md bg-soft" />
-                    )}
+                  <li key={`${line.cartIndex}-${line.productId}`} className="flex items-center gap-2 py-2.5">
+                    <LineThumb photo={line.photo} />
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-sm font-medium leading-tight">{line.name}</p>
                       <p className="text-xs text-muted">{line.unitPrice}</p>
@@ -221,9 +203,9 @@ export function FloatingWidgets({
                       aria-label={`${line.name}, ${tCart("pieces", { count: line.quantity })}`}
                       className="flex shrink-0 items-center rounded-full border border-accent"
                     >
-                      <LineForm
+                      <LineButton
                         action={actions.set}
-                        cart={line.cart}
+                        cartIndex={line.cartIndex}
                         product={line.productId}
                         quantity={line.quantity - 1}
                         disabled={line.quantity <= 1}
@@ -231,13 +213,13 @@ export function FloatingWidgets({
                         className={STEPPER_BUTTON}
                       >
                         −
-                      </LineForm>
+                      </LineButton>
                       <span aria-hidden="true" className="min-w-6 text-center text-[15px] font-semibold">
                         {line.quantity}
                       </span>
-                      <LineForm
+                      <LineButton
                         action={actions.set}
-                        cart={line.cart}
+                        cartIndex={line.cartIndex}
                         product={line.productId}
                         quantity={line.quantity + 1}
                         disabled={line.quantity >= MAX_QUANTITY}
@@ -245,18 +227,18 @@ export function FloatingWidgets({
                         className={STEPPER_BUTTON}
                       >
                         +
-                      </LineForm>
+                      </LineButton>
                     </div>
                     <span className="w-14 shrink-0 text-right text-sm font-semibold">{line.lineTotal}</span>
-                    <LineForm
+                    <LineButton
                       action={actions.remove}
-                      cart={line.cart}
+                      cartIndex={line.cartIndex}
                       product={line.productId}
                       label={tCart("remove")}
-                      className="size-[34px] shrink-0 rounded-full text-xl leading-none text-muted transition-colors duration-150 hover:bg-soft hover:text-accent"
+                      className={REMOVE_BUTTON}
                     >
                       ×
-                    </LineForm>
+                    </LineButton>
                   </li>
                 ))}
               </ul>
@@ -278,7 +260,8 @@ export function FloatingWidgets({
             </>
           )}
         </div>
-        <Tail className="right-[85px]" />
+        {/* Where the chat button is not (on /asistent) the Cart button takes its place, so its tail goes where the chat panel's is. */}
+        <Tail className={onAssistant ? "right-[19px]" : "right-[85px]"} />
       </dialog>
 
       <dialog
@@ -306,7 +289,7 @@ export function FloatingWidgets({
               <AssistantChat
                 endpoint="/api/assistant"
                 actions={actions}
-                lines={lines}
+                lines={lines.map((line) => ({ cart: line.cartIndex, productId: line.productId, quantity: line.quantity }))}
                 voice={voice}
                 storageKey={CHAT_KEY}
                 headingLevel="none"
@@ -404,28 +387,5 @@ function Tail({ className }: { className: string }) {
       data-testid="widget-tail"
       className={`absolute -bottom-2 hidden size-4 rotate-45 border-b border-r border-line bg-card md:block ${className}`}
     />
-  );
-}
-
-/** One button of a line, in its own form, as on the Cart page: the quantity travels in a hidden field. */
-function LineForm(props: {
-  action: (formData: FormData) => void | Promise<void>;
-  cart: number;
-  product: number;
-  quantity?: number;
-  disabled?: boolean;
-  label: string;
-  className: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <form action={props.action}>
-      <input type="hidden" name="cart" value={props.cart} />
-      <input type="hidden" name="product" value={props.product} />
-      {props.quantity !== undefined && <input type="hidden" name="quantity" value={props.quantity} />}
-      <button type="submit" disabled={props.disabled} aria-label={props.label} className={props.className}>
-        {props.children}
-      </button>
-    </form>
   );
 }
