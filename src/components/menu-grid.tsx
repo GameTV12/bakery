@@ -23,7 +23,8 @@ const STEPPER_BUTTON =
 /**
  * The menu: search, Category filter and sort above a flat grid of cards that shows 20 and loads 20 more as its end
  * comes into view. The state starts from the address and is written back to it with `replaceState` (no page load and
- * no history entry per keystroke), so Back from the Cart and a shared link restore it.
+ * no history entry per keystroke), so Back from the Cart and a shared link restore it. The write is an effect after
+ * the commit, so it never comes before Next's router listens to `replaceState`.
  */
 export function MenuGrid(props: {
   items: MenuProduct[];
@@ -65,13 +66,23 @@ export function MenuGrid(props: {
   const hasMore = found.length > shown;
 
   function change(next: Partial<MenuQuery>) {
-    const merged = { ...query, ...next };
-    setQuery(merged);
+    setQuery({ ...query, ...next });
     setShown(CHUNK);
-    const string = menuQueryString(merged);
-    written.current.push(string);
-    window.history.replaceState(null, "", `${window.location.pathname}${string ? `?${string}` : ""}${window.location.hash}`);
   }
+
+  // The address is written here, after the commit, and not in `change()`. Next's router learns of `replaceState` only
+  // through a patch that the App Router installs in its own effect after hydration, so a keystroke that comes before it
+  // would write an address the router never learns, and the router would put its old one back at its next update.
+  // React runs the effects of the previous render before it starts a new render, so by the time this one runs the
+  // router listens, whenever the keystroke came. It writes only when the address says something else than the query, so
+  // the first render and a followed navigation write nothing.
+  const queryString = menuQueryString(query);
+  useEffect(() => {
+    const inAddress = menuQueryString(readMenuQuery(new URLSearchParams(window.location.search), slugs));
+    if (inAddress === queryString) return;
+    written.current.push(queryString);
+    window.history.replaceState(null, "", `${window.location.pathname}${queryString ? `?${queryString}` : ""}${window.location.hash}`);
+  }, [queryString, slugs]);
 
   // The sentinel after the grid loads the next chunk when it comes into view. It is watched again after each chunk, so
   // a screen that still shows the end of the grid goes on loading.

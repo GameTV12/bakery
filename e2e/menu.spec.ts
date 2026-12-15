@@ -195,6 +195,42 @@ test("keeps the search while the stepper changes the Cart", async ({ page }) => 
   await expect(cards(page)).toHaveCount(3);
 });
 
+test("keeps a search typed right after the page loads when the stepper changes the Cart", async ({ page }) => {
+  // Forces a race that a slow phone can hit. Next's router learns of `history.replaceState` only through a patch that
+  // the App Router installs in a passive effect, after hydration. A keystroke between the hydration commit and those
+  // effects writes an address that the router never learns, and the router puts its old one back at its next update
+  // (here the server action of "Přidat"), which the menu would follow as a navigation and clear the search.
+  // The init script wraps `replaceState`. On Next's own first call (it syncs the address during the hydration commit)
+  // a microtask types "rohlik": it runs after the commit and before the passive effects, so before the patch.
+  // It relies on Next writing the address during the hydration commit. If an upgrade stops that, nothing is typed and
+  // the test fails at the first address check, never passing falsely.
+  await page.addInitScript(() => {
+    const original = history.replaceState.bind(history);
+    let typed = false;
+    history.replaceState = function (data: unknown, unused: string, url?: string | URL | null) {
+      const result = original(data, unused, url);
+      if (!typed && data && typeof data === "object" && "__NA" in data) {
+        typed = true;
+        queueMicrotask(() => {
+          const input = document.querySelector<HTMLInputElement>('input[type="search"]');
+          if (!input) return;
+          Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")!.set!.call(input, "rohlik");
+          input.dispatchEvent(new Event("input", { bubbles: true }));
+        });
+      }
+      return result;
+    } as typeof history.replaceState;
+  });
+  await page.goto("/");
+  await expect(page).toHaveURL(/\?q=rohlik$/);
+  await expect(searchBox(page)).toHaveValue("rohlik");
+
+  await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku", exact: true }).click();
+  await expect(quantity(card(page, "Rohlík"), "Rohlík", 1)).toBeVisible();
+  await expect(searchBox(page)).toHaveValue("rohlik");
+  await expect(page).toHaveURL(/\?q=rohlik$/);
+});
+
 test("takes a piece from the LAST part of a split Cart", async ({ page, context, baseURL }) => {
   await page.goto("/");
   const productId = async (name: string) => Number(await card(page, name).locator('input[name="product"]').first().inputValue());
