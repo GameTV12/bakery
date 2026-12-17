@@ -534,4 +534,59 @@ test.describe("voice input", () => {
     await expect(chat.getByLabel("Vaše zpráva")).toHaveValue("rohlík");
     await expect(chat.getByRole("button", { name: "Nadiktovat", exact: true })).toBeEnabled();
   });
+
+  test("releases the microphone and sends nothing when the Customer leaves while recording", async ({ page }) => {
+    // Watch from inside the page: its window and its stream must survive the client-side navigation below.
+    await page.addInitScript(() => {
+      const watch = window as unknown as { streams: MediaStream[]; recorderStopped: boolean; voiceCalls: number };
+      watch.streams = [];
+      watch.recorderStopped = false;
+      watch.voiceCalls = 0;
+
+      const getUserMedia = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+      navigator.mediaDevices.getUserMedia = async (constraints) => {
+        const stream = await getUserMedia(constraints);
+        watch.streams.push(stream);
+        return stream;
+      };
+
+      // addEventListener fires even when the component has set onstop to null.
+      const NativeRecorder = window.MediaRecorder;
+      window.MediaRecorder = class extends NativeRecorder {
+        constructor(stream: MediaStream, options?: MediaRecorderOptions) {
+          super(stream, options);
+          this.addEventListener("stop", () => {
+            watch.recorderStopped = true;
+          });
+        }
+      };
+
+      const nativeFetch = window.fetch.bind(window);
+      window.fetch = (input, init) => {
+        const url = input instanceof Request ? input.url : String(input);
+        if (new URL(url, location.href).pathname === "/api/voice") watch.voiceCalls += 1;
+        return nativeFetch(input, init);
+      };
+    });
+    await page.goto("/asistent");
+    const chat = chatOf(page);
+    await chat.getByRole("button", { name: "Nadiktovat", exact: true }).click();
+    await expect(chat.getByRole("button", { name: /^Zastavit \(0:0\d\)$/ })).toBeVisible();
+
+    // A client-side link, so that the window survives.
+    await page.getByRole("link", { name: "Bakery8", exact: true }).click();
+    await expect(page.getByRole("heading", { level: 1, name: "Nabídka", exact: true })).toBeVisible();
+
+    await expect.poll(() => page.evaluate(() => (window as unknown as { recorderStopped: boolean }).recorderStopped)).toBe(true);
+    const left = await page.evaluate(() => {
+      const watch = window as unknown as { streams: MediaStream[]; voiceCalls: number };
+      return {
+        tracks: watch.streams.flatMap((stream) => stream.getTracks().map((track) => track.readyState)),
+        voiceCalls: watch.voiceCalls,
+      };
+    });
+    expect(left.tracks.length).toBeGreaterThan(0);
+    expect(left.tracks.every((state) => state === "ended")).toBe(true);
+    expect(left.voiceCalls).toBe(0);
+  });
 });

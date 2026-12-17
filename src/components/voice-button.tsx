@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import type { VoiceAnswer } from "@/app/api/voice/route";
 import { CLIP_MAX_SECONDS } from "@/voice/limits";
 
@@ -70,19 +70,24 @@ export function VoiceButton({
     stream.current = null;
   }
 
+  // An Effect Event: the cleanup below runs the latest teardown, while the effect itself still runs only on mount and unmount.
+  const leave = useEffectEvent(() => {
+    request.current?.abort();
+    const active = recorder.current;
+    recorder.current = null;
+    if (active && active.state !== "inactive") {
+      active.ondataavailable = null;
+      active.onstop = null;
+      active.stop();
+    }
+    release();
+  });
+
   useEffect(() => {
     mounted.current = true;
     return () => {
       mounted.current = false;
-      request.current?.abort();
-      const active = recorder.current;
-      recorder.current = null;
-      if (active && active.state !== "inactive") {
-        active.ondataavailable = null;
-        active.onstop = null;
-        active.stop();
-      }
-      release();
+      leave();
     };
   }, []);
 
