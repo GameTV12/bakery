@@ -1,4 +1,4 @@
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { bakeRunOverrides, products, recipeIngredients, reservations, runResults, settings, standardSchedule } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
@@ -142,6 +142,18 @@ describe("shoppingList", () => {
       { name: "Koláč", pieces: 60 },
     ]);
     expect(list.withoutRecipe).toEqual([]);
+  });
+
+  it("asks the database as often for 13 days as for 1", async () => {
+    const spy = vi.spyOn(db, "select");
+    await shoppingList(db, { from: TOMORROW, days: 1, locale: "cs" });
+    const one = spy.mock.calls.length;
+    spy.mockClear();
+
+    await shoppingList(db, { from: TOMORROW, days: 13, locale: "cs" });
+
+    expect(spy.mock.calls.length).toBe(one);
+    spy.mockRestore();
   });
 
   it("counts the reserved pieces on top of the Counter Stock", async () => {

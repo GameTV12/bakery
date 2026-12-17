@@ -41,7 +41,6 @@ const reply = {
     },
   ],
   question: { text: "Který?", options: ["Žitný", "Pšeničný"] },
-  conversation,
 };
 
 const state: ChatState = {
@@ -59,6 +58,21 @@ describe("the stored chat", () => {
     const storage = fakeStorage();
     saveChat(storage, KEY, state);
     expect(loadChat(storage, KEY)).toEqual(state);
+  });
+
+  it("loads an old save that kept a copy of the conversation in each reply, without the copy", () => {
+    const old = { version: 1, log: [{ id: 2, role: "assistant", reply: { ...reply, conversation } }], conversation, nextId: 3 };
+    const storage = fakeStorage({ [KEY]: JSON.stringify(old) });
+
+    const loaded = loadChat(storage, KEY);
+    expect(loaded).toEqual({ log: [{ id: 2, role: "assistant", reply }], conversation, nextId: 3 });
+    expect(loaded?.log[0]).not.toHaveProperty("reply.conversation");
+  });
+
+  it("does not write a copy of the conversation into the replies", () => {
+    const storage = fakeStorage();
+    saveChat(storage, KEY, state);
+    expect(JSON.stringify(JSON.parse(storage.items.get(KEY)!).log)).not.toContain("lastCards");
   });
 
   it("keeps a chat that has no conversation yet (nothing was answered)", () => {

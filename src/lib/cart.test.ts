@@ -217,6 +217,21 @@ describe("serialize and parse", () => {
     expect(parse(raw)).toEqual(stateOf(cartOf([1, 2], [4, 2])));
   });
 
+  it("keeps ids up to 2,147,483,647 (a Postgres integer) and drops larger ones, which would make every query fail", () => {
+    const raw = JSON.stringify({
+      c: [{ l: [[2_147_483_647, 1], [2_147_483_648, 1], [Number.MAX_SAFE_INTEGER, 1], [1, 2]], p: null }],
+    });
+    expect(parse(raw)).toEqual(stateOf(cartOf([2_147_483_647, 1], [1, 2])));
+    expect(parseCart(JSON.stringify({ l: [[2_147_483_648, 1]], p: null })).lines).toEqual([]);
+  });
+
+  it("reads a cookie of many lines at once", () => {
+    const lines = Array.from({ length: 2000 }, (_, i) => [(i % 1000) + 1, 1]);
+    const started = performance.now();
+    expect(parse(JSON.stringify({ c: [{ l: lines, p: null }] })).carts[0].lines).toHaveLength(1000);
+    expect(performance.now() - started).toBeLessThan(200);
+  });
+
   it("clamps quantities to 1..100 and keeps the first line of a repeated Product", () => {
     const raw = JSON.stringify({ c: [{ l: [[1, 500], [2, -5], [1, 3]], p: null }] });
     expect(parse(raw)).toEqual(stateOf(cartOf([1, 100], [2, 1])));

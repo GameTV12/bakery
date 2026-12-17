@@ -9,6 +9,7 @@ import type { UnmetRequest } from "@/assistant/engine";
 import type { Database } from "@/db/client";
 import { unmetRequests as unmetTable } from "@/db/schema";
 import { DAY_MS, now } from "@/lib/clock";
+import { reason } from "@/telegram/log";
 
 /** A group shows at most this many descriptions as examples. */
 const DESCRIPTIONS_SHOWN = 3;
@@ -49,7 +50,9 @@ export function groupUnmet(rows: UnmetRow[]): UnmetGroup[] {
   const byKey = new Map<string, UnmetRow[]>();
   for (const row of [...rows].sort((a, b) => b.at.getTime() - a.at.getTime())) {
     const key = unmetKey(row.phrase) || row.phrase;
-    byKey.set(key, [...(byKey.get(key) ?? []), row]);
+    const group = byKey.get(key);
+    if (group) group.push(row);
+    else byKey.set(key, [row]);
   }
   return [...byKey.values()]
     .map((newestFirst) => ({
@@ -71,13 +74,13 @@ export async function recordUnmetRequests(db: Database, requests: UnmetRequest[]
 
 /**
  * What the chats call after `answerMessage`: stores the misses of the turn and never fails. A chat answer does not
- * wait on the owner's list, so an error is logged (its message only, never the Customer's words) and swallowed.
+ * wait on the owner's list, so an error is logged (only its reason, see `reason`: Drizzle's own message has the statement with the Customer's words) and swallowed.
  */
 export async function keepUnmetRequests(db: Database, requests: UnmetRequest[]): Promise<void> {
   try {
     await recordUnmetRequests(db, requests);
   } catch (error) {
-    console.error(`assistant: the unmet requests were not stored: ${error instanceof Error ? error.message : "unknown error"}`);
+    console.error(`assistant: the unmet requests were not stored: ${reason(error)}`);
   }
 }
 

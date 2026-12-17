@@ -6,6 +6,9 @@
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { now } from "@/lib/clock";
 
+/** The longest init data that is read. Real init data is about 1 KB; a longer one is parsed by nobody. */
+const MAX_LENGTH = 4096;
+
 /** How old the `auth_date` of init data may be. */
 const MAX_AGE_MS = 24 * 3_600_000;
 
@@ -14,10 +17,10 @@ export type TelegramAccount = { id: number; firstName?: string; lastName?: strin
 /**
  * The Telegram account in init data (the query string `Telegram.WebApp.initData`), or null when it is not valid: no
  * token, no or a wrong `hash`, an `auth_date` that is not a plain number or is older than 24 hours at `at`, or a
- * `user` without a positive integer id. Never throws.
+ * `user` without a positive integer id, or init data of more than 4,096 characters (refused before it is parsed). Never throws.
  */
 export function readInitData(raw: string, botToken: string | undefined, at: Date): TelegramAccount | null {
-  if (typeof raw !== "string" || !botToken) return null;
+  if (typeof raw !== "string" || raw.length > MAX_LENGTH || !botToken) return null;
 
   const fields = new Map<string, string>();
   let hash: string | undefined;

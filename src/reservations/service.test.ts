@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { loadAvailabilityInput } from "@/db/availability";
 import { getDb } from "@/db/client";
+import { lockBakeRuns } from "@/db/locks";
 import { categories, products, reservationItems, reservations, settings, standardSchedule } from "@/db/schema";
 import { bakePlan } from "@/bake-plan/service";
 import { type Pickup, runFor } from "@/lib/availability";
@@ -305,9 +306,76 @@ describe("the race for the last pieces", () => {
   });
 });
 
+describe("the clock of a Reservation that waits for the lock", () => {
+  const nap = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+  /** Starts `createReservation` at 17:59 while another transaction holds the run's lock, and moves the clock to 18:00 before it is let go. */
+  async function createAcrossTheCutoff(quantity: number) {
+    // Pickup tomorrow noon: the 06:00 run, whose Cutoff (12 h before) is 2026-12-01 18:00.
+    setNow("2026-12-01T17:59:00+01:00");
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const hasLock = new Promise<void>((resolve) => (locked = resolve));
+    const holder = db.transaction(async (tx) => {
+      await lockBakeRuns(tx, [{ productId: scarce, date: PICKUP.date }]);
+      locked();
+      await held;
+    });
+    await hasLock;
+    const pending = createReservation(db, request({ lines: [{ productId: scarce, quantity }] }));
+    await nap(200);
+    setNow("2026-12-01T18:00:00+01:00");
+    release();
+    await holder;
+    return pending;
+  }
+
+  it("counts a Reservation that gets the lock after the Cutoff as made after it: the share limits it", async () => {
+    // Counter Stock 11: before the Cutoff 6 pieces fit, after it only 5.
+    expect(await createAcrossTheCutoff(6)).toMatchObject({ kind: "unavailable", productIds: [scarce] });
+  });
+
+  it("stores the instant after the lock as createdAt", async () => {
+    const result = await createAcrossTheCutoff(5);
+    if (result.kind !== "created") throw new Error(`Expected created, got ${JSON.stringify(result)}`);
+    const [row] = await db.select().from(reservations);
+    expect(row.createdAt).toEqual(new Date("2026-12-01T18:00:00+01:00"));
+  });
+});
+
 describe("creating several Reservations at once", () => {
   const tomorrow = { date: "2026-12-02", time: "12:00" };
   const later = { date: "2026-12-03", time: "15:00" };
+
+  it("locks only the (Product, day) pairs of its own parts", async () => {
+    const nap = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+    // rohlik has the lower id, so the batch takes (rohlik, tomorrow) first and then waits for (at50Kc, later), held here.
+    let release!: () => void;
+    const held = new Promise<void>((resolve) => (release = resolve));
+    let locked!: () => void;
+    const hasLock = new Promise<void>((resolve) => (locked = resolve));
+    const holder = db.transaction(async (tx) => {
+      await lockBakeRuns(tx, [{ productId: at50Kc, date: later.date }]);
+      locked();
+      await held;
+    });
+    await hasLock;
+    const batch = createReservations(db, [
+      request({ lines: [{ productId: rohlik, quantity: 2 }], pickup: tomorrow }),
+      request({ lines: [{ productId: at50Kc, quantity: 1 }], pickup: later }),
+    ]);
+    await nap(200);
+    // (rohlik, later) is in the cross product of the batch, but no part has it: it must not wait.
+    const outcome = await Promise.race([
+      createReservation(db, request({ lines: [{ productId: rohlik, quantity: 1 }], pickup: later })).then((r) => r.kind),
+      nap(3000).then(() => "blocked"),
+    ]);
+    release();
+    await holder;
+    expect((await batch).kind).toBe("created");
+    expect(outcome).toBe("created");
+  });
 
   it("creates every input, each with its own code, pickup and items", async () => {
     const result = await createReservations(db, [
@@ -402,6 +470,78 @@ describe("Pickup Codes", () => {
     });
 
     expect((await created(request(), { pickupCode: () => "R-4444" })).pickupCode).toBe("R-4444");
+  });
+
+  it("accepts the code of a No-show of yesterday: a code is held only on its own pickup day", async () => {
+    await db.insert(reservations).values({
+      pickupCode: "R-5555",
+      status: "confirmed",
+      channel: "web",
+      customerName: "Old",
+      customerPhone: "+420700000000",
+      pickupDate: "2026-11-30",
+      pickupTime: "12:00",
+      createdAt: new Date("2026-11-29T10:00:00+01:00"),
+    });
+    expect((await created(request(), { pickupCode: () => "R-5555" })).pickupCode).toBe("R-5555");
+  });
+
+  it("skips an injected code that is taken and asks again", async () => {
+    await created(request(), { pickupCode: () => "R-1111" });
+    let asked = 0;
+    const result = await created(request(), {
+      pickupCode: (taken) => {
+        asked++;
+        expect(taken.has("R-1111")).toBe(true);
+        return asked < 3 ? "R-1111" : "R-2222";
+      },
+    });
+    expect(result.pickupCode).toBe("R-2222");
+    expect(asked).toBe(3);
+  });
+
+  /** Many Reservations in one statement, as if the codes R-1000.. were handed out. */
+  async function holdCodes(from: number, to: number, pickupDate: string) {
+    await db.execute(sql`
+      INSERT INTO reservations (pickup_code, status, channel, customer_name, customer_phone, pickup_date, pickup_time, created_at)
+      SELECT 'R-' || g, 'confirmed', 'web', 'Held', '+420700000000', ${pickupDate}::date, '12:00', now()
+      FROM generate_series(${from}::int, ${to}::int) AS g`);
+  }
+
+  it("finds the one free code when 8,999 of 9,000 are held by open Reservations from today on", async () => {
+    await holdCodes(1000, 9998, "2026-12-02");
+    expect((await created(request())).pickupCode).toBe("R-9999");
+  });
+
+  it("still creates a Reservation when No-shows of past days hold all 9,000 codes", async () => {
+    await holdCodes(1000, 9999, "2026-11-30");
+    expect((await created(request())).pickupCode).toMatch(/^R-[1-9]\d{3}$/);
+  });
+
+  it("reuses a code of another day when every code is taken, but never one taken on the pickup day", async () => {
+    await holdCodes(1000, 9998, "2026-12-03");
+    await holdCodes(9999, 9999, "2026-12-02");
+    // R-1000..R-9998 are held on 12-03 only: for 12-02 they are free; R-9999 is held on 12-02.
+    const code = (await created(request())).pickupCode;
+    expect(code).not.toBe("R-9999");
+  });
+
+  it("is refused by the database: two open Reservations of one day with one code", async () => {
+    const row = {
+      pickupCode: "R-7777",
+      status: "confirmed" as const,
+      channel: "web" as const,
+      customerName: "A",
+      customerPhone: "+420700000000",
+      pickupDate: "2026-12-02",
+      pickupTime: "12:00",
+      createdAt: new Date(NOW),
+    };
+    await db.insert(reservations).values(row);
+    await expect(db.insert(reservations).values({ ...row, status: "pending" })).rejects.toThrow();
+    // Another day, or a closed Reservation, is fine.
+    await db.insert(reservations).values({ ...row, pickupDate: "2026-12-03" });
+    await db.insert(reservations).values({ ...row, status: "cancelled" });
   });
 
   it("makes codes of R- and 4 digits by default", async () => {

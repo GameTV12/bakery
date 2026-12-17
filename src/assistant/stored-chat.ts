@@ -25,14 +25,15 @@ const card = z.object({
   action: z.enum(["add", "set", "remove"]),
 });
 
-// What the chat renders of an answer: the reply, the notes, the cards and the question.
+// What the chat renders of an answer: the reply, the notes, the cards and the question. Not the conversation
+// that came with it: the state keeps the newest one, and a copy in every reply (about 10 KB each) only fills the
+// storage. An old save that has the copy still loads: zod drops the key.
 const reply = z.object({
   kind: z.enum(["answer", "overloaded"]),
   reply: z.string(),
   notes: z.array(z.string()),
   cards: z.array(card),
   question: z.object({ text: z.string(), options: z.array(z.string()) }).nullable(),
-  conversation: conversationSchema,
 });
 
 /** What the log shows: what the Customer wrote, an answer of the assistant, or a failure. */

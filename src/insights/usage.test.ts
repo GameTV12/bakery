@@ -86,6 +86,31 @@ describe("the usage summary", () => {
     ]);
   });
 
+  it("puts interleaved calls of several days and models into the right group, in a fixed order", () => {
+    const mini = "openai/gpt-4.1-mini";
+    const nano = "openai/gpt-4.1-nano";
+    const { days, models } = summarizeUsage([
+      call("2026-12-01T10:00:00Z", { latencyMs: 100 }),
+      call("2026-12-02T10:00:00Z", { model: nano, latencyMs: 200 }),
+      call("2026-12-02T10:00:00Z", { latencyMs: 300 }),
+      call("2026-12-01T11:00:00Z", { model: nano, latencyMs: 400 }),
+      call("2026-12-01T12:00:00Z", { latencyMs: 500 }),
+      call("2026-12-02T11:00:00Z", { model: nano, latencyMs: 600 }),
+    ]);
+
+    expect(days.map((d) => [d.date, d.model, d.calls, d.avgLatencyMs])).toEqual([
+      ["2026-12-02", mini, 1, 300],
+      ["2026-12-02", nano, 2, 400],
+      ["2026-12-01", mini, 2, 300],
+      ["2026-12-01", nano, 1, 400],
+    ]);
+    // Equal counts (3 and 3): by model name.
+    expect(models.map((m) => [m.model, m.calls])).toEqual([
+      [mini, 3],
+      [nano, 3],
+    ]);
+  });
+
   it("totals each model over the period, and everything together", () => {
     const { models, total } = summarizeUsage([
       call("2026-11-30T10:00:00Z", { inputTokens: 1_000_000, outputTokens: 0 }),

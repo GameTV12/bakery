@@ -29,6 +29,8 @@ export type Model = {
 export const DEFAULT_MODEL_ID = "openai/gpt-4.1-mini";
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+/** The longest answer, in tokens. Real answers stay under about 1,500; a looping model stops here, not at the timeout. */
+const MAX_OUTPUT_TOKENS = 4096;
 
 /** What one call to the model cost. It never has the text of the call: only the name, the numbers and the outcome. */
 export type ModelCallLog = {
@@ -101,6 +103,7 @@ export function createGatewayModel({
           messages: call.messages,
           output: Output.object({ schema: call.schema, name: call.name }),
           maxRetries,
+          maxOutputTokens: MAX_OUTPUT_TOKENS,
           timeout: timeoutMs,
         });
         return { answer: result.output, inputTokens: result.usage.inputTokens ?? null, outputTokens: result.usage.outputTokens ?? null };

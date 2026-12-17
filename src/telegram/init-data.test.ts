@@ -86,6 +86,24 @@ describe("readInitData", () => {
     expect(readInitData(raw, TOKEN, AT)).toBeNull();
   });
 
+  it("reads init data of exactly 4,096 characters and refuses one more, signed or not (real init data is about 1 KB)", () => {
+    const padded = (length: number) => {
+      const base = { auth_date: auth, user };
+      const empty = signInitData({ ...base, pad: "" }).length;
+      return signInitData({ ...base, pad: "a".repeat(length - empty) });
+    };
+    expect(padded(4096)).toHaveLength(4096);
+    expect(readInitData(padded(4096), TOKEN, AT)).toEqual({ id: 5, firstName: "Eva" });
+    expect(readInitData(padded(4097), TOKEN, AT)).toBeNull();
+  });
+
+  it("does not parse init data of any length: a huge one of distinct keys is refused at once", () => {
+    const raw = Array.from({ length: 400_000 }, (_, i) => `k${i}=1`).join("&");
+    const started = performance.now();
+    expect(readInitData(raw, TOKEN, AT)).toBeNull();
+    expect(performance.now() - started).toBeLessThan(50);
+  });
+
   it("never throws on a value that is not a string", () => {
     expect(readInitData(undefined as unknown as string, TOKEN, AT)).toBeNull();
     expect(readInitData(null as unknown as string, TOKEN, AT)).toBeNull();

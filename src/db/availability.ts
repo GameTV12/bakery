@@ -31,7 +31,14 @@ export async function loadAvailabilityInput(db: Queryable, at: Date): Promise<Av
     })
     .from(reservationItems)
     .innerJoin(reservations, eq(reservationItems.reservationId, reservations.id))
-    .where(and(ne(reservations.status, "cancelled"), gte(reservationItems.bakeDate, pragueDate(at))));
+    .where(
+      and(
+        ne(reservations.status, "cancelled"),
+        gte(reservationItems.bakeDate, pragueDate(at)),
+        // A Reservation bakes on its pickup date (ADR 0001): the same rows, and the planner may use either index.
+        gte(reservations.pickupDate, pragueDate(at)),
+      ),
+    );
 
   const overrides = await loadRunOverrides(db, pragueDate(at));
   const { opensAt, closesAt, afterCutoffSharePercent } = await loadSettings(db);

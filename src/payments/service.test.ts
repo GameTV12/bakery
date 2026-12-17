@@ -11,7 +11,7 @@ import {
   pickUpReservation,
 } from "@/reservations/service";
 import { insertReservation } from "../../tests/support/reservation-rows";
-import { type FakeCard, createFakeCard } from "./stripe-fake";
+import { type FakeCard, type FakeSession, createFakeCard } from "./stripe-fake";
 import {
   confirmCardPayment,
   earliestCutoff,
@@ -174,7 +174,7 @@ describe("paying by card", () => {
     const second = await otherSession(first.reservationId, 250_000);
     card.pay(second.id);
 
-    await confirmCardPayment(db, card, booking.accessToken, second.id);
+    await recordSession(second);
 
     expect(await getReservation(db, booking.accessToken)).toMatchObject({ status: "confirmed", paymentState: "paid" });
     const rows = await stored();
@@ -183,6 +183,19 @@ describe("paying by card", () => {
     expect(rows[1]).toMatchObject({ externalId: second.id, refundDue: true, refundId: expect.stringMatching(/^re_/) });
     expect(card.refunds).toHaveLength(1);
   });
+
+  /**
+   * What the webhook does with a paid session: records it. The success page does not for a session that is not the one stored
+   * on the Reservation (see "the success page's check").
+   */
+  const recordSession = (session: FakeSession) =>
+    recordPayment(db, card, {
+      method: "card",
+      externalId: session.id,
+      reservationId: session.reservationId,
+      amountMinor: session.amountMinor,
+      paymentIntentId: session.paymentIntentId,
+    });
 
   /** A session that does not come from `startCardPayment`: a second tab, or an amount that is not the total. */
   async function otherSession(reservationId: number, amountMinor: number) {
@@ -217,17 +230,64 @@ describe("paying by card", () => {
     const session = await otherSession(await idOf(booking.accessToken), 100_000);
     card.pay(session.id);
 
-    await confirmCardPayment(db, card, booking.accessToken, session.id);
+    await recordSession(session);
 
     expect(await getReservation(db, booking.accessToken)).toMatchObject({ status: "pending", paymentState: "refunded" });
     expect(await stored()).toMatchObject([{ refundDue: true, refundId: expect.stringMatching(/^re_/) }]);
   });
 
-  it("ignores a payment for a Reservation that does not exist, and throws nothing", async () => {
+  it("gives back a card payment for a Reservation that does not exist (a reseed deleted it), and records nothing", async () => {
+    const error = vi.spyOn(console, "error").mockImplementation(() => {});
+    const booking = await bigBooking();
+    await startCardPayment(db, card, booking.accessToken, "cs");
+    const session = card.pay(card.sessions[0].id);
+    await db.delete(reservations);
+    const payment = {
+      method: "card" as const,
+      externalId: session.id,
+      reservationId: session.reservationId,
+      amountMinor: session.amountMinor,
+      paymentIntentId: session.paymentIntentId,
+    };
+
+    await recordPayment(db, card, payment);
+    expect(await stored()).toEqual([]);
+    expect(card.refunds).toMatchObject([{ paymentIntentId: session.paymentIntentId }]);
+    expect(error).toHaveBeenCalled();
+
+    // The delivery that comes again refunds again, and Stripe answers with the first refund.
+    await recordPayment(db, card, payment);
+    expect(card.refunds).toHaveLength(1);
+  });
+
+  it("throws when the refund for a Reservation that does not exist fails, so the webhook answers 500 and Stripe delivers it again", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const booking = await bigBooking();
+    await startCardPayment(db, card, booking.accessToken, "cs");
+    const session = card.pay(card.sessions[0].id);
+    await db.delete(reservations);
+    const payment = {
+      method: "card" as const,
+      externalId: session.id,
+      reservationId: session.reservationId,
+      amountMinor: session.amountMinor,
+      paymentIntentId: session.paymentIntentId,
+    };
+
+    card.failNext("refund");
+    await expect(recordPayment(db, card, payment)).rejects.toThrow();
+    expect(card.refunds).toEqual([]);
+
+    await recordPayment(db, card, payment);
+    expect(card.refunds).toHaveLength(1);
+  });
+
+  it("only logs a payment for a Reservation that does not exist when it has no PaymentIntent to give back", async () => {
     const error = vi.spyOn(console, "error").mockImplementation(() => {});
     await expect(
-      recordPayment(db, card, { method: "card", externalId: "cs_test_x", reservationId: 999_999, amountMinor: 5000, paymentIntentId: "pi_x" }),
+      recordPayment(db, card, { method: "card", externalId: "cs_test_x", reservationId: 999_999, amountMinor: 5000, paymentIntentId: null }),
     ).resolves.toBeUndefined();
+    expect(refundCalls()).toEqual([]);
     expect(await stored()).toEqual([]);
     expect(error).toHaveBeenCalled();
   });
@@ -365,6 +425,24 @@ describe("the success page's check", () => {
     await confirmCardPayment(db, card, "nonsense", "cs_test_abc");
     await confirmCardPayment(db, card, "7f1c4b9e-5a3d-4c8e-9b2a-1d6e8f0a2b3c", "cs_test_abc");
     expect(card.calls).toEqual([]);
+  });
+
+  it("does not ask Stripe about a well-formed session id that is not the one stored on the Reservation", async () => {
+    const booking = await bigBooking();
+    const other = await bigBooking();
+    // Before any payment was started: nothing is stored, so nothing can match.
+    await confirmCardPayment(db, card, booking.accessToken, "cs_test_unknown");
+    await startCardPayment(db, card, booking.accessToken, "cs");
+    await startCardPayment(db, card, other.accessToken, "cs");
+    const otherSession = card.sessions[1];
+    card.pay(otherSession.id);
+    card.calls.length = 0;
+
+    await confirmCardPayment(db, card, booking.accessToken, "cs_test_unknown");
+    await confirmCardPayment(db, card, booking.accessToken, otherSession.id);
+
+    expect(card.calls).toEqual([]);
+    expect(await stored()).toEqual([]);
   });
 
   it("records nothing for a session that is not paid or belongs to another Reservation", async () => {

@@ -3,16 +3,16 @@
  * Staff phone entry and the Telegram bot (inside the transaction that takes the bot's cart) call it.
  */
 
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
 import { loadAvailabilityInput, loadClosesAt } from "@/db/availability";
 import type { Database, Tx } from "@/db/client";
-import { lockBakeRuns } from "@/db/locks";
+import { bakeRunKeys, lockBakeRuns } from "@/db/locks";
 import { payments, products, reservationItems, reservations } from "@/db/schema";
 import { localize } from "@/i18n/localized";
 import { DEFAULT_LOCALE, type Locale } from "@/i18n/locale";
 import { type CartLine, earliestPickup, isBookable, type Pickup, runFor } from "@/lib/availability";
 import { MAX_QUANTITY } from "@/lib/cart";
-import { now } from "@/lib/clock";
+import { now, pragueDate } from "@/lib/clock";
 import { normalizePhone } from "@/lib/phone";
 import { earliestCutoff, itemsOf, type PaymentMethod, paidWith, refundPayment } from "@/payments/service";
 import type { CardPayments } from "@/payments/stripe";
@@ -21,7 +21,7 @@ import { isAccessToken } from "./access-token";
 import { enteredByStaff } from "./channel";
 import { NAME_MAX, NOTE_MAX } from "./fields";
 import { decideByLimits, type LimitDecision, totalMinor } from "./limits";
-import { generatePickupCode } from "./pickup-code";
+import { generatePickupCode, hasFreeCode } from "./pickup-code";
 import { isNoShow, isOpen, OPEN_STATUSES } from "./status";
 import { standingOf } from "./trust";
 
@@ -59,8 +59,13 @@ export type CreateResult =
   | { kind: "invalid"; fields: InvalidField[] };
 
 export type CreateOptions = {
-  /** The Pickup Code generator. Tests inject their own. */
-  pickupCode?: () => string;
+  /**
+   * The Pickup Code generator, given the codes that are taken. Tests inject their own: a taken code it returns is
+   * skipped and it is asked again.
+   */
+  pickupCode?: (taken: ReadonlySet<string>) => string;
+  /** The caller (`createReservations`) has already locked this Reservation's Bake Runs, so it does not lock them again. */
+  locksHeld?: boolean;
 };
 
 const DATE_FORMAT = /^(?!0000)\d{4}-\d{2}-\d{2}$/;
@@ -123,14 +128,18 @@ export async function createReservation(
 
   const generate = options.pickupCode ?? generatePickupCode;
   return db.transaction(async (tx): Promise<CreateResult> => {
-    const at = now();
     // The limits and the Customer's record are read inside the transaction, so a change the owner has just saved, and
-    // a Reservation that was picked up a moment ago, apply at once.
-    const decision = enteredByStaff(input.channel) ? "confirmed" : await decideForCustomer(tx, input, phone, priced, at);
+    // a Reservation that was picked up a moment ago apply at once. The trust rule may keep this early reading.
+    const decision = enteredByStaff(input.channel)
+      ? "confirmed"
+      : await decideForCustomer(tx, input, phone, priced, now());
     if (decision === "call_us") return { kind: "call_us" };
 
     // The lock comes before the availability is read, so a Reservation that waits for it sees the winner's pieces.
-    await lockBakeRuns(tx, productIds, [input.pickup.date]);
+    if (!options.locksHeld) await lockBakeRuns(tx, bakeRunKeys(productIds, [input.pickup.date]));
+
+    // The clock is read after the lock: a Reservation that waited for it across a Cutoff was made after the Cutoff.
+    const at = now();
 
     const availability = await loadAvailabilityInput(tx, at);
     if (!isBookable(availability, input.pickup)) {
@@ -148,7 +157,7 @@ export async function createReservation(
       };
     }
 
-    const created = await insertWithFreshCode(tx, generate, {
+    const created = await insertWithFreshCode(tx, generate, pragueDate(at), {
       status: decision,
       channel: input.channel,
       telegramUserId: input.telegramUserId ?? null,
@@ -197,9 +206,10 @@ class PartFailed extends Error {
 
 /**
  * Creates a Reservation for every input, in order, in one transaction: all of them or none. The first that is not
- * created rolls everything back and is reported with its index. Every bake-run lock of every input is taken first,
- * in the one sorted order of `lockBakeRuns`, so two batches never wait for each other in a circle. Each
- * `createReservation` then runs as a savepoint of the transaction, and sees the pieces of the ones before it.
+ * created rolls everything back and is reported with its index. The bake-run locks of every input (its own
+ * Products on its own day, nothing more) are taken first, in one statement and in the sorted order of
+ * `lockBakeRuns`, so two batches never wait for each other in a circle. Each `createReservation` then runs as a
+ * savepoint of the transaction, without locking again, and sees the pieces of the ones before it.
  */
 export async function createReservations(
   db: Pick<Database, "transaction">,
@@ -211,12 +221,16 @@ export async function createReservations(
     return await db.transaction(async (tx): Promise<CreateManyResult> => {
       await lockBakeRuns(
         tx,
-        [...new Set(lockable.flatMap((input) => input.lines.map((l) => l.productId)))],
-        [...new Set(lockable.map((input) => input.pickup.date))],
+        lockable.flatMap((input) =>
+          bakeRunKeys(
+            input.lines.map((l) => l.productId),
+            [input.pickup.date],
+          ),
+        ),
       );
       const created: Extract<CreateResult, { kind: "created" }>[] = [];
       for (const [index, input] of inputs.entries()) {
-        const result = await createReservation(tx, input, options);
+        const result = await createReservation(tx, input, { ...options, locksHeld: true });
         if (result.kind !== "created") throw new PartFailed(index, result);
         created.push(result);
       }
@@ -247,25 +261,43 @@ async function decideForCustomer(
 }
 
 /**
- * Inserts the Reservation with a Pickup Code that no open Reservation has. A taken code does not
- * abort the transaction: the partial unique index makes the insert do nothing, and the next code is tried.
+ * Inserts the Reservation with a Pickup Code that no open Reservation of its pickup day has. A code is held by an
+ * open Reservation (a No-show stays open in the database) from now until its pickup day, so only open Reservations
+ * of today and later are read, in one query; the generator picks among the other codes. When every code is held
+ * somewhere, only the codes held on the pickup day itself count. Two Reservations of different days that are made at
+ * the same moment may then share a code, and the counter search lists both, sorted by date: that is accepted.
+ *
+ * A taken code does not abort the transaction: the partial unique index on (code, pickup day) makes the insert do
+ * nothing, the code is added to the taken ones (a Reservation took it a moment ago) and the next one is tried.
  */
 async function insertWithFreshCode(
   tx: Tx,
-  generate: () => string,
+  generate: (taken: ReadonlySet<string>) => string,
+  today: string,
   values: Omit<typeof reservations.$inferInsert, "pickupCode">,
 ): Promise<{ id: number; pickupCode: string; accessToken: string }> {
+  const held = await tx
+    .select({ pickupCode: reservations.pickupCode, pickupDate: reservations.pickupDate })
+    .from(reservations)
+    .where(and(inArray(reservations.status, [...OPEN_STATUSES]), gte(reservations.pickupDate, today)));
+  const takenAnywhere = new Set(held.map((row) => row.pickupCode));
+  const takenOnTheDay = new Set(held.filter((row) => row.pickupDate === values.pickupDate).map((row) => row.pickupCode));
   for (let attempt = 0; attempt < CODE_ATTEMPTS; attempt++) {
+    const taken = hasFreeCode(takenAnywhere) ? takenAnywhere : takenOnTheDay;
+    const pickupCode = generate(taken);
+    if (taken.has(pickupCode)) continue;
     const [row] = await tx
       .insert(reservations)
-      .values({ ...values, pickupCode: generate() })
+      .values({ ...values, pickupCode })
       .onConflictDoNothing({
-        target: reservations.pickupCode,
+        target: [reservations.pickupCode, reservations.pickupDate],
         // The partial unique index of the schema: open Reservations only.
         where: sql`${reservations.status} IN (${OPEN_STATUS_LITERALS})`,
       })
       .returning({ id: reservations.id, pickupCode: reservations.pickupCode, accessToken: reservations.accessToken });
     if (row) return row;
+    takenAnywhere.add(pickupCode);
+    takenOnTheDay.add(pickupCode);
   }
   throw new Error(`No free Pickup Code after ${CODE_ATTEMPTS} attempts`);
 }

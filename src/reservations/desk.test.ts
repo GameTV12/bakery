@@ -1,8 +1,9 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { payments, reservations, settings } from "@/db/schema";
+import { asc } from "drizzle-orm";
 import { resetClock, setNow } from "@/lib/clock";
-import { listDay, packingList } from "./desk";
+import { loadDeskReservations, listDay, packingList } from "./desk";
 import { type Catalog, insertCatalog, insertReservation, type NewRow } from "../../tests/support/reservation-rows";
 
 const db = getDb();
@@ -113,6 +114,37 @@ describe("the day's list", () => {
     const first = await insert({ pickupTime: "12:00" });
     const second = await insert({ pickupTime: "12:00" });
     expect(ids(await listDay(db, DAY))).toEqual([first, second]);
+  });
+});
+
+describe("the view of rows of several days", () => {
+  it("keeps each Reservation's items in their order, and the order of the rows, when the items were inserted interleaved", async () => {
+    const a = await insert({ pickupTime: "09:00", items: [[rohlik, 1, 450], [kolac, 2, 2500]] });
+    const b = await insert({ pickupTime: "10:00", items: [[kolac, 3, 2500], [rohlik, 4, 450]] });
+    const c = await insert({ pickupTime: "11:00", items: [[rohlik, 5, 450]] });
+    const rows = await db.select().from(reservations).orderBy(asc(reservations.id));
+
+    const view = await loadDeskReservations(db, [rows[2], rows[0], rows[1]]);
+
+    expect(ids(view)).toEqual([c, a, b]);
+    expect(view.map((r) => r.items.map((i) => [i.productId, i.quantity]))).toEqual([
+      [[rohlik, 5]],
+      [[rohlik, 1], [kolac, 2]],
+      [[kolac, 3], [rohlik, 4]],
+    ]);
+  });
+
+  it("decides the No-show for each pickup date by its own closing instant", async () => {
+    await insert({ status: "confirmed", pickupDate: DAY });
+    await insert({ status: "confirmed", pickupDate: NEXT_DAY });
+    await insert({ status: "confirmed", pickupDate: DAY });
+    await insert({ status: "pending", pickupDate: NEXT_DAY });
+    setNow(`${DAY}T21:00:00+01:00`); // DAY has closed, NEXT_DAY has not
+    const rows = await db.select().from(reservations).orderBy(asc(reservations.id));
+
+    const view = await loadDeskReservations(db, rows);
+
+    expect(view.map((r) => r.status)).toEqual(["no_show", "confirmed", "no_show", "pending"]);
   });
 });
 

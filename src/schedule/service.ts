@@ -9,7 +9,7 @@
 import { and, asc, eq, gte, ne, sql } from "drizzle-orm";
 import { loadRunOverrides } from "@/db/availability";
 import type { Database, Queryable, Tx } from "@/db/client";
-import { lockBakeRuns } from "@/db/locks";
+import { bakeRunKeys, lockBakeRuns } from "@/db/locks";
 import { MENU_ORDER } from "@/db/menu";
 import { bakeRunOverrides, categories, products, reservationItems, reservations, standardSchedule } from "@/db/schema";
 import { localize } from "@/i18n/localized";
@@ -69,7 +69,7 @@ const readProduct = (tx: Tx, productId: number) =>
 function changeSchedule<R>(db: Database, productId: number, change: (tx: Tx, at: Date) => Promise<R>): Promise<R> {
   return db.transaction(async (tx) => {
     const at = now();
-    await lockBakeRuns(tx, [productId], bookableDates({ now: at }));
+    await lockBakeRuns(tx, bakeRunKeys([productId], bookableDates({ now: at })));
     return change(tx, at);
   });
 }
@@ -352,7 +352,7 @@ export async function setDayStock(
     else if (product.madeToOrder && counterStock > 0) errors.push("madeToOrder");
     if (errors.length > 0 || counterStock === null) return { kind: "invalid", errors };
 
-    await lockBakeRuns(tx, [productId], [date]);
+    await lockBakeRuns(tx, [{ productId, date }]);
     if (!bakesOn(await entriesOf(tx, productId), date, ovenTime)) return { kind: "not_found" };
     await tx
       .insert(bakeRunOverrides)
@@ -376,7 +376,7 @@ export async function clearDayStock(
   if (!isCalendarDate(date)) return { kind: "not_found" };
   const at = now();
   return db.transaction(async (tx) => {
-    await lockBakeRuns(tx, [productId], [date]);
+    await lockBakeRuns(tx, [{ productId, date }]);
     const ofThatDay = and(
       eq(bakeRunOverrides.productId, productId),
       eq(bakeRunOverrides.bakeDate, date),

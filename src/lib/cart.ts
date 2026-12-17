@@ -122,14 +122,19 @@ export function serializeCart(cart: Cart): string {
   return JSON.stringify(pack(cart));
 }
 
+/** The largest Product id: the bound of a Postgres integer, so an id from a cookie never makes a query fail. */
+export const PRODUCT_ID_MAX = 2_147_483_647;
+
 function parseLines(raw: unknown): CartLine[] {
   if (!Array.isArray(raw)) return [];
   const lines: CartLine[] = [];
+  const seen = new Set<number>();
   for (const item of raw) {
     if (!Array.isArray(item)) continue;
     const [productId, quantity] = item;
-    if (!Number.isSafeInteger(productId) || productId < 1 || !Number.isInteger(quantity)) continue;
-    if (lines.some((l) => l.productId === productId)) continue;
+    if (!Number.isSafeInteger(productId) || productId < 1 || productId > PRODUCT_ID_MAX || !Number.isInteger(quantity)) continue;
+    if (seen.has(productId)) continue;
+    seen.add(productId);
     lines.push({ productId, quantity: clampQuantity(quantity) });
   }
   return lines;

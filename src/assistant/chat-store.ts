@@ -121,8 +121,9 @@ export function createChatStore(options?: { key: string; storage: () => Storage 
         else if (response.status === 429) failure = request.texts.rateLimited;
         else if (!response.ok || !answer || "error" in answer || answer.kind === "overloaded") failure = request.texts.overloaded;
         else {
-          conversation = answer.conversation;
-          log = [...log, { id: nextId++, role: "assistant", reply: answer }];
+          const { conversation: next, ...reply } = answer;
+          conversation = next;
+          log = [...log, { id: nextId++, role: "assistant", reply }];
         }
       } catch {
         failure = request.texts.overloaded;

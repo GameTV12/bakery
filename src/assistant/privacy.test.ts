@@ -29,6 +29,17 @@ describe("maskPersonalData: phone numbers", () => {
     ["0912345678", "[phone]"],
     ["7771234567", "[phone]"],
     ["777123456789", "[phone]"],
+    ["777\u2009123\u2009456", "[phone]"],
+    ["777\u202f123\u202f456", "[phone]"],
+    ["777\u00a0123\u00a0456", "[phone]"],
+    ["777—123—456", "[phone]"],
+    ["777 — 123 — 456", "[phone]"],
+    ["777_123_456", "[phone]"],
+    ["７７７１２３４５６", "[phone]"],
+    ["７７７ １２３ ４５６", "[phone]"],
+    ["+420 ７７７ １２３ ４５６", "[phone]"],
+    ["24.12.2026 777 123 456", "24.12.2026 [phone]"],
+    ["9:30 777 123 456", "9:30 [phone]"],
   ])("masks %j", (text, masked) => {
     expect(maskPersonalData(text)).toBe(masked);
   });
@@ -57,6 +68,11 @@ describe("maskPersonalData: phone numbers", () => {
     "123 456 78",
     "+420 777",
     "v 14:30",
+    "dort na 24.12.2026 10:00",
+    "dort na 24. 12. 2026 10:00",
+    "24.12.2026 v 9:30",
+    "1.1.2027 14:00 a 2 rohlíky",
+    "na 5.12.2026 10:00 chci 10 housek",
   ])("leaves %j alone", (text) => {
     expect(maskPersonalData(text)).toBe(text);
   });
@@ -70,6 +86,13 @@ describe("maskPersonalData: e-mail addresses", () => {
     ["Дмитрий@почта.рф", "[e-mail]"],
   ])("masks %j", (text, masked) => {
     expect(maskPersonalData(text)).toBe(masked);
+  });
+
+  it("takes linear time on a long run of address characters", () => {
+    const started = performance.now();
+    expect(maskPersonalData("a".repeat(200_000))).toBe("a".repeat(200_000));
+    expect(maskPersonalData(`${"a.".repeat(100_000)}@`)).toBe(`${"a.".repeat(100_000)}@`);
+    expect(performance.now() - started).toBeLessThan(1000);
   });
 
   it("leaves an at sign without an address", () => {

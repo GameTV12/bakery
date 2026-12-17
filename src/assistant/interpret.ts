@@ -102,6 +102,8 @@ const SEPARATOR = "; ";
 const certaintyOf = (value: number) => Math.min(100, Math.max(0, value));
 /** Keeps the last `max` of a list. */
 const lastOf = <T>(list: T[], max: number) => list.slice(-max);
+/** A request never gets more than this many cards (`pickCards`), so room is checked for no more candidates. */
+const CANDIDATES_CHECKED_MAX = PRODUCTS_PER_MESSAGE_MAX;
 const cut = (phrase: string) => phrase.slice(0, PHRASE_MAX);
 
 /** The matches of one request: known Products only, one each (the most certain), ranked by certainty. */
@@ -140,11 +142,12 @@ function roomFor(work: Work, place: "add" | "set", productId: number, quantity: 
 }
 
 /**
- * The candidates that can be had. When the best of them cannot, it becomes a notice (with what is left and
+ * The candidates that can be had, among the most certain `CANDIDATES_CHECKED_MAX` of them: a model that lists
+ * dozens of matches does not make the server search availability for each. When the best of them cannot, it becomes a notice (with what is left and
  * the next time), so the Customer is told why it is missing.
  */
 function checkRoom(work: Work, kind: Exclude<Kind, "remove">, wanted: Candidate[], quantity: number) {
-  const checked = wanted.map((candidate) => ({ candidate, ...roomFor(work, placeOf(work, kind, candidate.productId), candidate.productId, quantity) }));
+  const checked = wanted.slice(0, CANDIDATES_CHECKED_MAX).map((candidate) => ({ candidate, ...roomFor(work, placeOf(work, kind, candidate.productId), candidate.productId, quantity) }));
   const best = checked[0];
   const unavailable: Notice | null =
     best && !best.fits
@@ -361,7 +364,7 @@ export function interpretAnswer(answer: AssistantAnswer, context: Context): Inte
       }
     }
   }
-  if (rest.length > 0) notices.push({ kind: "too_many", phrases: rest.map((entry) => searchPhrase(entry, undefined, context.text)) });
+  if (rest.length > 0) notices.push({ kind: "too_many", phrases: rest.slice(0, PRODUCTS_PER_MESSAGE_MAX).map((entry) => searchPhrase(entry, undefined, context.text)) });
 
   return {
     cards,

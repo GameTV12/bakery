@@ -91,6 +91,28 @@ describe("the real Telegram client", () => {
       expect(await createTelegram({ token: TOKEN }, exact).downloadFile("a", CAP)).toHaveLength(CAP);
     });
 
+    it("stops reading a body that grows past the cap and says nothing about its size", async () => {
+      let pulled = 0;
+      let cancelled = false;
+      const endless = new ReadableStream<Uint8Array>({
+        pull(controller) {
+          if (++pulled > 100_000) return controller.close();
+          controller.enqueue(new Uint8Array(100));
+        },
+        cancel() {
+          cancelled = true;
+        },
+      });
+      const fetchFn = file(endless);
+
+      const error = (await createTelegram({ token: TOKEN }, fetchFn).downloadFile("a", CAP).catch((e: unknown) => e)) as TelegramError;
+
+      expect(error).toMatchObject({ method: "downloadFile", code: 0, description: "file too big" });
+      expect(JSON.stringify([error.message, error.stack])).not.toContain(TOKEN);
+      expect(cancelled).toBe(true);
+      expect(pulled).toBeLessThan(100);
+    });
+
     it("rejects with a TelegramError on a status that is not 200, a network error and a timeout, and never with the token", async () => {
       const missing = file("nope", { status: 404 });
       const down = vi.fn(async (url: unknown) => {

@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { dayMonthLabel, longDateLabel } from "./long-date";
 
 describe("longDateLabel", () => {
@@ -16,5 +16,22 @@ describe("dayMonthLabel", () => {
   it("writes the day and the month, as Czech does", () => {
     expect(dayMonthLabel("2026-12-08")).toBe("8. 12.");
     expect(dayMonthLabel("2026-11-24")).toBe("24. 11.");
+  });
+});
+
+describe("the formatters of the dates", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("are built once for a locale, not on every call", () => {
+    longDateLabel("2026-12-01");
+    dayMonthLabel("2026-12-01");
+    const built = vi.spyOn(Intl, "DateTimeFormat");
+
+    for (let i = 0; i < 100; i++) {
+      longDateLabel("2026-12-01");
+      dayMonthLabel("2026-12-01");
+    }
+
+    expect(built).not.toHaveBeenCalled();
   });
 });

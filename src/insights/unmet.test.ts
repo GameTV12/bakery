@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { DrizzleQueryError } from "drizzle-orm";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { unmetRequests as unmetTable } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
-import { groupUnmet, recordUnmetRequests, unmetKey, unmetRequests } from "./unmet";
+import { groupUnmet, keepUnmetRequests, recordUnmetRequests, unmetKey, unmetRequests } from "./unmet";
 
 const db = getDb();
 
@@ -88,6 +89,24 @@ describe("grouping the unmet requests", () => {
     expect(groups.map((g) => g.phrase)).toEqual(["c", "b", "d", "a"]);
   });
 
+  it("keeps the order of the rows of a group and the order of the groups when the times are equal", () => {
+    const at = "2026-12-01T10:00:00Z";
+    const groups = groupUnmet([
+      row(at, "b", { description: "b1", language: "cs" }),
+      row(at, "a", { description: "a1" }),
+      row(at, "B!", { description: "b2", language: "en" }),
+      row(at, "a.", { description: "a2" }),
+      row(at, "c", { description: "c1" }),
+    ]);
+
+    // Equal count and time: the group that came first in the rows is first; the first row of a group is its newest.
+    expect(groups.map((g) => [g.phrase, g.count, g.languages, g.descriptions])).toEqual([
+      ["b", 2, ["cs", "en"], ["b1", "b2"]],
+      ["a", 2, ["cs"], ["a1", "a2"]],
+      ["c", 1, ["cs"], ["c1"]],
+    ]);
+  });
+
   it("gives nothing for nothing", () => {
     expect(groupUnmet([])).toEqual([]);
   });
@@ -136,5 +155,49 @@ describe("storing and reading the unmet requests", () => {
       ["sushi", 1],
     ]);
     expect([...groups[0].languages].sort()).toEqual(["cs", "en"]);
+  });
+});
+
+describe("keeping the unmet requests", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("never logs the Customer's words when the write fails with a Drizzle error", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = {
+      insert: () => ({
+        values: () => {
+          throw new DrizzleQueryError(
+            'insert into "unmet_requests" ("phrase", "description") values ($1, $2)',
+            ["tajná fráze Jany", "popis s telefonem 777123456"],
+            new Error("connection terminated"),
+          );
+        },
+      }),
+    } as unknown as Parameters<typeof keepUnmetRequests>[0];
+
+    await keepUnmetRequests(db, [{ phrase: "tajná fráze Jany", description: "popis s telefonem 777123456", language: "cs" }]);
+
+    const logged = JSON.stringify(log.mock.calls);
+    expect(log).toHaveBeenCalledTimes(1);
+    expect(logged).toContain("connection terminated");
+    expect(logged).not.toContain("tajná");
+    expect(logged).not.toContain("777123456");
+    expect(logged).not.toContain("insert into");
+  });
+
+  it("logs the name of an error that has no cause, not its message", async () => {
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const db = {
+      insert: () => ({
+        values: () => {
+          throw new TypeError("phrase pizza s houbami");
+        },
+      }),
+    } as unknown as Parameters<typeof keepUnmetRequests>[0];
+
+    await keepUnmetRequests(db, [{ phrase: "pizza", description: "pizza s houbami", language: "cs" }]);
+
+    expect(JSON.stringify(log.mock.calls)).toContain("TypeError");
+    expect(JSON.stringify(log.mock.calls)).not.toContain("houbami");
   });
 });

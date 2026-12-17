@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 import { createTranslator } from "next-intl";
-import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { bakePlanVisits, bakeRunOverrides, reservations, standardSchedule, user } from "@/db/schema";
 import { now, resetClock, setNow } from "@/lib/clock";
 import cs from "../../messages/cs.json";
 import { type Catalog, insertCatalog, insertReservation, type NewRow } from "../../tests/support/reservation-rows";
-import { bakePlan } from "./service";
+import { bakePlan, bakePlans } from "./service";
 import { lastPlanVisit, recordPlanVisit } from "./visits";
 
 const db = getDb();
@@ -138,6 +138,43 @@ describe("a run's numbers", () => {
     setNow("2026-12-05T10:00:00+01:00");
 
     expect(await run("14:30")).toMatchObject({ total: 68, counter: 60, reserved: 8, locked: true });
+  });
+});
+
+describe("the plans of several days", () => {
+  const DAYS = ["2026-12-01", "2026-12-02", "2026-12-03"];
+
+  it("gives the same plans as asking day by day, in the order of the dates", async () => {
+    await schedule(rohlik, "06:00", 100, [2, 3, 4]);
+    await schedule(kolac, "14:30", 20, [2, 4]);
+    await reserve({ ovenTime: "06:00", items: [[rohlik, 8, 450]], at: "09:00" });
+    await reserve({ ovenTime: "14:30", items: [[kolac, 3, 2500]], at: "09:00", cancelledAtTime: "09:30", status: "cancelled" });
+    await reserve({ ovenTime: "06:00", items: [[rohlik, 5, 450]], at: "09:00", pickupDate: "2026-12-03" });
+    await db.insert(bakeRunOverrides).values({ productId: rohlik, bakeDate: "2026-12-02", ovenTime: "06:00", counterStock: 7, cutoffHours: null });
+
+    const together = await bakePlans(db, DAYS);
+
+    expect(together.map((p) => p.date)).toEqual(DAYS);
+    expect(together).toEqual(await Promise.all(DAYS.map((d) => bakePlan(db, d))));
+    expect(together[1].runs[0]).toMatchObject({ total: 7, counter: 7 });
+    expect(together[2].runs[0]).toMatchObject({ total: 105, reserved: 5 });
+  });
+
+  it("asks the database as often for 13 days as for 1", async () => {
+    await schedule(rohlik, "06:00", 100, [1, 2, 3, 4, 5, 6, 7]);
+    const spy = vi.spyOn(db, "select");
+    await bakePlans(db, [DAY]);
+    const one = spy.mock.calls.length;
+    spy.mockClear();
+
+    await bakePlans(db, Array.from({ length: 13 }, (_, i) => `2026-12-${String(i + 1).padStart(2, "0")}`));
+
+    expect(spy.mock.calls.length).toBe(one);
+    spy.mockRestore();
+  });
+
+  it("is empty for no dates", async () => {
+    expect(await bakePlans(db, [])).toEqual([]);
   });
 });
 

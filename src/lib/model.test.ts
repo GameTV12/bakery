@@ -49,6 +49,14 @@ describe("the gateway model", () => {
     });
   });
 
+  it("limits the length of the answer, so a looping model stops billing long before the timeout", async () => {
+    const provider = providerAnswering('{"title":"Hello","tags":[]}');
+
+    await createGatewayModel({ model: provider }).generate(call);
+
+    expect(provider.doGenerateCalls[0].maxOutputTokens).toBe(4096);
+  });
+
   it("sends the messages in their order and roles", async () => {
     const provider = providerAnswering('{"title":"Hello","tags":[]}');
 

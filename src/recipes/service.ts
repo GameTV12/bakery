@@ -5,7 +5,7 @@
  */
 
 import { asc, eq } from "drizzle-orm";
-import { bakePlan } from "@/bake-plan/service";
+import { bakePlans } from "@/bake-plan/service";
 import type { Database } from "@/db/client";
 import { MENU_ORDER } from "@/db/menu";
 import { categories, products, recipeIngredients } from "@/db/schema";
@@ -103,7 +103,7 @@ export async function shoppingList(
   { from, days, locale = DEFAULT_LOCALE }: { from: string; days: number; locale?: Locale },
 ): Promise<ShoppingListView> {
   const dates = Array.from({ length: days }, (_, i) => addDays(from, i));
-  const plans = await Promise.all(dates.map((date) => bakePlan(db, date, { locale })));
+  const plans = await bakePlans(db, dates, { locale });
   const piecesOf = new Map<number, number>();
   for (const plan of plans) for (const run of plan.runs) piecesOf.set(run.productId, (piecesOf.get(run.productId) ?? 0) + run.total);
 

@@ -85,13 +85,15 @@ export async function overview(
     .orderBy(...MENU_ORDER);
   const menuOrder = new Map(menu.map((p, i) => [p.id, { madeToOrder: p.madeToOrder, order: i }]));
 
-  const byDate = new Map<string, OverviewDay>();
+  // Per day, its Products by id too, so that an item finds its Product without a scan.
+  const byDate = new Map<string, { day: OverviewDay; product: Map<number, OverviewDay["products"][number]> }>();
   for (const [index, view] of views.entries()) {
-    let day = byDate.get(view.pickupDate);
-    if (!day) {
-      day = { date: view.pickupDate, products: [], reservations: [] };
-      byDate.set(view.pickupDate, day);
+    let entry = byDate.get(view.pickupDate);
+    if (!entry) {
+      entry = { day: { date: view.pickupDate, products: [], reservations: [] }, product: new Map() };
+      byDate.set(view.pickupDate, entry);
     }
+    const { day, product: dayProducts } = entry;
     const items = view.items.map((i) => ({
       name: i.name,
       quantity: i.quantity,
@@ -110,20 +112,22 @@ export async function overview(
     });
 
     for (const item of view.items) {
-      const known = day.products.find((p) => p.productId === item.productId);
+      const known = dayProducts.get(item.productId);
       if (known) known.pieces += item.quantity;
       else {
-        day.products.push({
+        const added = {
           productId: item.productId,
           name: item.name,
           madeToOrder: menuOrder.get(item.productId)?.madeToOrder ?? false,
           pieces: item.quantity,
-        });
+        };
+        day.products.push(added);
+        dayProducts.set(item.productId, added);
       }
     }
   }
 
-  const days = [...byDate.values()].sort((a, b) => a.date.localeCompare(b.date));
+  const days = [...byDate.values()].map((e) => e.day).sort((a, b) => a.date.localeCompare(b.date));
   for (const day of days) {
     day.products.sort((a, b) => (menuOrder.get(a.productId)?.order ?? 0) - (menuOrder.get(b.productId)?.order ?? 0));
   }

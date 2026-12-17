@@ -229,7 +229,7 @@ export const reservations = pgTable(
   "reservations",
   {
     id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
-    /** "R-" and 4 digits, unique among open Reservations. */
+    /** "R-" and 4 digits, unique among the open Reservations of one pickup day. */
     pickupCode: text("pickup_code").notNull(),
     status: reservationStatus("status").notNull(),
     paymentState: paymentState("payment_state").notNull().default("unpaid"),
@@ -262,9 +262,21 @@ export const reservations = pgTable(
   },
   (t) => [
     check("reservations_pickup_time_format", sql`${t.pickupTime} ~ ${sql.raw(HH_MM)}`),
+    // A No-show stays open in the database, so the code is unique per pickup day: a No-show holds its code only on its
+    // own (past) day. Two open Reservations of one day can never share a code.
     uniqueIndex("reservations_open_pickup_code_unique")
-      .on(t.pickupCode)
+      .on(t.pickupCode, t.pickupDate)
       .where(sql`${t.status} IN ('pending', 'confirmed')`),
+    // The desk's day list (`listDay`) and the Bake Plan walk Reservations by pickup day, in this order.
+    index("reservations_pickup_idx").on(t.pickupDate, t.pickupTime, t.id),
+    // The trust rule (`standingOf`) looks up a Customer's history by phone, Telegram account or signed-in user.
+    index("reservations_customer_phone_idx").on(t.customerPhone),
+    index("reservations_telegram_user_id_idx")
+      .on(t.telegramUserId)
+      .where(sql`${t.telegramUserId} IS NOT NULL`),
+    index("reservations_user_id_idx")
+      .on(t.userId)
+      .where(sql`${t.userId} IS NOT NULL`),
   ],
 );
 
@@ -349,6 +361,8 @@ export const reservationItems = pgTable(
     check("reservation_items_quantity_positive", sql`${t.quantity} > 0`),
     check("reservation_items_oven_time_format", sql`${t.ovenTime} ~ ${sql.raw(HH_MM)}`),
     uniqueIndex("reservation_items_reservation_product_unique").on(t.reservationId, t.productId),
+    // The availability, the Bake Plan and the menu read the items of a bake date and later.
+    index("reservation_items_bake_date_idx").on(t.bakeDate),
   ],
 );
 

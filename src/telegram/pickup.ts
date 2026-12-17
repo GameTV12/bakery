@@ -5,7 +5,7 @@
  */
 
 import { loadAvailabilityInput } from "@/db/availability";
-import { type AvailabilityInput, bookableDates, type CartLine, fittingTimes } from "@/lib/availability";
+import { type AvailabilityInput, bookableDates, type CartLine, fittingTimes, fitsAt, hasFittingTime } from "@/lib/availability";
 import { choosePickup, keepProducts } from "@/lib/cart";
 import { now } from "@/lib/clock";
 import type { InlineKeyboard } from "@/lib/telegram";
@@ -38,7 +38,7 @@ export async function loadPickupInput(chat: Chat): Promise<PickupInput | null> {
 
 /** The days that the whole cart can be picked up on, one in a row; a sentence without buttons when there are none. */
 export function daysView(chat: Chat, { input, lines }: PickupInput): View {
-  const days = bookableDates(input).filter((date) => fittingTimes(input, lines, date).length > 0);
+  const days = bookableDates(input).filter((date) => hasFittingTime(input, lines, date));
   if (days.length === 0) return { text: chat.texts.noPickup };
   return {
     text: chat.texts.pickDay,
@@ -105,7 +105,7 @@ export async function timePress(chat: Chat, messageId: number | null, press: Ext
     (cart) => {
       const lines = cart.carts[0]?.lines ?? [];
       if (lines.length === 0) outcome = { kind: "empty" };
-      else if (!fittingTimes(input, lines, press.date).includes(press.time)) outcome = { kind: "unfit", lines };
+      else if (!fitsAt(input, lines, pickup)) outcome = { kind: "unfit", lines };
       else outcome = { kind: "chosen" };
       return { cart: outcome.kind === "chosen" ? choosePickup(cart, 0, pickup) : cart, toast: "" };
     },

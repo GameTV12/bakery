@@ -11,6 +11,12 @@ export const fits = (text: string, max: number): boolean => text.length >= 1 && 
 /**
  * A name and a description are one line. A browser sends the line breaks of a textarea as CRLF; each
  * one, with the spaces around it, becomes one space, and the ends are trimmed. So a pasted line break
- * breaks nothing on the menu and does not make the Czech text look changed.
+ * breaks nothing on the menu and does not make the Czech text look changed. Linear: it splits at the breaks
+ * instead of matching the spaces around them, which a long run of spaces would make quadratic.
  */
-export const oneLine = (text: string): string => text.replace(/\s*[\r\n\u2028\u2029]\s*/g, " ").trim();
+export const oneLine = (text: string): string =>
+  text
+    .split(/[\r\n\u2028\u2029]/)
+    .map((piece) => piece.trim())
+    .filter((piece) => piece !== "")
+    .join(" ");

@@ -844,7 +844,7 @@ describe("taking turns with another change of one day", () => {
     let clearing: ReturnType<typeof clearDayStock> | undefined;
 
     await db.transaction(async (tx) => {
-      await lockBakeRuns(tx, [rohlik], [TOMORROW]);
+      await lockBakeRuns(tx, [{ productId: rohlik, date: TOMORROW }]);
       clearing = clearDayStock(db, { productId: rohlik, date: TOMORROW, ovenTime: "14:30" }); // waits for the lock
       await tx.delete(bakeRunOverrides).where(eq(bakeRunOverrides.productId, rohlik)); // someone else got there first
       await new Promise((resolve) => setTimeout(resolve, 100));
@@ -861,7 +861,7 @@ describe("taking turns with Reservations", () => {
 
     await db.transaction(async (tx) => {
       // A Reservation holds the lock of the run's day while it is made ...
-      await lockBakeRuns(tx, [rohlik], [TODAY]);
+      await lockBakeRuns(tx, [{ productId: rohlik, date: TODAY }]);
       removal = removeRun(db, id); // ... so the removal has to wait for it ...
       const [made] = await tx
         .insert(reservations)

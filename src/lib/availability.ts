@@ -47,6 +47,11 @@ export type ReservedItem = {
 
 export type OpeningHours = { opensAt: string; closesAt: string };
 
+/**
+ * What the availability rules read. `schedule`, `reserved` and `overrides` are treated as immutable: the rules index
+ * each array once and keep the index by the array itself, so a caller that changes one in place sees stale answers.
+ * Make a new array instead.
+ */
 export type AvailabilityInput = OpeningHours & {
   schedule: ScheduleEntry[];
   reserved: ReservedItem[];
@@ -64,29 +69,64 @@ function toTime(minutes: number): string {
   return `${String(Math.floor(minutes / 60)).padStart(2, "0")}:${String(minutes % 60).padStart(2, "0")}`;
 }
 
-/** The pickup times of a day: from opening to 15 minutes before closing, in 15-minute steps. */
-export function pickupTimes(hours: OpeningHours): string[] {
-  const times: string[] = [];
-  for (let m = minutesOf(hours.opensAt); m + SLOT_MINUTES <= minutesOf(hours.closesAt); m += SLOT_MINUTES) {
-    times.push(toTime(m));
+/** The pickup times of each opening hours, by "opensAt|closesAt": a handful of entries at most. */
+const pickupTimesMemo = new Map<string, readonly string[]>();
+
+function cachedPickupTimes(hours: OpeningHours): readonly string[] {
+  const key = `${hours.opensAt}|${hours.closesAt}`;
+  let times = pickupTimesMemo.get(key);
+  if (!times) {
+    const built: string[] = [];
+    for (let m = minutesOf(hours.opensAt); m + SLOT_MINUTES <= minutesOf(hours.closesAt); m += SLOT_MINUTES) {
+      built.push(toTime(m));
+    }
+    times = Object.freeze(built);
+    if (pickupTimesMemo.size >= 20) pickupTimesMemo.clear();
+    pickupTimesMemo.set(key, times);
   }
   return times;
 }
 
+/** The pickup times of a day: from opening to 15 minutes before closing, in 15-minute steps. */
+export function pickupTimes(hours: OpeningHours): string[] {
+  return [...cachedPickupTimes(hours)];
+}
+
 export function isPickupTime(time: string, hours: OpeningHours): boolean {
-  return pickupTimes(hours).includes(time);
+  return cachedPickupTimes(hours).includes(time);
 }
 
 /** The days a Customer can pick up on: today in Prague and the 13 days after it. */
 export function bookableDates(input: Pick<AvailabilityInput, "now">): string[] {
-  const today = pragueDate(input.now);
-  return Array.from({ length: BOOKABLE_DAYS }, (_, i) => addDays(today, i));
+  return [...cachedBookable(todayOf(input.now)).list];
+}
+
+/** The bookable days from one Prague "today", in order and as a Set; a few entries at most. */
+const bookableMemo = new Map<string, { list: readonly string[]; set: ReadonlySet<string> }>();
+
+/** The Prague date of the last `now` asked about: every check of one request asks about the same instant. */
+let lastNow: { at: number; date: string } | undefined;
+function todayOf(now: Date): string {
+  const at = now.getTime();
+  if (lastNow?.at !== at) lastNow = { at, date: pragueDate(now) };
+  return lastNow.date;
+}
+
+function cachedBookable(today: string) {
+  let known = bookableMemo.get(today);
+  if (!known) {
+    const list = Object.freeze(Array.from({ length: BOOKABLE_DAYS }, (_, i) => addDays(today, i)));
+    known = { list, set: new Set(list) };
+    if (bookableMemo.size >= 20) bookableMemo.clear();
+    bookableMemo.set(today, known);
+  }
+  return known;
 }
 
 /** A valid slot on one of the next 14 Prague dates that is not in the past. */
 export function isBookable(input: AvailabilityInput, pickup: Pickup): boolean {
   return (
-    bookableDates(input).includes(pickup.date) &&
+    cachedBookable(todayOf(input.now)).set.has(pickup.date) &&
     isPickupTime(pickup.time, input) &&
     pragueInstant(pickup.date, pickup.time) >= input.now
   );
@@ -110,11 +150,65 @@ export function servingRun<T extends { weekdays: number[]; ovenTime: string }>(
   return latest;
 }
 
+const runKey = (productId: number, bakeDate: string, ovenTime: string) => `${productId}|${bakeDate}|${ovenTime}`;
+
+/** An index of an array, kept by the array itself (see `AvailabilityInput`: the arrays are immutable). */
+function indexOf<A extends object, I>(cache: WeakMap<A, I>, source: A, build: (source: A) => I): I {
+  let index = cache.get(source);
+  if (!index) {
+    index = build(source);
+    cache.set(source, index);
+  }
+  return index;
+}
+
+/** The first override row of each run wins, as `find` would pick it. */
+const overrideIndexes = new WeakMap<RunOverride[], Map<string, RunOverride>>();
+function overrideIndex(overrides: RunOverride[]): Map<string, RunOverride> {
+  return indexOf(overrideIndexes, overrides, (rows) => {
+    const index = new Map<string, RunOverride>();
+    for (const o of rows) {
+      const key = runKey(o.productId, o.bakeDate, o.ovenTime);
+      if (!index.has(key)) index.set(key, o);
+    }
+    return index;
+  });
+}
+
+/** The entries of each Product, in the order of the schedule. */
+const entryIndexes = new WeakMap<ScheduleEntry[], Map<number, ScheduleEntry[]>>();
+function entriesByProduct<T extends ScheduleEntry>(schedule: T[]): Map<number, T[]> {
+  const index = indexOf(entryIndexes, schedule, (rows) => {
+    const byProduct = new Map<number, ScheduleEntry[]>();
+    for (const e of rows) {
+      const group = byProduct.get(e.productId);
+      if (group) group.push(e);
+      else byProduct.set(e.productId, [e]);
+    }
+    return byProduct;
+  });
+  // The groups hold the very entries of `schedule`, so they are `T`s.
+  return index as Map<number, T[]>;
+}
+
+/** The reserved items of each run, by "productId|bakeDate|ovenTime". */
+const reservedIndexes = new WeakMap<ReservedItem[], Map<string, ReservedItem[]>>();
+function reservedIndex(reserved: ReservedItem[]): Map<string, ReservedItem[]> {
+  return indexOf(reservedIndexes, reserved, (rows) => {
+    const index = new Map<string, ReservedItem[]>();
+    for (const item of rows) {
+      const key = runKey(item.productId, item.bakeDate, item.ovenTime);
+      const group = index.get(key);
+      if (group) group.push(item);
+      else index.set(key, [item]);
+    }
+    return index;
+  });
+}
+
 /** The entry with the numbers of that day: its own Counter Stock and Cutoff when the day has them, otherwise the entry itself. */
 export function runOfDay<T extends ScheduleEntry>(entry: T, date: string, overrides: RunOverride[]): T {
-  const own = overrides.find(
-    (o) => o.productId === entry.productId && o.bakeDate === date && o.ovenTime === entry.ovenTime,
-  );
+  const own = overrideIndex(overrides).get(runKey(entry.productId, date, entry.ovenTime));
   if (!own) return entry;
   return { ...entry, counterStock: own.counterStock, cutoffHours: own.cutoffHours ?? entry.cutoffHours };
 }
@@ -126,8 +220,9 @@ export function runOfDay<T extends ScheduleEntry>(entry: T, date: string, overri
  * `servingRun` and give it the day's numbers with `runOfDay`, so the two cannot disagree.
  */
 export function runsOn<T extends ScheduleEntry>(schedule: T[], date: string, overrides: RunOverride[]): T[] {
+  const byProduct = entriesByProduct(schedule);
   return schedule
-    .filter((e) => servingRun(schedule.filter((other) => other.productId === e.productId), date, e.ovenTime) === e)
+    .filter((e) => servingRun(byProduct.get(e.productId)!, date, e.ovenTime) === e)
     .map((e) => runOfDay(e, date, overrides));
 }
 
@@ -152,16 +247,14 @@ export function cutoffAt(date: string, ovenTime: string, cutoffHours: number): D
 
 /** The Bake Run that serves this pickup for a Product, or null when it has none. */
 export function runFor(input: AvailabilityInput, productId: number, pickup: Pickup): RunState | null {
-  const entries = input.schedule.filter((e) => e.productId === productId);
-  const serving = servingRun(entries, pickup.date, pickup.time);
+  const serving = servingRun(entriesByProduct(input.schedule).get(productId) ?? [], pickup.date, pickup.time);
   if (!serving) return null;
   const run = runOfDay(serving, pickup.date, input.overrides);
 
   const cutoff = cutoffAt(pickup.date, run.ovenTime, run.cutoffHours);
   let reservedBeforeCutoff = 0;
   let reservedAfterCutoff = 0;
-  for (const item of input.reserved) {
-    if (item.productId !== productId || item.bakeDate !== pickup.date || item.ovenTime !== run.ovenTime) continue;
+  for (const item of reservedIndex(input.reserved).get(runKey(productId, pickup.date, run.ovenTime)) ?? []) {
     // The Cutoff moment itself counts as after.
     if (item.reservedAt < cutoff) reservedBeforeCutoff += item.quantity;
     else reservedAfterCutoff += item.quantity;
@@ -199,8 +292,8 @@ export function earliestPickup(input: AvailabilityInput, lines: CartLine[], from
   const fromInstant = from ? pragueInstant(from.date, from.time) : undefined;
   const floor = fromInstant && fromInstant > input.now ? fromInstant : input.now;
   const floorDate = pragueDate(floor);
-  const times = pickupTimes(input);
-  for (const date of bookableDates(input)) {
+  const times = cachedPickupTimes(input);
+  for (const date of cachedBookable(todayOf(input.now)).list) {
     if (date < floorDate) continue;
     for (const time of times) {
       // Only the floor's own day needs the instant check: every later day is after it.
@@ -211,16 +304,23 @@ export function earliestPickup(input: AvailabilityInput, lines: CartLine[], from
   return null;
 }
 
+/** Is this pickup bookable and does every line fit into the run that serves it? */
+export function fitsAt(input: AvailabilityInput, lines: CartLine[], pickup: Pickup): boolean {
+  return isBookable(input, pickup) && linesFit(input, lines, pickup);
+}
+
+/** Does the day have a time at which every line can be reserved? Stops at the first one. */
+export function hasFittingTime(input: AvailabilityInput, lines: CartLine[], date: string): boolean {
+  return cachedPickupTimes(input).some((time) => fitsAt(input, lines, { date, time }));
+}
+
 /**
  * The times of one day at which every line can be reserved: the slot is bookable and each line's run has room for
  * its quantity. Without lines every bookable time of the day. Empty for a day that cannot be booked. Phone entry
  * uses it to mark the times that do not fit.
  */
 export function fittingTimes(input: AvailabilityInput, lines: CartLine[], date: string): string[] {
-  return pickupTimes(input).filter((time) => {
-    const pickup = { date, time };
-    return isBookable(input, pickup) && linesFit(input, lines, pickup);
-  });
+  return cachedPickupTimes(input).filter((time) => fitsAt(input, lines, { date, time }));
 }
 
 export type LinePlan = {

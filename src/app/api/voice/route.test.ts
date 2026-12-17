@@ -79,6 +79,21 @@ describe("POST /api/voice", () => {
     expect(speech.calls).toEqual([]);
   });
 
+  it.each(["cross-site", "same-site", "none"])(
+    "answers 403 for a request that the browser says is not from this site (%s), before the rate limit, and never calls Deepgram",
+    async (site) => {
+      const response = await clip("3s.ogg", { headers: { "sec-fetch-site": site } });
+
+      expect([response.status, await response.json()]).toEqual([403, { error: "forbidden" }]);
+      expect(speech.calls).toEqual([]);
+      expect(await db.select().from(rateLimitHits)).toEqual([]);
+    },
+  );
+
+  it("answers a clip from the same origin", async () => {
+    expect((await clip("3s.ogg", { headers: { "sec-fetch-site": "same-origin" } })).status).toBe(200);
+  });
+
   it("answers 413 from the content-length alone, without reading the body", async () => {
     let pulled = false;
     // A queue of 0: the stream is pulled only when somebody reads it.

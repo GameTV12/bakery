@@ -3,6 +3,7 @@ import { getDb } from "@/db/client";
 import { telegramChats, unmetRequests } from "@/db/schema";
 import { answer, match, request, scripted } from "../../tests/support/assistant";
 import { callsOf, jana, press, pressOf, recorded, say, setUpBot, shown, toasts, tom, until, webhook } from "../../tests/support/telegram";
+import { TEXT_MAX } from "./limits";
 
 const bot = setUpBot();
 
@@ -297,18 +298,21 @@ describe("a conversation that was stored in a state the bot cannot read", () => 
   });
 });
 
-describe("a reply and its notices that are longer than a message can be", () => {
-  it("are cut to 4,096 characters, ending in an ellipsis", async () => {
-    // More than 10 named Products: the notice lists what is left for the next message, up to 80 characters each.
-    const requests = Array.from({ length: 70 }, (_, i) => request(i + 1, "new", `${"slovo ".repeat(14)}${String(i).padStart(2, "0")}`));
+describe("a message that names more Products than one message can answer", () => {
+  it("gets one message, whose notice lists 10 of the remaining phrases and is within the limit of a message", async () => {
+    const phrase = (i: number) => `zboží ${String(i).padStart(2, "0")}`;
+    const requests = Array.from({ length: 70 }, (_, i) => request(i + 1, "new", phrase(i)));
     bot.useModel(scripted(answer({ reply: "Hledám.", requests })));
 
     await say("hodně věcí");
 
-    const [text] = shown(bot.telegram).map((s) => s.text);
-    expect(text.length).toBe(4096);
-    expect(text.startsWith("Hledám.\n\n")).toBe(true);
-    expect(text.endsWith("…")).toBe(true);
+    const texts = shown(bot.telegram).map((s) => s.text);
+    expect(texts).toHaveLength(1);
+    expect(texts[0].length).toBeLessThanOrEqual(TEXT_MAX);
+    expect(texts[0].startsWith("Hledám.\n\n")).toBe(true);
+    // The first 10 are answered; the notice lists the next 10 of the 60 that are left, and no others.
+    const [, listed] = texts[0].match(/Zbytek \(([^)]*)\)/) ?? [];
+    expect(listed?.split(", ")).toEqual(Array.from({ length: 10 }, (_, i) => phrase(i + 10)));
   });
 });
 

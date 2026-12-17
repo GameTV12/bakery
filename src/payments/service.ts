@@ -138,15 +138,17 @@ export async function startCardPayment(
  * (and not a No-show), unpaid and the amount is its total: it is paid and a pending one is confirmed (a Customer with
  * No-shows too). Any other payment (the Reservation was cancelled, picked up, is a No-show, was paid by another payment, or
  * the amount is wrong) leaves the Reservation's status alone and is refunded, right after the transaction. When that
- * refund fails this throws, so the webhook answers 500 and Stripe delivers it again.
+ * refund fails this throws, so the webhook answers 500 and Stripe delivers it again. A payment for a Reservation that does
+ * not exist (a reseed deleted it, and its payments with it) is refunded straight from its PaymentIntent, also after
+ * the transaction and also throwing when that fails; `refund` treats "already refunded" as done, so a repeat is safe.
  */
 export async function recordPayment(db: Database, card: CardPayments, payment: NewPayment): Promise<void> {
   const at = now();
-  const toRefund = await db.transaction(async (tx): Promise<number | null> => {
+  const toRefund = await db.transaction(async (tx): Promise<number | "orphan" | null> => {
     const [reservation] = await tx.select().from(reservations).where(eq(reservations.id, payment.reservationId)).for("update");
     if (!reservation) {
       log("a payment for a Reservation that does not exist");
-      return null;
+      return "orphan";
     }
 
     const [inserted] = await tx
@@ -172,7 +174,12 @@ export async function recordPayment(db: Database, card: CardPayments, payment: N
     return takes ? null : inserted.id;
   });
 
-  if (toRefund !== null) await refundPayment(db, card, toRefund);
+  if (toRefund === "orphan") {
+    // Nothing is stored for it: the Customer's money goes back from Stripe's own record.
+    if (payment.paymentIntentId) await card.refund(payment.paymentIntentId);
+  } else if (toRefund !== null) {
+    await refundPayment(db, card, toRefund);
+  }
 }
 
 /**
@@ -248,12 +255,18 @@ export async function markRefundFailed(db: Database, refundId: string): Promise<
 
 /**
  * The success page asks Stripe about the session in its address, in case the webhook is slow. Nothing goes to Stripe
- * unless the session id looks like one and the token is a real Reservation's; the session must be that Reservation's and be paid.
+ * unless the session id looks like one, the token is a real Reservation's and the id is the session stored on it (any
+ * visitor can put any id in the address); the session must be that Reservation's and be paid.
  */
 export async function confirmCardPayment(db: Database, card: CardPayments, accessToken: string, sessionId: string): Promise<void> {
   if (!SESSION_ID.test(sessionId) || !isAccessToken(accessToken)) return;
-  const [row] = await db.select({ id: reservations.id }).from(reservations).where(eq(reservations.accessToken, accessToken.toLowerCase()));
-  if (!row) return;
+  const [row] = await db
+    .select({ id: reservations.id, checkoutSessionId: reservations.checkoutSessionId })
+    .from(reservations)
+    .where(eq(reservations.accessToken, accessToken.toLowerCase()));
+  // The success URL always carries the stored id, and the webhook records every other session: anything else is not worth
+  // a call to Stripe, whose rate limit real payments and refunds share.
+  if (!row || row.checkoutSessionId !== sessionId) return;
   const checkout = await card.getCheckout(sessionId);
   if (checkout.reservationId !== row.id || !checkout.paid) return;
   await recordPayment(db, card, {

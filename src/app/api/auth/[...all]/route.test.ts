@@ -5,7 +5,8 @@ import { getDb } from "@/db/client";
 import { user } from "@/db/schema";
 import { POST } from "./route";
 
-// Staff accounts come from the seed. There is no way to make one through the mounted handler.
+// Staff accounts come from the seed. There is no way to make one through the mounted handler: the endpoint is not
+// served over HTTP at all (see DISABLED_PATHS in src/lib/auth.ts), and sign-up is off behind it as well.
 describe("POST /api/auth/sign-up/email", () => {
   it("is refused and creates no user", async () => {
     const email = "newcomer@bakery8.test";
@@ -17,9 +18,7 @@ describe("POST /api/auth/sign-up/email", () => {
       }),
     );
 
-    // Better Auth answers EMAIL_PASSWORD_SIGN_UP_DISABLED.
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({ code: "EMAIL_PASSWORD_SIGN_UP_DISABLED" });
+    expect(response.status).toBe(404);
     expect(await getDb().select().from(user).where(eq(user.email, email))).toEqual([]);
   });
 });

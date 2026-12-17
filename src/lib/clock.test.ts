@@ -124,6 +124,24 @@ describe("clock", () => {
     it("takes the earlier instant for a time that happens twice", () => {
       expect(pragueInstant("2026-10-25", "02:30").toISOString()).toBe("2026-10-25T00:30:00.000Z");
     });
+
+    it("falls back to the winter-time reading for a time that does not exist (02:30 on 2026-03-29)", () => {
+      expect(pragueInstant("2026-03-29", "02:30").toISOString()).toBe("2026-03-29T01:30:00.000Z");
+    });
+
+    it("returns equal but separate Date objects on repeated calls", () => {
+      const first = pragueInstant("2026-12-01", "10:00");
+      const second = pragueInstant("2026-12-01", "10:00");
+      expect(second).toEqual(first);
+      expect(second).not.toBe(first);
+      first.setTime(0);
+      expect(pragueInstant("2026-12-01", "10:00").toISOString()).toBe("2026-12-01T09:00:00.000Z");
+    });
+
+    it("keeps answering right after many different times (the memo is bounded)", () => {
+      for (let day = 0; day < 6_000; day++) pragueInstant(addDays("2026-01-01", day % 700), `${String(day % 24).padStart(2, "0")}:${String(day % 60).padStart(2, "0")}`);
+      expect(pragueInstant("2026-07-15", "14:30").toISOString()).toBe("2026-07-15T12:30:00.000Z");
+    });
   });
 
   describe("calendar helpers", () => {
@@ -170,6 +188,11 @@ describe("clock", () => {
       for (const text of ["2026-02-30", "2027-02-29", "2026-13-01", "2026-12-1", "1.12.2026", "", "tomorrow"]) {
         expect(isCalendarDate(text), text).toBe(false);
       }
+    });
+
+    it("refuses year 0000: a valid JS date that Postgres does not have", () => {
+      expect(isCalendarDate("0000-06-15")).toBe(false);
+      expect(isCalendarDate("0001-01-01")).toBe(true);
     });
   });
 });

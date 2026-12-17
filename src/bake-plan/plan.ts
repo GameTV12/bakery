@@ -65,6 +65,15 @@ export function planDay(input: {
   // Array.sort is stable, so equal oven times keep the menu order the caller passed.
   entries.sort((a, b) => a.ovenTime.localeCompare(b.ovenTime));
 
+  // The items of each run, in their order (a run is a Product and an oven time).
+  const itemsOfRun = new Map<string, PlanItem[]>();
+  for (const item of items) {
+    const key = `${item.productId}|${item.ovenTime}`;
+    const own = itemsOfRun.get(key);
+    if (own) own.push(item);
+    else itemsOfRun.set(key, [item]);
+  }
+
   const newIds = new Set<number>();
   const cancelledIds = new Set<number>();
   const runs: PlanRun[] = [];
@@ -75,8 +84,7 @@ export function planDay(input: {
     let reserved = 0;
     let newPieces = 0;
 
-    for (const item of items) {
-      if (item.productId !== entry.productId || item.ovenTime !== entry.ovenTime) continue;
+    for (const item of itemsOfRun.get(`${entry.productId}|${entry.ovenTime}`) ?? []) {
       // After the Cutoff the run is fixed: a Reservation made later takes from the counter, and one
       // cancelled later does not shrink the run (its pieces go back to the counter). The Cutoff
       // moment itself counts as after.

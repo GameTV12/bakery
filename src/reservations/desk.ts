@@ -72,15 +72,17 @@ export async function loadDeskReservations(
   const payments = await paidWith(db, rows.filter((row) => row.paymentState === "paid").map((row) => row.id));
   const closesAt = await loadClosesAt(db);
   const at = now();
+
+  // The items of each Reservation, in the order of the query (item id); one pass, not one filter per row.
+  const itemsOf = new Map<number, DeskReservation["items"]>();
+  for (const { reservationId, productId, name, quantity, unitPriceMinor } of items) {
+    const item = { productId, name: localize(name, locale), quantity, unitPriceMinor };
+    const own = itemsOf.get(reservationId);
+    if (own) own.push(item);
+    else itemsOf.set(reservationId, [item]);
+  }
   return rows.map((row): DeskReservation => {
-    const own = items
-      .filter((i) => i.reservationId === row.id)
-      .map(({ productId, name, quantity, unitPriceMinor }) => ({
-        productId,
-        name: localize(name, locale),
-        quantity,
-        unitPriceMinor,
-      }));
+    const own = itemsOf.get(row.id) ?? [];
     return {
       id: row.id,
       pickupCode: row.pickupCode,

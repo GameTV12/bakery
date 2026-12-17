@@ -165,17 +165,76 @@ describe("the providers", () => {
   });
 });
 
+// The mounted handler answers every endpoint of Better Auth. The app calls all but a few of them server-side through
+// `auth.api.*`, which `disabledPaths` does not touch, so over HTTP only these are open.
+const OPEN_OVER_HTTP = ["/error", "/ok", "/get-session", "/sign-out", "/sign-in/social"];
+
+describe("the endpoints over HTTP", () => {
+  it("are all disabled, except the ones that the sign-in flows use", () => {
+    const real = createAuth(
+      db,
+      createRealIdentity(db, {
+        GOOGLE_CLIENT_ID: "google-id",
+        GOOGLE_CLIENT_SECRET: "google-secret",
+        TELEGRAM_LOGIN_CLIENT_ID: "8123456789",
+        TELEGRAM_LOGIN_CLIENT_SECRET: "telegram-secret",
+      }),
+    );
+    const paths = Object.values(real.api as unknown as Record<string, { path?: string }>)
+      .map((endpoint) => endpoint.path)
+      // Server-only endpoints have no path. A path with a parameter is the callback of a provider.
+      .filter((path): path is string => typeof path === "string" && !/[:*]/.test(path));
+    expect(paths).toContain("/sign-in/social");
+
+    // Exact in both directions: a new endpoint is open or disabled, and an entry that is no endpoint any more is stale.
+    const disabled = real.options.disabledPaths ?? [];
+    expect(paths.filter((path) => !OPEN_OVER_HTTP.includes(path) && !disabled.includes(path))).toEqual([]);
+    expect(disabled.filter((path) => !paths.includes(path))).toEqual([]);
+    expect(OPEN_OVER_HTTP.filter((path) => !paths.includes(path))).toEqual([]);
+    expect(OPEN_OVER_HTTP.filter((path) => disabled.includes(path))).toEqual([]);
+  });
+
+  it("answer 404 for the ones that leak or change other people's data, and change nothing", async () => {
+    await db.insert(user).values({ id: "owner-1", name: "Owner", email: "owner@bakery.test", emailVerified: true, role: "owner" });
+    const { cookie } = await signInWith(auth, "google");
+    const before = await db.select().from(session);
+
+    const get = await auth.handler(new Request(`${BASE_URL}/api/auth/list-sessions`, { headers: { cookie } }));
+    expect(get.status).toBe(404);
+
+    for (const [path, body] of [
+      ["update-user", { name: "Renamed" }],
+      ["change-password", { currentPassword: "x", newPassword: "another-long-password", revokeOtherSessions: true }],
+      ["revoke-sessions", {}],
+    ] as const) {
+      const response = await auth.handler(
+        new Request(`${BASE_URL}/api/auth/${path}`, {
+          method: "POST",
+          headers: { "content-type": "application/json", origin: BASE_URL, cookie },
+          body: JSON.stringify(body),
+        }),
+      );
+      expect(response.status).toBe(404);
+    }
+    expect((await users()).map((row) => row.name).sort()).toEqual(["Gustav Testovací", "Owner"]);
+    expect(await db.select().from(session)).toEqual(before);
+    expect((await sessionOf(cookie))?.user.name).toBe("Gustav Testovací");
+  });
+});
+
 describe("a signed-in Customer", () => {
   it("cannot make themselves Staff by updating their own user", async () => {
     const { cookie } = await signInWith(auth, "google");
-    await auth.handler(
+    const response = await auth.handler(
       new Request(`${BASE_URL}/api/auth/update-user`, {
         method: "POST",
         headers: { "content-type": "application/json", origin: BASE_URL, cookie },
         body: JSON.stringify({ name: "Boss", role: "owner" }),
       }),
     );
+    expect(response.status).toBe(404);
     const [row] = await users();
     expect(row.role).toBeNull();
+    expect(row.name).toBe("Gustav Testovací");
   });
 });

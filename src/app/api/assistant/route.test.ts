@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from "drizzle-orm";
 import { NextRequest } from "next/server";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { CART_COOKIE } from "@/cart/cookie";
@@ -211,6 +212,45 @@ describe("POST /api/assistant", () => {
     expect(model.calls).toHaveLength(0);
   });
 
+  it.each(["cross-site", "same-site", "none"])(
+    "answers 403 for a request that the browser says is not from this site (%s), before the rate limit, and does not call the model",
+    async (site) => {
+      const model = scripted(answer());
+      use(model);
+
+      const response = await send({ message: "ahoj", conversation: null }, { headers: { "sec-fetch-site": site } });
+
+      expect(response.status).toBe(403);
+      expect(await response.json()).toEqual({ error: "forbidden" });
+      expect(model.calls).toHaveLength(0);
+      expect(await db.select().from(rateLimitHits)).toEqual([]);
+    },
+  );
+
+  it("answers a request from the same origin, and one that has no Sec-Fetch-Site at all (old browsers)", async () => {
+    use(scripted(answer(), answer()));
+    expect((await send({ message: "ahoj", conversation: null }, { headers: { "sec-fetch-site": "same-origin" } })).status).toBe(200);
+    expect((await send({ message: "ahoj", conversation: null })).status).toBe(200);
+  });
+
+  it("answers 413 from the content-length alone, and 413 for a body over 64 KB that never said its length", async () => {
+    const model = scripted(answer());
+    use(model);
+
+    const declared = await send("{}", { headers: { "content-length": String(64 * 1024 + 1) } });
+    expect([declared.status, await declared.json()]).toEqual([413, { error: "too_large" }]);
+
+    const huge = await send({ message: "ahoj", conversation: null, padding: "x".repeat(64 * 1024) });
+    expect([huge.status, await huge.json()]).toEqual([413, { error: "too_large" }]);
+    expect(model.calls).toHaveLength(0);
+  });
+
+  it("counts a body that is too large against the rate limit", async () => {
+    use(scripted(answer()));
+    for (let i = 0; i < 30; i++) expect((await send({ padding: "x".repeat(64 * 1024) })).status).toBe(413);
+    expect((await send({ message: "ahoj", conversation: null })).status).toBe(429);
+  });
+
   it("accepts a message of exactly 500 characters", async () => {
     use(scripted(answer()));
     expect((await send({ message: "x".repeat(500), conversation: null })).status).toBe(200);
@@ -316,11 +356,11 @@ describe("POST /api/assistant: what the owner learns of a miss", () => {
     for (const secret of ["Jana", "Nováková", "777", "123", "456", IP]) expect(stored).not.toContain(secret);
   });
 
-  it("answers the Customer all the same when the row cannot be written, and logs only the message", async () => {
+  it("answers the Customer all the same when the row cannot be written, and logs only the database's reason", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
     const insert = db.insert.bind(db);
     vi.spyOn(db, "insert").mockImplementation(((table: unknown) => {
-      if (table === unmetRequests) throw new Error("the disk is full");
+      if (table === unmetRequests) throw new DrizzleQueryError("insert into unmet_requests (words) values ($1)", ["pizza"], new Error("the disk is full"));
       return insert(table as never);
     }) as typeof db.insert);
     use(scripted(missAnswer()));

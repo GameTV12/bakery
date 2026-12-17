@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { pickupDayLabel, pickupFormatter, pickupTimeLabel } from "./pickup";
 
 const words = { today: "dnes", tomorrow: "zítra" };
@@ -48,5 +48,18 @@ describe("pickupTimeLabel", () => {
     ["20:45", "20:45"],
   ])("%s is %s", (time, expected) => {
     expect(pickupTimeLabel(time)).toBe(expected);
+  });
+});
+
+describe("the formatters of the day labels", () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("are built once for a locale, not on every call", () => {
+    pickupDayLabel("2026-12-05", "2026-12-01", "cs", words);
+    const built = vi.spyOn(Intl, "DateTimeFormat");
+
+    for (let i = 0; i < 100; i++) pickupDayLabel("2026-12-05", "2026-12-01", "cs", words);
+
+    expect(built).not.toHaveBeenCalled();
   });
 });

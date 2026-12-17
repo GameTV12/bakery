@@ -6,6 +6,8 @@
  * The bot's token is part of every URL, so neither the URL nor the token may ever be in an error message or a log.
  */
 
+import { readCapped } from "@/lib/body";
+
 export type InlineButton = { text: string; callback_data: string };
 /** An inline keyboard with callback buttons, under the message it belongs to. One array is one row. */
 export type InlineKeyboard = { inline_keyboard: InlineButton[][] };
@@ -180,8 +182,8 @@ export function createTelegram(
           await response.body?.cancel();
           throw new TelegramError("downloadFile", 0, "file too big");
         }
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        if (bytes.length > maxBytes) throw new TelegramError("downloadFile", 0, "file too big");
+        const bytes = await readCapped(response.body, maxBytes);
+        if (bytes === null) throw new TelegramError("downloadFile", 0, "file too big");
         return bytes;
       } catch (error) {
         throw error instanceof TelegramError ? error : unanswered("downloadFile", error);

@@ -2,16 +2,17 @@
 
 import { useTranslations } from "next-intl";
 import { useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
-import type { ChatAnswer } from "@/assistant/chat";
 import type { ChatCard } from "@/assistant/present";
 import { MESSAGE_MAX } from "@/assistant/fields";
 import { chatStoreFor, createChatStore } from "@/assistant/chat-store";
+import type { LogEntry } from "@/assistant/stored-chat";
 import type { Cart } from "@/lib/cart";
 import { CLIP_MAX_SECONDS } from "@/voice/limits";
 import { AssistantCard, type CardActions, type CartLineInfo } from "./assistant-card";
 import { VoiceButton, type VoiceNotice } from "./voice-button";
 
-type Reply = Extract<ChatAnswer, { kind: string }>;
+/** What the log keeps of an answer: all but the conversation. */
+type Reply = Extract<LogEntry, { role: "assistant" }>["reply"];
 
 /**
  * The assistant chat of the page /asistent and of the Staff phone entry screen.

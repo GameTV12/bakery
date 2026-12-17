@@ -3,7 +3,9 @@ import {
   type AvailabilityInput,
   type CartLine,
   earliestPickup,
+  fitsAt,
   fittingTimes,
+  hasFittingTime,
   isBookable,
   isPickupTime,
   type Pickup,
@@ -45,6 +47,12 @@ describe("pickupTimes", () => {
   it("follows other opening hours", () => {
     expect(pickupTimes({ opensAt: "07:30", closesAt: "08:30" })).toEqual(["07:30", "07:45", "08:00", "08:15"]);
   });
+
+  it("gives a copy that a caller can change without changing the next answer", () => {
+    pickupTimes(HOURS).length = 0;
+    expect(pickupTimes(HOURS)).toHaveLength(48);
+    expect(pickupTimes({ opensAt: "07:30", closesAt: "08:30" })).toHaveLength(4);
+  });
 });
 
 describe("isPickupTime", () => {
@@ -77,6 +85,9 @@ describe("isBookable", () => {
     ["a time outside the slots", at("2026-12-02", "08:45"), false],
     ["a time off the 15-minute grid", at("2026-12-02", "09:10"), false],
     ["a date that is not a date", at("tomorrow", "09:00"), false],
+    ["a date with a tail", at("2026-12-05x", "09:00"), false],
+    ["a date that does not exist", at("2026-02-30", "09:00"), false],
+    ["an empty date", at("", "09:00"), false],
   ])("%s", (_name, pickup, expected) => {
     expect(isBookable(inputAt(now), pickup)).toBe(expected);
   });
@@ -234,6 +245,33 @@ describe("runFor", () => {
   });
 });
 
+describe("runFor with inputs that share the schedule", () => {
+  const schedule = [entry({ ovenTime: "14:30" })];
+  const pickup = { date: "2026-12-01", time: "15:30" };
+  const NOW = "2026-12-01T13:00:00+01:00";
+
+  it("sees each input's own reserved items and overrides", () => {
+    const a = inputAt(NOW, { schedule, reserved: [reserved(10, "2026-12-01T12:40:00+01:00")] });
+    const b = inputAt(NOW, { schedule, reserved: [reserved(20, "2026-12-01T12:40:00+01:00")], overrides: [override({ counterStock: 100 })] });
+    const c = inputAt(NOW, { schedule });
+    expect(runFor(a, ROHLIK, pickup)).toMatchObject({ reservedAfterCutoff: 10, counterStock: 60, available: 20 });
+    expect(runFor(b, ROHLIK, pickup)).toMatchObject({ reservedAfterCutoff: 20, counterStock: 100, available: 30 });
+    expect(runFor(c, ROHLIK, pickup)).toMatchObject({ reservedAfterCutoff: 0, counterStock: 60, available: 30 });
+    expect(runFor(a, ROHLIK, pickup)).toMatchObject({ reservedAfterCutoff: 10 });
+  });
+
+  it("takes the first override row when two rows name the same run", () => {
+    const input = inputAt(NOW, { schedule, overrides: [override({ counterStock: 10 }), override({ counterStock: 90 })] });
+    expect(runFor(input, ROHLIK, pickup)?.counterStock).toBe(10);
+    expect(runOfDay(schedule[0], "2026-12-01", input.overrides).counterStock).toBe(10);
+  });
+
+  it("lets the later entry win at an equal oven time", () => {
+    const input = inputAt(NOW, { schedule: [entry({ ovenTime: "14:30", counterStock: 10 }), entry({ ovenTime: "14:30", counterStock: 20 })] });
+    expect(runFor(input, ROHLIK, pickup)?.counterStock).toBe(20);
+  });
+});
+
 function override(over: Partial<RunOverride> = {}): RunOverride {
   return { productId: ROHLIK, bakeDate: "2026-12-01", ovenTime: "14:30", counterStock: 40, cutoffHours: null, ...over };
 }
@@ -283,6 +321,14 @@ describe("runsOn", () => {
     const first = entry({ ovenTime: "14:30", counterStock: 10 });
     const second = entry({ ovenTime: "14:30", counterStock: 20 });
     expect(runsOn([first, houska, second], "2026-12-01", []).map((e) => e.counterStock)).toEqual([100, 20]);
+  });
+
+  it("with several entries of one Product, a later entry replaces an earlier one at the same oven time only", () => {
+    const first = entry({ ovenTime: "14:30", counterStock: 10 });
+    const second = entry({ ovenTime: "14:30", counterStock: 20 });
+    const third = entry({ ovenTime: "14:30", counterStock: 30 });
+    const other = entry({ ovenTime: "16:00", counterStock: 5 });
+    expect(runsOn([first, second, houska, other, third], "2026-12-01", [])).toEqual([houska, other, third]);
   });
 
   it("gives every run the day's own numbers", () => {
@@ -469,6 +515,60 @@ describe("fittingTimes", () => {
     expect(fitting([], "2026-11-30")).toEqual([]);
     expect(fitting([], "2026-12-15")).toEqual([]);
     expect(fitting([], "tomorrow")).toEqual([]);
+  });
+});
+
+describe("fitsAt and hasFittingTime", () => {
+  const schedule = [
+    entry({ ovenTime: "06:00", cutoffHours: 12, counterStock: 120 }),
+    entry({ ovenTime: "14:30" }),
+    entry({ productId: 3, ovenTime: "08:00", cutoffHours: 72, counterStock: 0 }),
+  ];
+  const line = (productId: number, quantity = 1): CartLine => ({ productId, quantity });
+  const NOW = "2026-12-01T10:00:00+01:00";
+  const input = inputAt(NOW, { schedule });
+  const at = (date: string, time: string): Pickup => ({ date, time });
+
+  it.each([
+    ["a bookable pickup with no lines", [], at("2026-12-01", "10:00"), true],
+    ["a slot in the past", [], at("2026-12-01", "09:45"), false],
+    ["a time off the grid", [], at("2026-12-02", "09:10"), false],
+    ["a day beyond 14 days", [], at("2026-12-15", "09:00"), false],
+    ["a line that fits", [line(ROHLIK, 100)], at("2026-12-02", "09:00"), true],
+    ["a line that does not fit yet today", [line(ROHLIK, 100)], at("2026-12-01", "14:00"), false],
+    ["the same line once the 14:30 run serves", [line(ROHLIK, 100)], at("2026-12-01", "14:30"), true],
+    ["a Product with no run at the pickup", [line(HOUSKA)], at("2026-12-02", "09:00"), false],
+    ["one line of two that does not fit", [line(ROHLIK, 1), line(3)], at("2026-12-01", "20:45"), false],
+    ["a date that is not a date", [], at("tomorrow", "09:00"), false],
+  ])("fitsAt: %s", (_name, lines, pickup, expected) => {
+    expect(fitsAt(input, lines, pickup)).toBe(expected);
+  });
+
+  it("fitsAt agrees with fittingTimes on every time of every bookable day", () => {
+    const lines = [line(ROHLIK, 100)];
+    for (let d = 0; d < 15; d++) {
+      const date = `2026-12-${String(1 + d).padStart(2, "0")}`;
+      const fitting = fittingTimes(input, lines, date);
+      for (const time of pickupTimes(HOURS)) expect(fitsAt(input, lines, { date, time }), `${date} ${time}`).toBe(fitting.includes(time));
+    }
+  });
+
+  it.each([
+    ["a day with a fitting time", [line(ROHLIK, 100)], "2026-12-01", true],
+    ["a day when nothing is left (the cake needs 3 days)", [line(3)], "2026-12-01", false],
+    ["a day with no lines that is still ahead", [], "2026-12-01", true],
+    ["a past day", [], "2026-11-30", false],
+    ["a day beyond 14 days", [], "2026-12-15", false],
+    ["a Product nobody bakes", [line(HOUSKA)], "2026-12-02", false],
+    ["a date that is not a date", [], "tomorrow", false],
+  ])("hasFittingTime: %s", (_name, lines, date, expected) => {
+    expect(hasFittingTime(input, lines, date)).toBe(expected);
+    expect(hasFittingTime(input, lines, date)).toBe(fittingTimes(input, lines, date).length > 0);
+  });
+
+  it("hasFittingTime is true for a day that has only its last slot", () => {
+    expect(hasFittingTime(inputAt("2026-12-01T20:45:00+01:00", { schedule }), [], "2026-12-01")).toBe(true);
+    expect(hasFittingTime(inputAt("2026-12-01T20:46:00+01:00", { schedule }), [], "2026-12-01")).toBe(false);
   });
 });
 

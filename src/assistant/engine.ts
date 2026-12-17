@@ -9,7 +9,7 @@ import { pragueDate } from "@/lib/clock";
 import { oneLine } from "@/catalog/fields";
 import { localize } from "@/i18n/localized";
 import { type Locale, toLocale } from "@/i18n/locale";
-import { type AvailabilityInput, earliestPickup, isBookable, type Pickup, runFor } from "@/lib/availability";
+import { type AvailabilityInput, earliestPickup, fitsAt, isBookable, type Pickup, runFor } from "@/lib/availability";
 import type { Cart } from "@/lib/cart";
 import type { Model } from "@/lib/model";
 import type { AssistantProduct } from "./catalog";
@@ -89,14 +89,28 @@ const OPTIONS_MAX = 4;
 /** The default question lists at most this many categories. */
 const CATEGORIES_MAX = 6;
 
+/** A chosen pickup that is not bookable any more counts as not chosen. */
+const chosenIn = (availability: AvailabilityInput, pickup: Pickup | null): Pickup | null =>
+  pickup && isBookable(availability, pickup) ? pickup : null;
+
+/**
+ * Does the quantity fit at the pickup, or (with none chosen) at some pickup in the next 14 days? With a chosen pickup
+ * it is one check of that pickup, not a search from it.
+ */
+function fitsFor(availability: AvailabilityInput, productId: number, quantity: number, pickup: Pickup | null): boolean {
+  const lines = [{ productId, quantity }];
+  const chosen = chosenIn(availability, pickup);
+  return chosen ? fitsAt(availability, lines, chosen) : earliestPickup(availability, lines) !== null;
+}
+
 /** What can be had at a pickup (or, with none chosen, at some pickup in the next 14 days). */
 function roomIn(availability: AvailabilityInput): RoomFor {
   return (productId, quantity, pickup) => {
-    // A chosen pickup that is not bookable any more counts as not chosen.
-    const chosen = pickup && isBookable(availability, pickup) ? pickup : null;
+    const chosen = chosenIn(availability, pickup);
     const next = earliestPickup(availability, [{ productId, quantity }], chosen ?? undefined);
     return {
-      fits: chosen ? next?.date === chosen.date && next.time === chosen.time : next !== null,
+      // At a chosen pickup the earliest one from it is the pickup itself exactly when the line fits there.
+      fits: chosen ? fitsAt(availability, [{ productId, quantity }], chosen) : next !== null,
       left: chosen ? (runFor(availability, productId, chosen)?.available ?? 0) : 0,
       next,
     };
@@ -179,7 +193,7 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
         catalog: input.catalog,
         conversation,
         cart: input.carts.flatMap((cart) => cart.lines),
-        notAvailable: input.catalog.filter((p) => !room(p.id, 1, firstPickup).fits).map((p) => p.id),
+        notAvailable: input.catalog.filter((p) => !fitsFor(availability, p.id, 1, firstPickup)).map((p) => p.id),
       }),
     );
   } catch (error) {

@@ -1,3 +1,5 @@
+import { isCalendarDate } from "@/lib/clock";
+
 /** Where the Staff sign-in page is. The proxy lets it through without a session. */
 export const SIGN_IN_PATH = "/staff/prihlaseni";
 
@@ -133,9 +135,7 @@ export function safeStaffPath(next: unknown): string {
 
 /** The day the desk shows: `?den=YYYY-MM-DD` when it is a real calendar date, otherwise `today`. */
 export function parseDay(raw: unknown, today: string): string {
-  if (typeof raw !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(raw)) return today;
-  const parsed = new Date(`${raw}T12:00:00Z`);
-  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === raw ? raw : today;
+  return typeof raw === "string" && isCalendarDate(raw) ? raw : today;
 }
 
 /** An id (of a Reservation or a Product) in a URL: a plain number of up to 9 digits, otherwise null. */

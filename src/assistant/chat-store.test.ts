@@ -18,6 +18,8 @@ function fakeStorage(initial: Record<string, string> = {}) {
 const conversation = { requests: [], messages: [{ role: "user" as const, content: "koláč" }], lastCards: [], failedAttempts: 0 };
 
 const answer = { kind: "answer", reply: "Tady jsou koláče.", notes: [], cards: [], question: null, conversation };
+/** What the log keeps of it: the conversation is kept once, in the state, not in every reply. */
+const shown = { kind: answer.kind, reply: answer.reply, notes: answer.notes, cards: answer.cards, question: answer.question };
 
 const request: ChatRequest = {
   endpoint: "/api/assistant",
@@ -61,7 +63,7 @@ describe("the chat store", () => {
     expect(store.getSnapshot().pending).toBe(false);
     expect(store.getSnapshot().log).toEqual([
       { id: 1, role: "customer", text: "koláč" },
-      { id: 2, role: "assistant", reply: answer },
+      { id: 2, role: "assistant", reply: shown },
     ]);
     expect(JSON.parse(fetch.mock.calls[0][1]!.body as string)).toEqual({ message: "koláč", conversation: null });
   });
@@ -166,7 +168,7 @@ describe("the chat store", () => {
       expect(loadChat(storage, KEY)).toEqual({
         log: [
           { id: 1, role: "customer", text: "koláč" },
-          { id: 2, role: "assistant", reply: answer },
+          { id: 2, role: "assistant", reply: shown },
         ],
         conversation,
         nextId: 3,

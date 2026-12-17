@@ -174,6 +174,10 @@ describe("parseDay: the day of the desk", () => {
     expect(parseDay("2028-02-29", TODAY)).toBe("2028-02-29");
   });
 
+  it("falls back to today for year 0000, which the database does not have", () => {
+    expect(parseDay("0000-06-15", TODAY)).toBe(TODAY);
+  });
+
   it.each([undefined, "", "tomorrow", "2026-13-01", "2026-02-30", "2026-2-3", "2026-12-01x", ["2026-12-02"], "99999-01-01"])(
     "falls back to today for %j",
     (raw) => {

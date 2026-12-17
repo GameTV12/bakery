@@ -66,6 +66,23 @@ describe("POST /api/telegram/mini-app", () => {
     expect(await (await ask({ initData: VECTOR })).json()).toEqual({ name: "Lucie Nováková", phone: null });
   });
 
+  it("answers 413 for a body over 16 KB, from the content-length or from the bytes, and 200 for one just under", async () => {
+    const declared = await POST(
+      new NextRequest("http://localhost/api/telegram/mini-app", {
+        method: "POST",
+        body: "{}",
+        headers: { "content-length": String(16 * 1024 + 1) },
+      }),
+    );
+    expect([declared.status, await declared.json()]).toEqual([413, { error: "too_large" }]);
+
+    const huge = await ask({ initData: VECTOR, padding: "x".repeat(16 * 1024) });
+    expect([huge.status, await huge.json()]).toEqual([413, { error: "too_large" }]);
+    expect(huge.headers.get("cache-control")).toBe("no-store");
+
+    expect((await ask({ initData: VECTOR, padding: "x".repeat(8 * 1024) })).status).toBe(200);
+  });
+
   it("answers 401 to init data that is a changed byte, a wrong hash or older than 24 hours", async () => {
     const changed = VECTOR.replace("abc_DEF-123", "abc_DEF-124");
     const wrongHash = VECTOR.replace(/hash=[0-9a-f]+$/, `hash=${"0".repeat(64)}`);

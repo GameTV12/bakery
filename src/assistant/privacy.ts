@@ -4,10 +4,21 @@
  * between messages, so this runs on everything that reaches a prompt.
  */
 
-/** Between two digits of a number: up to 3 of space, dot, dash, en dash, slash and brackets. */
-const GAP = "[ \\u00a0.\\-–/()]{0,3}";
+/** A digit: ASCII, or full-width (U+FF10 to U+FF19), as an East Asian keyboard types them. */
+const DIGIT = "[\\d\\uff10-\\uff19]";
+/**
+ * Between two digits of a number: up to 3 of space, no-break space, thin space, narrow no-break space, dot,
+ * dash, en dash, em dash, underscore, slash and brackets.
+ */
+const GAP = "[ \\u00a0\\u2009\\u202f.\\-–—_/()]{0,3}";
 /** `count` more digits, each with a gap before it. */
-const digits = (count: number | string) => `(?:${GAP}\\d){${count}}`;
+const digits = (count: number | string) => `(?:${GAP}${DIGIT}){${count}}`;
+/**
+ * A date (d.m.yyyy, d. m. yyyy) and a time (h:mm) are not phone numbers, but their digits would add up to one
+ * ("24.12.2026 10:00" has 10 digits in a row of gaps). Both are matched first and left as they are.
+ */
+const DATE = `\\d{1,2}\\.[ \\u00a0]?\\d{1,2}\\.[ \\u00a0]?\\d{4}(?!\\d)`;
+const TIME = `\\d{1,2}:\\d{2}(?!\\d)`;
 /**
  * A phone number has a known length in each country, so a quantity after a number ("777123456 10 housek")
  * is not swallowed by it. The alternatives are tried in this order: the international prefixes of Czechia,
@@ -16,23 +27,25 @@ const digits = (count: number | string) => `(?:${GAP}\\d){${count}}`;
  * (Slovak); and 9 digits (Czech). Digits that follow without a gap belong to the number, and it cannot start
  * inside a longer run of digits.
  */
-const PHONE = new RegExp(
-  `(?<!\\d)(?:` +
-    [
-      `(?:\\+|00)${GAP}(?:420|421|380|84)${digits(9)}`,
-      `(?:\\+|00)${GAP}7${digits(10)}`,
-      `\\+${GAP}\\d${digits("7,13")}`,
-      `8${GAP}9${digits(9)}`,
-      `0${digits(9)}`,
-      `[1-9]${digits(8)}`,
-    ].join("|") +
-    `)\\d*`,
-  "g",
-);
+const PHONE =
+  `(?:` +
+  [
+    `(?:\\+|00)${GAP}(?:420|421|380|84)${digits(9)}`,
+    `(?:\\+|00)${GAP}7${digits(10)}`,
+    `\\+${GAP}${DIGIT}${digits("7,13")}`,
+    `8${GAP}9${digits(9)}`,
+    `[0\uff10]${digits(9)}`,
+    `[1-9\uff11-\uff19]${digits(8)}`,
+  ].join("|") +
+  `)${DIGIT}*`;
+/** A date or a time (group 1, kept), else a phone number (masked). */
+const PHONE_OR_DATE = new RegExp(`(?<!${DIGIT})(?:(${DATE}|${TIME})|${PHONE})`, "g");
 /**
- * An address usually has the name in it ("jana.novakova@..."), so it is masked as well as a name is.
+ * An address usually has the name in it ("jana.novakova@..."), so it is masked as well as a name is. A match
+ * starts only at the beginning of a run of the characters that can precede the at sign: otherwise every
+ * start inside a long run would read the rest of it again, and the time would grow with the square of its length.
  */
-const EMAIL = /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
+const EMAIL = /(?<![\p{L}\p{N}._%+-])[\p{L}\p{N}._%+-]+@[\p{L}\p{N}-]+(?:\.[\p{L}\p{N}-]+)+/gu;
 
 /** The apostrophes of Ukrainian "ім'я" and of "name's" as people type them. */
 const APOSTROPHE = "['’ʼ`]";
@@ -133,7 +146,7 @@ function maskTitledNames(text: string): string {
  * Idempotent: masking a masked text changes nothing.
  */
 export function maskPersonalData(text: string): string {
-  let masked = text.normalize("NFC").replace(EMAIL, "[e-mail]").replace(PHONE, "[phone]");
+  let masked = text.normalize("NFC").replace(EMAIL, "[e-mail]").replace(PHONE_OR_DATE, (match, kept: string | undefined) => kept ?? "[phone]");
   // Repeat until nothing changes, so that two introductions that stand close together are both masked.
   for (let previous = ""; previous !== masked; ) {
     previous = masked;
