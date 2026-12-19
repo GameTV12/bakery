@@ -7,11 +7,11 @@ A small takeaway bakery in Prague that bakes every day, sells over the counter, 
 ### People
 
 **Customer**:
-A person who makes **Reservations**, whether on the website, in Telegram, or by phone through **Staff**.
+A person who makes **Reservations**, whether on the website or by phone through **Staff**.
 _Avoid_: Client, user, buyer
 
 **Guest**:
-A **Customer** who reserves on the website without signing in with Google or Telegram (Czech: _host_).
+A **Customer** who reserves on the website without signing in with Google (Czech: _host_).
 _Avoid_: Anonymous user, visitor, unregistered user
 
 **Regular**:

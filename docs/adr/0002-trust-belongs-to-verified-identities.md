@@ -11,3 +11,5 @@ Higher limits (**Regular**) are earned only by a verified identity: a Google acc
 
 - A Regular who has only ever phoned starts on the website at the new-Customer limit, unless she signs in with Telegram and shares her number, or pays in advance.
 - A fresh identity can do at most one new-Customer limit's worth of damage (500 Kč unpaid), which bounds what spam can cost.
+
+**Update:** ADR 0003 drops Telegram. A verified identity is now a Google account or a phone number that Staff entered after a call. A Regular who has only ever phoned starts on the website at the new-Customer limit unless she pays in advance, and no histories merge.
