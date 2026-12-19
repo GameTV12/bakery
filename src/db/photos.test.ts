@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cropBox, productPhotoPath } from "./photos";
+import { cropBox, isStockPhoto, productPhotoPath, uploadedPhotoId, uploadedPhotoPath } from "./photos";
 
 describe("productPhotoPath", () => {
   it("is the public path of the Product's WebP", () => {
@@ -54,5 +54,27 @@ describe("cropBox", () => {
 
   it("stays inside the image with a zoom and a focus in a corner", () => {
     expect(cropBox({ width: 1600, height: 1200, focus: { x: 1, y: 1 }, zoom: 2 })).toEqual({ left: 800, top: 600, width: 800, height: 600 });
+  });
+});
+
+describe("isStockPhoto", () => {
+  it("is true for the photos that ship with the app, and false for an upload", () => {
+    expect(isStockPhoto("/products/rohlik.webp")).toBe(true);
+    expect(isStockPhoto(productPhotoPath("dort-medovnik"))).toBe(true);
+    expect(isStockPhoto("/photos/12.webp")).toBe(false);
+    expect(isStockPhoto(uploadedPhotoPath(3))).toBe(false);
+  });
+});
+
+describe("the path of an upload", () => {
+  it("is /photos/<id>.webp, and the id can be read back", () => {
+    expect(uploadedPhotoPath(12)).toBe("/photos/12.webp");
+    expect(uploadedPhotoId("/photos/12.webp")).toBe(12);
+  });
+
+  it("reads no id from anything else", () => {
+    for (const path of ["/products/rohlik.webp", "/photos/0.webp", "/photos/01.webp", "/photos/1.jpg", "/photos/1.webp/x", "/photos/-1.webp", "/photos/99999999999.webp", "/photos/.webp", "https://x.test/photos/1.webp"]) {
+      expect(uploadedPhotoId(path), path).toBeNull();
+    }
   });
 });

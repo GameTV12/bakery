@@ -28,6 +28,7 @@ import {
   bankMovements,
   categories,
   payments,
+  productPhotos,
   products,
   recipeIngredients,
   reservationItems,
@@ -83,6 +84,7 @@ export async function seedDemo(db: Database, options: SeedOptions = {}): Promise
     await tx.delete(bakeRunOverrides); // the schedule below is the demo's, with no day of its own
     await tx.delete(runResults); // the history below is the demo's
     const catalog = await seedCatalog(tx);
+    await tx.delete(productPhotos); // after the catalog: a Product that had an upload has its stock photo again
     await seedSchedule(tx, catalog);
     await seedRecipes(tx, catalog);
     await tx

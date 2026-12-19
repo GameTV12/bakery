@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formInteger, formText, parseInteger } from "./form-data";
+import { formFile, formInteger, formText, parseInteger } from "./form-data";
 
 const form = (fields: Record<string, string | Blob>) => {
   const data = new FormData();
@@ -52,5 +52,18 @@ describe("parseInteger", () => {
 
   it.each(["", " ", "abc", "-1", "1.5", "1,5", "1e3", "1 2", "1234567890", "+1", "0x10"])("is null for %j", (text) => {
     expect(parseInteger(text)).toBeNull();
+  });
+});
+
+describe("formFile", () => {
+  it("gives the bytes of a file that was sent", async () => {
+    const bytes = await formFile(form({ photo: new File([new Uint8Array([1, 2, 3])], "a.webp") }), "photo");
+    expect([...bytes!]).toEqual([1, 2, 3]);
+  });
+
+  it("is null when the field is missing, a text, or an empty file (what a browser sends when none was chosen)", async () => {
+    expect(await formFile(form({}), "photo")).toBeNull();
+    expect(await formFile(form({ photo: "text" }), "photo")).toBeNull();
+    expect(await formFile(form({ photo: new File([], "") }), "photo")).toBeNull();
   });
 });

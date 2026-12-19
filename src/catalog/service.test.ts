@@ -1,9 +1,11 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
+import { sql } from "drizzle-orm";
+import sharp from "sharp";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { getMenu } from "@/db/menu";
-import { bakeRunOverrides, categories, products, reservations, standardSchedule } from "@/db/schema";
+import { bakeRunOverrides, categories, productPhotos, products, reservations, standardSchedule } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
 import { createFakeModel, type FakeModel, type ModelCall } from "@/lib/model";
 import { addRun, setDayStock } from "@/schedule/service";
@@ -34,6 +36,7 @@ beforeEach(async () => {
   await db.delete(standardSchedule);
   await db.delete(bakeRunOverrides);
   await db.delete(products);
+  await db.delete(productPhotos);
   await db.delete(categories);
   [{ id: pecivo }, { id: dorty }] = await db
     .insert(categories)
@@ -668,6 +671,97 @@ describe("reading Products", () => {
       },
       { id: dorty, name: "Dorty", products: [] },
     ]);
+  });
+});
+
+describe("an uploaded photo", () => {
+  /** The bytes of a JPEG that the browser (or a phone's own camera app) could send. */
+  const upload = (width = 1200, height = 900) =>
+    sharp({ create: { width, height, channels: 3, background: "#c08040" } }).jpeg().toBuffer();
+  const rows = () => db.select({ id: productPhotos.id, width: productPhotos.width, height: productPhotos.height, size: sql<number>`length(${productPhotos.data})` }).from(productPhotos).orderBy(productPhotos.id);
+
+  it("is stored as an 800x600 WebP, and the new Product's photo is its path", async () => {
+    const id = await create({ photo: null, photoUpload: await upload() });
+
+    const [row] = await db.select().from(productPhotos);
+    expect(await sharp(row.data).metadata()).toMatchObject({ format: "webp", width: 800, height: 600 });
+    expect(row).toMatchObject({ width: 800, height: 600 });
+    expect((await details(id)).photo).toBe(`/photos/${row.id}.webp`);
+  });
+
+  it("wins over a stock photo that the form sent too", async () => {
+    const id = await create({ photo: "/products/rohlik.webp", photoUpload: await upload() });
+
+    expect((await details(id)).photo).toMatch(/^\/photos\/\d+\.webp$/);
+  });
+
+  it("is refused as the photo error, with nothing stored, when it is not a picture or is too big", async () => {
+    const tooBig = Buffer.concat([await upload(), Buffer.alloc(1024 * 1024)]);
+    for (const bytes of [Buffer.from("not a picture"), tooBig]) {
+      expect(await createProduct(db, model, input({ photo: null, photoUpload: bytes }))).toEqual({ kind: "invalid", errors: ["photo"] });
+    }
+    expect(await rows()).toEqual([]);
+    expect((await listCatalog(db)).flatMap((category) => category.products)).toEqual([]);
+  });
+
+  it("is refused on an edit too, and the Product keeps its photo", async () => {
+    const id = await create();
+
+    expect(await updateProduct(db, model, id, input({ photoUpload: Buffer.from("nope") }))).toEqual({ kind: "invalid", errors: ["photo"] });
+
+    expect((await details(id)).photo).toBe("/products/rohlik.webp");
+    expect(await rows()).toEqual([]);
+  });
+
+  it("leaves no row behind when the rest of the form is wrong", async () => {
+    expect(await createProduct(db, model, input({ name: "", photo: null, photoUpload: await upload() }))).toEqual({ kind: "invalid", errors: ["name"] });
+    expect(await rows()).toEqual([]);
+  });
+
+  it("replaces the old one on an edit: the old row is deleted", async () => {
+    const id = await create({ photo: null, photoUpload: await upload() });
+    const old = (await details(id)).photo;
+
+    await updateProduct(db, model, id, input({ photo: old, photoUpload: await upload(800, 800) }));
+
+    const now = (await details(id)).photo;
+    expect(now).not.toBe(old);
+    expect((await rows()).map((row) => `/photos/${row.id}.webp`)).toEqual([now]);
+  });
+
+  it("is kept when the form sends its own path and no new file", async () => {
+    const id = await create({ photo: null, photoUpload: await upload() });
+    const own = (await details(id)).photo;
+
+    expect(await updateProduct(db, model, id, input({ photo: own, priceMinor: 500 }))).toEqual({ kind: "saved" });
+
+    expect(await details(id)).toMatchObject({ photo: own, priceMinor: 500 });
+    expect(await rows()).toHaveLength(1);
+  });
+
+  it("is deleted when the owner picks a stock photo, or no photo", async () => {
+    for (const photo of ["/products/rohlik.webp", null]) {
+      const id = await create({ name: `Rohlík ${photo}`, photo: null, photoUpload: await upload() });
+      expect(await rows()).toHaveLength(1);
+
+      await updateProduct(db, model, id, input({ name: `Rohlík ${photo}`, photo }));
+
+      expect((await details(id)).photo).toBe(photo);
+      expect(await rows()).toEqual([]);
+    }
+  });
+
+  it("is not another Product's to keep: any other /photos/ path is the photo error", async () => {
+    const mine = await create({ name: "Moje", photo: null, photoUpload: await upload() });
+    const other = await create({ name: "Cizí", photo: null });
+    const minePath = (await details(mine)).photo!;
+
+    for (const photo of [minePath, "/photos/999.webp", "/photos/1.webp?x"]) {
+      expect(await updateProduct(db, model, other, input({ name: "Cizí", photo }))).toEqual({ kind: "invalid", errors: ["photo"] });
+    }
+    expect(await createProduct(db, model, input({ name: "Nový", photo: minePath }))).toEqual({ kind: "invalid", errors: ["photo"] });
+    expect(await rows()).toHaveLength(1);
+    expect((await details(mine)).photo).toBe(minePath);
   });
 });
 

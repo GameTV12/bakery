@@ -2,9 +2,11 @@ import { getTranslations } from "next-intl/server";
 import { saveProduct } from "@/catalog/actions";
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from "@/catalog/fields";
 import { PHOTO_CHOICES } from "@/catalog/photos";
+import { uploadedPhotoId } from "@/db/photos";
 import type { ProductDetails } from "@/catalog/service";
 import { formatKc } from "@/lib/money";
 import { ActionForm } from "./action-form";
+import { PhotoField } from "./photo-field";
 import { FIELD, NUMBER_FIELD } from "./staff-look";
 
 /** The Product form of the new Product page and the editor: what the owner writes (Czech), the price, the photo. */
@@ -67,17 +69,20 @@ export async function ProductForm({
           <span className="font-semibold">{t("price")}</span>
           <input type="text" inputMode="decimal" name="price" defaultValue={stored?.price ?? ""} className={NUMBER_FIELD} />
         </label>
-        <label className="block">
-          <span className="font-semibold">{t("photo")}</span>
-          <select name="photo" defaultValue={stored?.photo ?? ""} className={FIELD}>
-            <option value="">{t("noPhoto")}</option>
-            {PHOTO_CHOICES.map((choice) => (
-              <option key={choice.path} value={choice.path}>
-                {choice.label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <PhotoField
+          stock={PHOTO_CHOICES}
+          value={stored?.photo ?? ""}
+          currentUpload={stored && uploadedPhotoId(stored.photo) !== null ? stored.photo : null}
+          labels={{
+            photo: t("photo"),
+            none: t("noPhoto"),
+            currentUpload: t("currentUpload"),
+            upload: t("uploadOwn"),
+            hint: t("uploadHint"),
+            preview: t("uploadPreview"),
+            unreadable: t("uploadUnreadable"),
+          }}
+        />
         <label className="flex min-h-12 items-center gap-3">
           <input type="checkbox" name="madeToOrder" defaultChecked={stored?.madeToOrder ?? false} className="h-6 w-6" />
           <span className="font-semibold">{t("madeToOrder")}</span>

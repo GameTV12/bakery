@@ -214,6 +214,18 @@ describe("the Product photos", () => {
       expect([meta.width, meta.height], p.slug).toEqual([800, 600]);
     }
   });
+
+  it("deletes every uploaded photo on a reseed, and a demo Product with an upload gets its stock photo back", async () => {
+    const [{ id }] = await db.insert(schema.productPhotos).values({ data: Buffer.from("webp"), width: 800, height: 600 }).returning();
+    await db.insert(schema.productPhotos).values({ data: Buffer.from("webp"), width: 800, height: 600 });
+    await db.update(schema.products).set({ photo: `/photos/${id}.webp` }).where(eq(schema.products.slug, "rohlik"));
+
+    await seedAt(E2E_FIXED_NOW);
+
+    expect(await db.select().from(schema.productPhotos)).toEqual([]);
+    const [rohlik] = await db.select().from(schema.products).where(eq(schema.products.slug, "rohlik"));
+    expect(rohlik.photo).toBe("/products/rohlik.webp");
+  });
 });
 
 describe("the Standard Schedule", () => {

@@ -21,5 +21,6 @@
   - record four voice messages (Czech, Czech mixed with Slovak, Ukrainian, Vietnamese) and check the transcripts;
   - optionally, turn on Google sign-in with an OAuth client through `scripts/setup.sh`;
   - scan a Pickup Code's QR on Výdej with a phone camera;
+  - on a phone, add a Product with a photo taken by the camera ("Nahrát vlastní") and check it on the menu; the next reset removes it;
   - open the site on a phone and go through the 10-minute tour from the README.
 - [ ] Tickets 08 (camera on a real device), 17 (real Google sign-in) and 20 (real voice recordings) of `.scratch/bakery8` get a comment pointing at the checklist. Their unchecked boxes are hand checks.

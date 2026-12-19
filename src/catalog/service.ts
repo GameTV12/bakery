@@ -8,13 +8,15 @@
 import { and, asc, count, eq, gte, gt, sql } from "drizzle-orm";
 import type { Database, Queryable, Tx } from "@/db/client";
 import { MENU_ORDER } from "@/db/menu";
-import { bakeRunOverrides, categories, products, standardSchedule } from "@/db/schema";
+import { uploadedPhotoId, uploadedPhotoPath } from "@/db/photos";
+import { bakeRunOverrides, categories, productPhotos, products, standardSchedule } from "@/db/schema";
 import { LOCALES, TRANSLATED_LOCALES, type TranslatedLocale } from "@/i18n/locale";
 import type { LocalizedList, LocalizedText } from "@/i18n/localized";
 import { now, pragueDate } from "@/lib/clock";
 import type { Model } from "@/lib/model";
 import type { Invalid, Saved, SaveResult } from "@/lib/save-result";
 import { fits, oneLine, PRICE_MAX_MINOR, PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from "./fields";
+import { type ProcessedPhoto, processPhoto } from "./photo-upload";
 import { PHOTO_CHOICES } from "./photos";
 import { generateProductTexts } from "./texts";
 
@@ -25,7 +27,10 @@ export type ProductInput = {
   categoryId: number | null;
   priceMinor: number | null;
   madeToOrder: boolean;
+  /** A stock photo's path, the Product's own upload's path (which keeps it), or null for none. A `photoUpload` wins over it. */
   photo: string | null;
+  /** The bytes of a photo the owner chose to upload (see `processPhoto`). Missing or null: no new photo. */
+  photoUpload?: Uint8Array | null;
 };
 
 export type ProductError = "name" | "description" | "category" | "price" | "photo" | "madeToOrder";
@@ -54,8 +59,16 @@ async function endOfCategory(tx: Queryable, categoryId: number): Promise<number>
   return last.last + 1;
 }
 
-/** The wrong fields of a Product, all of them, in the order of the form. `current` is the stored Product, when there is one. */
-async function fieldErrors(tx: Queryable, input: ProductInput, current: ProductRow | null): Promise<ProductError[]> {
+/**
+ * The wrong fields of a Product, all of them, in the order of the form. `current` is the stored Product, when there is one.
+ * `photoRefused`: the owner sent an upload that is not a picture of a kind we take, or is too big.
+ */
+async function fieldErrors(
+  tx: Queryable,
+  input: ProductInput,
+  current: ProductRow | null,
+  photoRefused: boolean,
+): Promise<ProductError[]> {
   const errors: ProductError[] = [];
   if (!fits(input.name, PRODUCT_NAME_MAX)) errors.push("name");
   if (!fits(input.description, PRODUCT_DESCRIPTION_MAX)) errors.push("description");
@@ -65,9 +78,33 @@ async function fieldErrors(tx: Queryable, input: ProductInput, current: ProductR
   if (input.priceMinor === null || !Number.isInteger(input.priceMinor) || input.priceMinor < 1 || input.priceMinor > PRICE_MAX_MINOR) {
     errors.push("price");
   }
-  if (input.photo !== null && !PHOTO_CHOICES.some((choice) => choice.path === input.photo)) errors.push("photo");
+  if (photoRefused || (!input.photoUpload && !photoAllowed(input.photo, current))) errors.push("photo");
   if (input.madeToOrder && current && !current.madeToOrder && (await hasCounterStock(tx, current.id))) errors.push("madeToOrder");
   return errors;
+}
+
+/** May `photo` be saved without an upload: no photo, a stock photo, or the Product's own upload (which keeps it)? */
+function photoAllowed(photo: string | null, current: ProductRow | null): boolean {
+  if (photo === null) return true;
+  if (PHOTO_CHOICES.some((choice) => choice.path === photo)) return true;
+  return current !== null && uploadedPhotoId(photo) !== null && photo === current.photo;
+}
+
+/** Processes the upload of a form, if it has one: the photo, null when it is refused, undefined when there is none. */
+async function processUpload(input: ProductInput): Promise<ProcessedPhoto | null | undefined> {
+  return input.photoUpload ? processPhoto(input.photoUpload) : undefined;
+}
+
+/** Stores an upload and gives the path that the Product's `photo` becomes. */
+async function storeUpload(tx: Tx, photo: ProcessedPhoto): Promise<string> {
+  const [row] = await tx.insert(productPhotos).values(photo).returning({ id: productPhotos.id });
+  return uploadedPhotoPath(row.id);
+}
+
+/** Deletes the upload that `photo` names, if it names one. */
+async function deleteUpload(tx: Tx, photo: string | null): Promise<void> {
+  const id = photo === null ? null : uploadedPhotoId(photo);
+  if (id !== null) await tx.delete(productPhotos).where(eq(productPhotos.id, id));
 }
 
 /** Does a run of the Standard Schedule, or a day from today on, give the Product Counter Stock? A made-to-order Product has none. */
@@ -147,8 +184,9 @@ export async function createProduct(
   rawInput: ProductInput,
 ): Promise<(Saved & { id: number }) | Invalid<ProductError>> {
   const input = oneLined(rawInput);
+  const upload = await processUpload(input);
   const result = await db.transaction(async (tx): Promise<(Saved & { id: number }) | Invalid<ProductError>> => {
-    const errors = await fieldErrors(tx, input, null);
+    const errors = await fieldErrors(tx, input, null, upload === null);
     if (errors.length > 0) return { kind: "invalid", errors };
     const values = {
       categoryId: input.categoryId!,
@@ -157,7 +195,7 @@ export async function createProduct(
       priceMinor: input.priceMinor!,
       madeToOrder: input.madeToOrder,
       sortOrder: await endOfCategory(tx, input.categoryId!),
-      photo: input.photo,
+      photo: upload ? await storeUpload(tx, upload) : input.photo,
     };
     // The slug comes from the name, then "-2", "-3", ... A taken one does not abort the transaction, so
     // two Products created at the same moment each end up with a slug of their own.
@@ -182,11 +220,16 @@ export async function createProduct(
  */
 export async function updateProduct(db: Database, model: Model, id: number, rawInput: ProductInput): Promise<SaveResult<ProductError>> {
   const input = oneLined(rawInput);
+  const upload = await processUpload(input);
   const result = await db.transaction(async (tx): Promise<SaveResult<ProductError>> => {
     const [current] = await tx.select().from(products).where(eq(products.id, id)).for("update");
     if (!current) return { kind: "not_found" };
-    const errors = await fieldErrors(tx, input, current);
+    const errors = await fieldErrors(tx, input, current, upload === null);
     if (errors.length > 0) return { kind: "invalid", errors };
+
+    const photo = upload ? await storeUpload(tx, upload) : input.photo;
+    // The upload that the Product had is gone when another photo, or none, takes its place.
+    if (photo !== current.photo) await deleteUpload(tx, current.photo);
 
     const textChanged = current.name.cs !== input.name || current.description.cs !== input.description;
     await tx
@@ -197,7 +240,7 @@ export async function updateProduct(db: Database, model: Model, id: number, rawI
         categoryId: input.categoryId!,
         priceMinor: input.priceMinor!,
         madeToOrder: input.madeToOrder,
-        photo: input.photo,
+        photo,
         ...(current.categoryId === input.categoryId ? {} : { sortOrder: await endOfCategory(tx, input.categoryId!) }),
       })
       .where(eq(products.id, id));

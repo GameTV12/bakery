@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { TRANSLATED_LOCALES } from "@/i18n/locale";
-import { formInteger, formText } from "@/lib/form-data";
+import { formFile, formInteger, formText } from "@/lib/form-data";
 import { parseKc } from "@/lib/money";
 import { getServices } from "@/lib/services";
 import { type FormResult, formResult } from "@/staff/form-result";
@@ -28,6 +28,7 @@ export async function saveProduct(_previous: FormResult<ProductError | "notFound
     priceMinor: parseKc(formText(form, "price")),
     madeToOrder: form.has("madeToOrder"),
     photo: formText(form, "photo") || null,
+    photoUpload: await formFile(form, "photoFile"),
   };
   const { db, model } = getServices();
 

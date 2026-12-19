@@ -15,6 +15,7 @@ import {
   unique,
   uniqueIndex,
   uuid,
+  customType,
 } from "drizzle-orm/pg-core";
 import type { LocalizedList, LocalizedText } from "@/i18n/localized";
 
@@ -26,6 +27,17 @@ export const categories = pgTable("categories", {
   slug: text("slug").notNull().unique(),
   name: jsonb("name").$type<LocalizedText>().notNull(),
   sortOrder: integer("sort_order").notNull().default(0),
+});
+
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+
+/** The photo an owner uploaded for a Product: an 800x600 WebP, served at /photos/<id>.webp (see src/db/photos.ts). A new upload is a new row, so a URL never changes its picture. */
+export const productPhotos = pgTable("product_photos", {
+  id: integer("id").primaryKey().generatedAlwaysAsIdentity(),
+  data: bytea("data").notNull(),
+  width: integer("width").notNull(),
+  height: integer("height").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const products = pgTable("products", {
@@ -41,7 +53,7 @@ export const products = pgTable("products", {
   /** Cakes: no Counter Stock, and a Cutoff days ahead. */
   madeToOrder: boolean("made_to_order").notNull().default(false),
   sortOrder: integer("sort_order").notNull().default(0),
-  /** Public path of the photo, e.g. /products/rohlik.webp (see src/db/photos.ts). Null: no photo, the UI shows none. */
+  /** Public path of the photo: a stock photo /products/rohlik.webp, or an upload /photos/12.webp (see src/db/photos.ts). Null: no photo, the UI shows none. */
   photo: text("photo"),
   /** Short phrases per language that a Customer who does not know the name might search for. Null: none generated yet. */
   searchDescriptors: jsonb("search_descriptors").$type<LocalizedList>(),
