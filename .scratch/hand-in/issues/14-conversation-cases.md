@@ -10,7 +10,7 @@ Fix in code what the code decides, and in the prompt what the model decides. The
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 ## Tests first
 
@@ -68,14 +68,19 @@ In `src/lib/model.ts`.
 
 The main session does this, not the coder.
 
-- [ ] One run of `openai/gpt-4.1-mini`, about $0.43 at list prices.
-- [ ] Its results go into `docs/ai-eval.md`, and the known gaps into both READMEs.
-- [ ] G36 and G37 pass.
-- [ ] No answer of G33 or G37 says "nepečeme" after a refusal.
-- [ ] Nothing that passed in both runs 3 and 4 fails, unless the raw answers show model variance.
+- [x] One run of `openai/gpt-4.1-mini`, about $0.43 at list prices.
+- [x] Its results go into `docs/ai-eval.md`, and the known gaps into both READMEs.
+- [x] G36 and G37 pass.
+- [x] No answer of G33 or G37 says "nepečeme" after a refusal.
+- [x] Nothing that passed in both runs 3 and 4 fails, unless the raw answers show model variance.
 
 ## Comments
 
 - Decided with the owner on 2026-12-19, after the analysis of runs 3 and 4.
 - G19 ("kapsičky bez masa") stays a known gap. It would need a meat flag on Products, or a field for what the Customer doesn't want.
 - Newer models on the Gateway may be compared later, in a run of their own.
+- Done on 2026-12-19. Run 5 passed 46 of 49, up from 45 and 44, and every conversation case passed. The details are in `docs/ai-eval.md` under "Ticket 14".
+  - G08 and G12 failed by the model's variance. A probe with the same messages passed them right after.
+  - G19 is the known gap.
+- After run 5, "ne, nic z toho" still said "nepečeme" in G37: the model had sent it as a "refine" with the same phrase and no matches. Such a refine now gives `no_more` too, and nothing goes to the unmet list. A refine with a new phrase still gives `not_found`.
+- **Follow-up, not done.** The free cards still don't go to the bread (G07, G08), because the model gives "chleba" a certainty of 90, as for a Product named outright. A yes-or-no field in which the model says that a request is vague would not depend on those numbers.

@@ -40,7 +40,10 @@ type Handled = {
   unavailable: Notice | null;
   /** A search that counts as a refusal: a "reject" of an open request, or a "refine" that refused all that had been shown for it. */
   refusedShown: boolean;
-  /** Nothing new is left to show: the Customer had refused all the matches, or a "reject" got none. */
+  /**
+   * Nothing new is left to show, though the bakery may well bake it: the Customer had refused all the matches,
+   * a "reject" got none, or a "refine" of an open request kept its phrase and got none.
+   */
   noMore: boolean;
 };
 
@@ -57,7 +60,11 @@ export type Interpretation = {
   refusedShown: boolean;
   /** The requests of the searches that found nothing shown: the failed attempts. */
   missed: number[];
-  /** The requests whose search found nothing at all (`not_found`): not a "reject" with nothing new (`no_more`), nor matches the Customer refused (`no_more`). */
+  /**
+   * The requests whose search found nothing at all (`not_found`): not a "reject" with nothing new (`no_more`),
+   * nor matches the Customer refused (`no_more`), nor a "refine" with the open request's own phrase and no
+   * matches (`no_more`). A "refine" with a new phrase and no matches is here: its wish may be something not baked.
+   */
   notFound: number[];
 };
 
@@ -206,6 +213,8 @@ function search(work: Work, { entry, matches, refused, open }: Item, action: "ne
   const refusedNow = action === "reject" ? shownBefore : action === "refine" ? shownBefore.filter((id) => refused.includes(id)) : [];
   const quantity = quantityOf(entry, open);
   const phrase = searchPhrase(entry, open, work.text);
+  // The phrase as it was before this message: `request.phrase` is overwritten below.
+  const samePhrase = open !== undefined && oneLine(open.phrase).toLowerCase() === phrase.toLowerCase();
 
   const request: OpenRequest = open ?? {
     id: Math.max(0, ...work.requests.map((r) => r.id)) + 1,
@@ -230,7 +239,8 @@ function search(work: Work, { entry, matches, refused, open }: Item, action: "ne
     quantity,
     ...checkRoom(work, "search", wanted, quantity),
     refusedShown: action === "reject" || (shownBefore.length > 0 && refusedNow.length === shownBefore.length),
-    noMore: wanted.length === 0 && (matches.length > 0 || action === "reject"),
+    // A refine that keeps the open request's phrase and finds nothing is the Customer refusing what was shown.
+    noMore: wanted.length === 0 && (matches.length > 0 || action === "reject" || (action === "refine" && samePhrase)),
   });
 }
 

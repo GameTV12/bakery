@@ -846,6 +846,42 @@ describe("failed attempts", () => {
     });
   });
 
+  describe("a refine that finds nothing for an open request", () => {
+    const start = { requests: [request(1, "new", "něco na svačinu")], matches: [match(1, ROHLIK), match(1, HOUSKA), match(1, BAGETA), match(1, MAKOVY)] };
+
+    it("says that nothing more is left when its phrase is the open request's, and reports nothing as unmet", async () => {
+      const talk = chat(scripted(start, { requests: [request(1, "refine", "něco na svačinu")], matches: [] }));
+      expect(cardIds(await talk.say("něco na svačinu"))).toHaveLength(4);
+
+      const turn = await talk.say("ne, nic z toho");
+
+      expect(turn.notices).toEqual([{ kind: "no_more", phrase: "něco na svačinu" }]);
+      expect(turn.unmet).toEqual([]);
+      expect(talk.conversation.failedAttempts).toBe(1);
+    });
+
+    it("compares the phrase as one line, ignoring case", async () => {
+      const talk = chat(scripted(start, { requests: [request(1, "refine", "  Něco na\nSVAČINU ")], matches: [] }));
+      await talk.say("něco na svačinu");
+
+      const turn = await talk.say("ne, nic z toho");
+
+      expect(turn.notices[0].kind).toBe("no_more");
+      expect(turn.unmet).toEqual([]);
+    });
+
+    it("says that nothing is found, and reports it as unmet, when its phrase is new", async () => {
+      const talk = chat(scripted(start, { requests: [request(1, "refine", "koláč bez lepku")], matches: [] }));
+      await talk.say("něco na svačinu");
+
+      const turn = await talk.say("spíš koláč bez lepku");
+
+      expect(turn.notices).toEqual([{ kind: "not_found", phrase: "koláč bez lepku" }]);
+      expect(turn.unmet).toEqual([{ phrase: "koláč bez lepku", description: "něco na svačinu; koláč bez lepku", language: "cs" }]);
+      expect(talk.conversation.failedAttempts).toBe(1);
+    });
+  });
+
   it("starts counting again after a success", async () => {
     const talk = chat(scripted(miss(1), miss(2), { requests: [request(3, "new", "rohlík")], matches: [match(3, ROHLIK)] }, miss(4)));
 
@@ -1537,15 +1573,15 @@ describe("the unmet requests", () => {
     const talk = chat(
       scripted(
         { requests: [request(1, "new", "koláč")], matches: [match(1, TVAROHOVY)] },
-        { requests: [request(1, "refine", "koláč", { description: "se špenátem" })], matches: [] },
+        { requests: [request(1, "refine", "koláč se špenátem", { description: "se špenátem" })], matches: [] },
       ),
     );
     expect((await talk.say("koláč")).unmet).toEqual([]);
 
     const turn = await talk.say("se špenátem");
 
-    expect(turn.notices).toEqual([{ kind: "not_found", phrase: "koláč" }]);
-    expect(turn.unmet).toEqual([{ phrase: "koláč", description: "koláč; se špenátem", language: "cs" }]);
+    expect(turn.notices).toEqual([{ kind: "not_found", phrase: "koláč se špenátem" }]);
+    expect(turn.unmet).toEqual([{ phrase: "koláč se špenátem", description: "koláč; se špenátem", language: "cs" }]);
   });
 
   it("reports nothing when the matches are all refused: the bakery bakes them, the Customer does not want them", async () => {
