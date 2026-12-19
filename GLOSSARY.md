@@ -48,6 +48,14 @@ _Avoid_: Ticket, voucher, order number
 A **Reservation** that nobody picked up by closing time (Czech: _nevyzvednuto_).
 _Avoid_: Abandoned, missed, expired
 
+**Cancelled**:
+A **Reservation** that the **Customer** called off or that **Staff** declined (Czech: _zrušeno_). The two look the same afterwards.
+_Avoid_: Declined, rejected, odmítnuto
+
+**Packing List**:
+The **Reservations** of one day that still wait to be picked up, grouped by pickup hour, so that **Staff** can put them together before the **Customers** come (Czech: _balení_).
+_Avoid_: Pick list, order list, packing slip
+
 ### Baking
 
 **Bake Plan**:
