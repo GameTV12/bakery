@@ -80,7 +80,7 @@ describe("running a case", () => {
     await runCase(model, byId("G36"), world);
 
     const { state } = JSON.parse(model.calls[0].messages[1].content);
-    expect(state.cart).toEqual([{ product_id: productId("houska"), quantity: 3 }]);
+    expect(state.cart).toEqual([{ product_id: productId("houska"), name: "Houska", quantity: 3 }]);
   });
 
   it("tells the model what is not available at the Cart's pickup", async () => {
@@ -89,7 +89,7 @@ describe("running a case", () => {
     await runCase(model, byId("G48"), world);
 
     const { state } = JSON.parse(model.calls[0].messages[1].content);
-    expect(state.cart).toEqual([{ product_id: productId("rohlik"), quantity: 1 }]);
+    expect(state.cart).toEqual([{ product_id: productId("rohlik"), name: "Rohlík", quantity: 1 }]);
     // The made-to-order cake needs days of notice, so at 10:15 today it is not available.
     expect(state.not_available).toContain(productId("dort-cokoladovy"));
     expect(state.not_available).not.toContain(productId("rohlik"));

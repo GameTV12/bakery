@@ -147,7 +147,7 @@ describe("POST /api/staff/assistant", () => {
     await send({ message: "ahoj", conversation: null }, { cookie: cartCookie(customerCart) });
 
     const state = (call: number) => JSON.parse(model.calls[call].messages[1].content).state;
-    expect(state(0).cart).toEqual([{ product_id: ids[0], quantity: 2 }]);
+    expect(state(0).cart).toEqual([{ product_id: ids[0], name: "Výrobek 1", quantity: 2 }]);
     expect(state(1).cart).toEqual([]);
   });
 

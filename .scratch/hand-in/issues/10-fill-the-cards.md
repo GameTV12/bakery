@@ -13,24 +13,24 @@
   - it states the fill rule, its exceptions, and the "no" with a wish rule.
 - The real check is the Golden Set run after the change.
 
-- [ ] The `matches` rules in `src/assistant/prompt.ts`:
+- [x] The `matches` rules in `src/assistant/prompt.ts`:
   - give the best match and then the nearest alternatives, enough to fill the cards (4 for one or two requests, 10 for three or more);
   - a vague word gets a low certainty on every match, so that the free places go to it.
-- [ ] Exceptions stay explicit:
+- [x] Exceptions stay explicit:
   - a quantity change, a removal, or a pick of one shown card gives exactly that Product;
   - something the bakery doesn't bake gives no match;
   - refused and unavailable Products stay out, as now.
-- [ ] "No" with a new wish for the same request is a "refine". Its `refused` lists only the shown Products that don't fit the wish. "Nic z toho" and the like stay a "reject".
-- [ ] The card limits in `pickCards` don't change, and there is no server-side top-up.
+- [x] "No" with a new wish for the same request is a "refine". Its `refused` lists only the shown Products that don't fit the wish. "Nic z toho" and the like stay a "reject".
+- [x] The card limits in `pickCards` don't change, and there is no server-side top-up.
 - [ ] Main session, after the coder: run the Golden Set on both models and add the run to `docs/ai-eval.md`, with a short comparison to the baseline. If a kind of case gets worse, look at its failures and adjust the prompt once, then run again.
 - [ ] If the other model clearly beats `openai/gpt-4.1-mini`, the comparison says so. Switching `AI_MODEL` in Vercel is the owner's choice.
 
 Found by the baseline run (`docs/ai-eval.md`):
 
-- [ ] The reply is in the Customer's language. `language` comes first in the answer. It is the language of the Customer's last message alone, because the catalog and the state are not the Customer's words, and the reply is written in it.
-- [ ] Every food or drink the Customer asks for or asks about gets a request, also what a bakery doesn't sell. Without the request the app can't show "we don't bake it" (G39, G40, G42).
-- [ ] A Product in `not_available` that the Customer names is still a match, so that the app can say when it can be had (G48).
-- [ ] The state gives the Czech name next to each id in `cart` and `last_cards`, so that "housky už nechci" finds the Houska in the Cart (G36).
+- [x] The reply is in the Customer's language. `language` comes first in the answer. It is the language of the Customer's last message alone, because the catalog and the state are not the Customer's words, and the reply is written in it.
+- [x] Every food or drink the Customer asks for or asks about gets a request, also what a bakery doesn't sell. Without the request the app can't show "we don't bake it" (G39, G40, G42).
+- [x] A Product in `not_available` that the Customer names is still a match, so that the app can say when it can be had (G48).
+- [x] The state gives the Czech name next to each id in `cart` and `last_cards`, so that "housky už nechci" finds the Houska in the Cart (G36).
 - [x] The Golden Set's language check also reads the reply text:
   - Cyrillic for uk and ru;
   - a Vietnamese letter for vi;

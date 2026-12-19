@@ -1,0 +1,127 @@
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+import type { AssistantProduct } from "./catalog";
+import { emptyConversation } from "./conversation";
+import { ASSISTANT_INSTRUCTIONS, buildAssistantCall } from "./prompt";
+
+// The prompt is one fixed text. These tests pin the rules that the Golden Set found missing (tickets 10 and 13), by
+// the sentences that carry them: a rule that someone deletes by accident fails here, before a real model is asked.
+// Whether a model follows them is for the Golden Set to say.
+
+const text = ASSISTANT_INSTRUCTIONS.replace(/\s+/g, " ");
+/** The text between a heading ("matches:") and the next one, so a rule is looked for only where it belongs. */
+function section(start: string, end: string): string {
+  const from = text.indexOf(start);
+  const to = text.indexOf(end, from + start.length);
+  expect(from, `"${start}" is in the instructions`).toBeGreaterThanOrEqual(0);
+  expect(to, `"${end}" follows it`).toBeGreaterThan(from);
+  return text.slice(from, to);
+}
+
+describe("the matches rules", () => {
+  const matches = section("matches:", "reply:");
+
+  it("no longer limits a Product named outright to one match", () => {
+    expect(text).not.toContain("Only one when the customer used the product's name");
+  });
+
+  it("fills the cards: the best match, then the nearest alternatives, 4 for one or two requests, 10 for three or more, at most 5 each", () => {
+    expect(matches).toContain("the best match first, then the nearest alternatives");
+    expect(matches).toContain("4 in all for one or two requests");
+    expect(matches).toContain("10 in all for three or more");
+    expect(matches).toContain("at most 5 per request");
+  });
+
+  it("gives a vague word a low certainty on every match, below a product named outright", () => {
+    expect(matches).toMatch(/vague word.*every match.*low certainty.*below/);
+    expect(matches).toContain("named outright");
+  });
+
+  it("keeps the exceptions explicit", () => {
+    expect(matches).toMatch(/quantity.*remove.*one of the cards.*exactly that product/i);
+    expect(matches).toContain("No match at all when the bakery bakes nothing like it");
+    expect(matches).toContain("Never give a product that the customer refused");
+    expect(matches).toMatch(/not_available.*names.*give it/);
+  });
+});
+
+describe("the answer's other rules", () => {
+  it("a no with a new wish is a refine that refuses only the shown products that do not fit it", () => {
+    const requests = section("requests:", "refused:");
+    expect(requests).toContain('"no, a whole cake for 8"');
+    expect(requests).toMatch(/new wish.*"refine"/);
+    const refused = section("refused:", "language:");
+    expect(refused).toContain("only the shown products that do not fit the wish");
+  });
+
+  it('"nothing from these" stays a reject', () => {
+    const requests = section("requests:", "refused:");
+    expect(requests).toMatch(/"reject".*"none of these".*no new wish/);
+  });
+
+  it("the language is that of the customer's last message alone, and the reply and the question are written in it", () => {
+    const language = section("language:", "matches:");
+    expect(language).toContain("last message alone");
+    expect(language).toMatch(/catalog.*state.*earlier messages.*not the customer's words/);
+    expect(language).toMatch(/reply and the question.*in it/);
+  });
+
+  it("every food or drink asked for or asked about gets a request, also what the bakery does not sell", () => {
+    const requests = section("requests:", "- request:");
+    expect(requests).toMatch(/every food or drink/i);
+    expect(requests).toContain("asks about");
+    expect(requests).toContain("also what a bakery does not sell");
+    expect(requests).toMatch(/without a match.*we don't bake it/);
+  });
+
+  it("tells that the state has the Czech name next to each id", () => {
+    expect(text).toContain("cart (product_id, name, quantity)");
+    expect(text).toContain("last_cards (position, product_id, name");
+  });
+});
+
+describe("the answer schema", () => {
+  const call = buildAssistantCall({ text: "ahoj", catalog: [], conversation: emptyConversation(), cart: [], notAvailable: [] });
+
+  it("has language as its first key, so that the model decides it before it writes the reply", () => {
+    const schema = z.toJSONSchema(call.schema as z.ZodType) as { properties: Record<string, unknown> };
+    expect(Object.keys(schema.properties)[0]).toBe("language");
+    expect(Object.keys(schema.properties)).toContain("reply");
+  });
+});
+
+describe("the state", () => {
+  const product = (id: number, cs: string): AssistantProduct => ({
+    id,
+    category: { cs: "Pečivo" },
+    name: { cs },
+    description: { cs: "" },
+    searchDescriptors: {},
+    priceMinor: 450,
+    photo: null,
+  });
+  const catalog = [product(1, "Rohlík"), product(2, "Houska"), product(3, "Bageta")];
+  const state = (parts: { cart?: { productId: number; quantity: number }[]; lastCards?: number[] }) => {
+    const call = buildAssistantCall({
+      text: "housky už nechci",
+      catalog,
+      conversation: { ...emptyConversation(), lastCards: parts.lastCards ?? [] },
+      cart: parts.cart ?? [],
+      notAvailable: [],
+    });
+    return JSON.parse(call.messages[1].content).state;
+  };
+
+  it("carries the Czech name next to the id of each cart line and each card", () => {
+    const { cart, last_cards } = state({ cart: [{ productId: 2, quantity: 3 }], lastCards: [3, 1] });
+    expect(cart).toEqual([{ product_id: 2, name: "Houska", quantity: 3 }]);
+    expect(last_cards).toEqual([
+      { position: 1, product_id: 3, name: "Bageta" },
+      { position: 2, product_id: 1, name: "Rohlík" },
+    ]);
+  });
+
+  it("has no name for an id the catalog does not know, and still the id", () => {
+    expect(state({ cart: [{ productId: 99, quantity: 1 }] }).cart).toEqual([{ product_id: 99, name: null, quantity: 1 }]);
+  });
+});

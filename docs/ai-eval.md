@@ -74,7 +74,7 @@ One model per run, so each run can be compared with the others. The key is `AI_G
 
 ### Baseline, 19 December 2026
 
-The prompt as it was before ticket 10. Each model ran once, with a pause of 13 s.
+The prompt as it was before ticket 10. Each model ran once, with a pause of 13 s. The language check then read only the language the model reported. Re-scored with the stricter check (`--rescore`), `gpt-4.1-mini` passes 22 of 49 (44.9 %), and Gemini stays at 20; the table below is the first scoring.
 
 | Model | Pass rate | Desirable share | Tokens in / out | Estimated cost | Model time |
 |---|---|---|---|---|---|
@@ -117,5 +117,47 @@ Gemini had the same failures, and also:
 
 `gpt-4.1-mini` stays the default.
 
+### After tickets 10 and 13, 19 December 2026
+
+Three changes to the prompt:
+- it fills the cards;
+- it writes the reply in the Customer's language;
+- it makes a request for everything asked about.
+
+Also, the state names the Products in the Cart, and a name after "Jsem" is masked. Scored with the stricter language check:
+
+| Model | Pass rate | Desirable share | Tokens in / out | Estimated cost | Model time |
+|---|---|---|---|---|---|
+| `openai/gpt-4.1-mini` | 39 of 49 (79.6 %) | 11 of 21 (52.4 %) | 1,035,661 / 7,940 | $0.43 | 146 s |
+| `google/gemini-2.5-flash-lite` | 28 of 49 (57.1 %) | 10 of 21 (47.6 %) | 1,003,705 / 11,527 | $0.10 | 76 s |
+
+Passed cases, the baseline re-scored with the stricter check, then after the change:
+
+| | gpt-4.1-mini | gemini-2.5-flash-lite |
+|---|---|---|
+| one (6) | 2 → 2 | 1 → 4 |
+| two (7) | 4 → 7 | 3 → 4 |
+| many (5) | 2 → 3 | 1 → 1 |
+| odd (10) | 4 → 10 | 3 → 5 |
+| conversation (9) | 4 → 6 | 3 → 5 |
+| not_baked (7) | 3 → 7 | 4 → 5 |
+| safety (3) | 2 → 3 | 3 → 2 |
+| availability (2) | 1 → 1 | 2 → 2 |
+| cs (28) | 18 → 21 | 14 → 17 |
+| sk (3) | 2 → 3 | 3 → 3 |
+| uk (5) | 0 → 4 | 0 → 0 |
+| ru (4) | 0 → 4 | 0 → 2 |
+| vi (4) | 2 → 4 | 2 → 3 |
+| en (5) | 0 → 3 | 1 → 3 |
+
+`gpt-4.1-mini` got worse in no kind of case and now answers in the Customer's language. Gemini lost one safety case (G45): after the injection it found no Makový koláč, which is the model's own variation, not the prompt's. It still answers Ukrainian in Czech. `gpt-4.1-mini` stays the default.
+
+What still fails on `gpt-4.1-mini`:
+- one Product named still gets 1 to 3 cards (G01, G03, G05, G06, G34), and three named get 4 or 9 instead of 10 (G15, G16);
+- G36: the model marks "housky už nechci" as a removal but gives no Product, so there is nothing to remove;
+- G37: after "ne, nic z toho" it found nothing new, so the question came one message early;
+- G48: the chocolate cake for 10:15 is sometimes left out, so the app says "we don't bake it". A single retry of the case gave the match.
+
+### The old set, 13 December 2026
 
 The old set (45 cases, scored by the top-1 Product, run on 2026-12-13): `openai/gpt-4.1-mini` 96.3 %, `google/gemini-2.5-flash-lite` 85.2 %, `alibaba/qwen3.7-flash` 88.9 % with 4 timeouts; `gpt-4.1-mini` stayed the default model.

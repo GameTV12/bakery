@@ -174,7 +174,7 @@ describe("the prompt", () => {
         next_request: 1,
         failed_attempts: 0,
         not_available: [SNEK, BABOVKA],
-        cart: [{ product_id: ROHLIK, quantity: 3 }],
+        cart: [{ product_id: ROHLIK, name: "Rohlík", quantity: 3 }],
         last_cards: [],
         open_requests: [],
       },
@@ -434,8 +434,8 @@ describe("open requests", () => {
     // What the model saw about the open request, and the cards of the last reply.
     expect(sentJson(model, 1, 1).state).toMatchObject({
       last_cards: [
-        { position: 1, product_id: MAKOVY },
-        { position: 2, product_id: TVAROHOVY },
+        { position: 1, product_id: MAKOVY, name: "Makový koláč" },
+        { position: 2, product_id: TVAROHOVY, name: "Tvarohový koláč" },
       ],
       open_requests: [
         { request: 1, phrase: "koláč s mákem", description: "kulatý koláč s mákem", quantity: 2, shown: [MAKOVY, TVAROHOVY], refused: [] },
