@@ -1,5 +1,5 @@
 import path from "node:path";
-import { and, count, eq } from "drizzle-orm";
+import { and, count, eq, ne } from "drizzle-orm";
 import sharp from "sharp";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { PRODUCT_DESCRIPTION_MAX, PRODUCT_NAME_MAX } from "@/catalog/fields";
@@ -8,9 +8,13 @@ import { NO_IDENTITY } from "@/identity/identity";
 import { createAuth } from "@/lib/auth";
 import { suggestions } from "@/end-of-day/service";
 import { shoppingList } from "@/recipes/service";
+import { runFor } from "@/lib/availability";
 import { pragueDate, pragueTime, resetClock, setNow } from "@/lib/clock";
+import { syncPaymentState } from "@/payments/service";
 import { E2E_FIXED_NOW } from "../../tests/support/database";
+import { loadAvailabilityInput } from "./availability";
 import { getDb } from "./client";
+import { DEMO_RESERVATIONS } from "./demo-data";
 import * as schema from "./schema";
 import { DEMO_BAKER, DEMO_OWNER, seedDemo } from "./seed";
 
@@ -18,9 +22,9 @@ const db = getDb();
 
 afterEach(resetClock);
 
-async function seedAt(instant: string) {
+async function seedAt(instant: string, options?: { storyOnly?: boolean }) {
   setNow(instant);
-  await seedDemo(db);
+  await seedDemo(db, options);
   resetClock();
 }
 
@@ -425,9 +429,29 @@ describe.each([
     schedule = await db.select().from(schema.standardSchedule);
   });
 
-  it("makes about 20 to 30 small Reservations with plausible details", () => {
-    expect(rows.length).toBeGreaterThanOrEqual(20);
-    expect(rows.length).toBeLessThanOrEqual(30);
+  const byDay = () => {
+    const days = new Map<string, Row[]>();
+    for (let offset = -7; offset <= 13; offset++) days.set(addDays(today, offset), []);
+    for (const row of rows) {
+      const day = days.get(row.reservation.pickupDate);
+      if (!day) throw new Error(`A Reservation outside the window: ${row.reservation.pickupDate}`);
+      day.push(row);
+    }
+    return days;
+  };
+
+  it("fills every day from 7 days back to 13 days ahead with 6 to 12 Reservations in at least 4 different hours", () => {
+    for (const [date, day] of byDay()) {
+      expect(day.length, date).toBeGreaterThanOrEqual(6);
+      expect(day.length, date).toBeLessThanOrEqual(12);
+      expect(new Set(day.map((r) => r.reservation.pickupTime.slice(0, 2))).size, date).toBeGreaterThanOrEqual(4);
+    }
+  });
+
+  it("keeps the story's Reservations as they are, and adds generated ones with plausible details", () => {
+    const storyPhones = new Set(DEMO_RESERVATIONS.map((r) => r.phone));
+    expect(rows.filter((r) => storyPhones.has(r.reservation.customerPhone))).toHaveLength(DEMO_RESERVATIONS.length);
+    expect(rows.length).toBeGreaterThan(DEMO_RESERVATIONS.length);
     for (const { reservation, items } of rows) {
       expect(items.length).toBeGreaterThanOrEqual(1);
       expect(items.length).toBeLessThanOrEqual(4);
@@ -437,29 +461,117 @@ describe.each([
     }
   });
 
+  it("gives every generated Customer a phone number of their own, from +420 700 000 131 up", () => {
+    const generated = rows.filter((r) => !DEMO_RESERVATIONS.some((s) => s.phone === r.reservation.customerPhone));
+    const phones = generated.map((r) => r.reservation.customerPhone);
+    expect(new Set(phones).size).toBe(phones.length);
+    for (const phone of phones) expect(Number(phone.slice(-3))).toBeGreaterThanOrEqual(131);
+  });
+
   it("has distinct Pickup Codes in the form R-1234", () => {
     const codes = rows.map((r) => r.reservation.pickupCode);
     for (const code of codes) expect(code).toMatch(/^R-\d{4}$/);
     expect(new Set(codes).size).toBe(codes.length);
   });
 
-  it("covers pickup days from 3 days back to 7 days ahead, today and at least 3 of the next 7 days", () => {
-    const dates = rows.map((r) => r.reservation.pickupDate);
-    expect(dates).toContain(today);
-    const ahead = new Set(dates.filter((d) => d > today && d <= addDays(today, 7)));
-    expect(ahead.size).toBeGreaterThanOrEqual(3);
-    for (const date of dates) {
-      expect(date >= addDays(today, -3) && date <= addDays(today, 7), date).toBe(true);
+  it("has picked-up, Cancelled and No-show (confirmed) Reservations on every past day, and confirmed, pending and Cancelled ones on every future day", () => {
+    for (const [date, day] of byDay()) {
+      const statuses = new Set(day.map((r) => r.reservation.status));
+      if (date < today) for (const s of ["picked_up", "cancelled", "confirmed"] as const) expect(statuses.has(s), `${date} ${s}`).toBe(true);
+      if (date > today) for (const s of ["confirmed", "pending", "cancelled"] as const) expect(statuses.has(s), `${date} ${s}`).toBe(true);
     }
   });
 
-  it("has every status, including a No-show (confirmed on a past day)", () => {
-    const statuses = new Set(rows.map((r) => r.reservation.status));
-    for (const status of ["pending", "confirmed", "picked_up", "cancelled"] as const) {
-      expect(statuses.has(status), status).toBe(true);
+  it("has a cake that is not Cancelled in every three days in a row, and a note on every generated cake", () => {
+    const cakeIds = new Set(products.filter((p) => p.madeToOrder).map((p) => p.id));
+    const days = [...byDay().entries()];
+    const hasCake = (day: Row[]) =>
+      day.some((r) => r.reservation.status !== "cancelled" && r.items.some((i) => cakeIds.has(i.productId)));
+    for (let i = 0; i + 2 < days.length; i++) {
+      expect(days.slice(i, i + 3).some(([, day]) => hasCake(day)), `from ${days[i][0]}`).toBe(true);
     }
-    const noShows = rows.filter((r) => r.reservation.status === "confirmed" && r.reservation.pickupDate < today);
-    expect(noShows.length).toBeGreaterThanOrEqual(1);
+    const storyPhones = new Set(DEMO_RESERVATIONS.map((r) => r.phone));
+    for (const { reservation, items } of rows) {
+      if (storyPhones.has(reservation.customerPhone) || !items.some((i) => cakeIds.has(i.productId))) continue;
+      expect(reservation.note, reservation.pickupCode).toBeTruthy();
+    }
+  });
+
+  it("fits every Bake Run, by the availability rules of the website: none holds more than its Counter Stock, and a cake is made before its Cutoff", async () => {
+    const allItems = await db
+      .select({
+        productId: schema.reservationItems.productId,
+        bakeDate: schema.reservationItems.bakeDate,
+        ovenTime: schema.reservationItems.ovenTime,
+        quantity: schema.reservationItems.quantity,
+        reservedAt: schema.reservations.createdAt,
+      })
+      .from(schema.reservationItems)
+      .innerJoin(schema.reservations, eq(schema.reservationItems.reservationId, schema.reservations.id))
+      .where(ne(schema.reservations.status, "cancelled"));
+    // Past days too: the loader reads from today on, and the rules need nothing else.
+    const input = { ...(await loadAvailabilityInput(db, at)), reserved: allItems };
+    const cakeIds = new Set(products.filter((p) => p.madeToOrder).map((p) => p.id));
+    const seen = new Set<string>();
+    for (const item of allItems) {
+      const key = `${item.productId}|${item.bakeDate}|${item.ovenTime}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const run = runFor(input, item.productId, { date: item.bakeDate, time: item.ovenTime });
+      expect(run, key).not.toBeNull();
+      expect(run!.reservedAfterCutoff, key).toBe(0);
+      if (!cakeIds.has(item.productId)) expect(run!.reservedBeforeCutoff, key).toBeLessThanOrEqual(run!.counterStock);
+    }
+    expect(seen.size).toBeGreaterThan(50);
+  });
+
+  it("pays some Reservations by bank transfer, as the desk's simulation does, refunds one or two Cancelled ones, and pays none by card", async () => {
+    const paymentRows = await db.select().from(schema.payments);
+    expect(paymentRows.length).toBeGreaterThanOrEqual(5);
+    expect(paymentRows.every((p) => p.method === "bank_transfer")).toBe(true);
+    const movements = await db.select().from(schema.bankMovements);
+    const refunded = paymentRows.filter((p) => p.refundedAt !== null);
+    expect(refunded.length).toBeGreaterThanOrEqual(1);
+    expect(refunded.length).toBeLessThanOrEqual(2);
+
+    for (const payment of paymentRows) {
+      const row = rows.find((r) => r.reservation.id === payment.reservationId)!;
+      const label = row.reservation.pickupCode;
+      expect(payment.externalId, label).toBe(`DEMO-${payment.reservationId}`);
+      expect(payment.paymentIntentId, label).toBeNull();
+      expect(payment.amountMinor, label).toBe(row.items.reduce((sum, i) => sum + i.quantity * i.unitPriceMinor, 0));
+      expect(payment.paidAt.getTime(), label).toBeGreaterThanOrEqual(row.reservation.createdAt.getTime());
+      expect(payment.paidAt.getTime(), label).toBeLessThanOrEqual(at.getTime());
+      const movement = movements.find((m) => m.movementId === payment.externalId);
+      expect(movement, label).toMatchObject({ reservationId: payment.reservationId, amountMinor: payment.amountMinor, currency: "CZK" });
+      expect(movement!.variableSymbol, label).toBe(String(payment.reservationId));
+      if (payment.refundedAt) {
+        expect(row.reservation.status, label).toBe("cancelled");
+        expect(payment.refundDue, label).toBe(true);
+        expect(payment.refundId, label).toBeNull();
+        expect(payment.refundedAt.getTime(), label).toBeGreaterThanOrEqual(row.reservation.cancelledAt!.getTime());
+        expect(payment.refundedAt.getTime(), label).toBeLessThanOrEqual(at.getTime());
+      } else {
+        expect(["confirmed", "picked_up"], label).toContain(row.reservation.status);
+        expect(payment.refundDue, label).toBe(false);
+        // A paid Reservation is not a No-show.
+        expect(row.reservation.status === "confirmed" && row.reservation.pickupDate < today, label).toBe(false);
+      }
+    }
+  });
+
+  it("sets payment_state as syncPaymentState does for the payments", async () => {
+    const paid = new Set((await db.select().from(schema.payments)).map((p) => p.reservationId));
+    const states = new Map(
+      (await db.select({ id: schema.reservations.id, state: schema.reservations.paymentState }).from(schema.reservations)).map((r) => [r.id, r.state]),
+    );
+    expect(new Set(states.values())).toEqual(new Set(["unpaid", "paid", "refunded"]));
+    for (const [id, state] of states) if (!paid.has(id)) expect(state).toBe("unpaid");
+    await db.transaction(async (tx) => {
+      for (const id of states.keys()) await syncPaymentState(tx, id);
+    });
+    const after = await db.select({ id: schema.reservations.id, state: schema.reservations.paymentState }).from(schema.reservations);
+    for (const row of after) expect(row.state, String(row.id)).toBe(states.get(row.id));
   });
 
   it("has confirmed, pending and cancelled Reservations today, and uses every channel", () => {
@@ -605,16 +717,77 @@ describe.each([
 });
 
 describe("the seed over time", () => {
-  it("makes the same number of Reservations whatever day and time it runs", async () => {
+  it("keeps 6 to 12 Reservations on every day of the window whatever day and time it runs", async () => {
+    for (const instant of [E2E_FIXED_NOW, "2027-03-27T20:00:00+01:00", "2027-07-15T05:30:00+02:00"]) {
+      await seedAt(instant);
+      const today = pragueDate(new Date(instant));
+      const counts = new Map<string, number>();
+      for (const r of await db.select({ date: schema.reservations.pickupDate }).from(schema.reservations)) {
+        counts.set(r.date, (counts.get(r.date) ?? 0) + 1);
+      }
+      expect([...counts.keys()].sort()).toEqual(Array.from({ length: 21 }, (_, i) => addDays(today, i - 7)));
+      for (const [date, n] of counts) {
+        expect(n, `${instant} ${date}`).toBeGreaterThanOrEqual(6);
+        expect(n, `${instant} ${date}`).toBeLessThanOrEqual(12);
+      }
+    }
+  });
+
+  it("gives the same Reservations when it runs twice on the same day", async () => {
+    const snapshot = async () => {
+      const reservations = await db.select().from(schema.reservations);
+      const items = await db.select().from(schema.reservationItems);
+      const payments = await db.select().from(schema.payments);
+      const byId = new Map(reservations.map((r) => [r.id, r.pickupCode]));
+      return {
+        // The ids and the access tokens are new every time; everything else is the same.
+        reservations: reservations.map((r) => JSON.stringify({ ...r, id: 0, accessToken: "" })).sort(),
+        items: items.map((i) => JSON.stringify({ ...i, id: 0, reservationId: byId.get(i.reservationId) })).sort(),
+        payments: payments.map((p) => JSON.stringify({ ...p, id: 0, externalId: "", reservationId: byId.get(p.reservationId) })).sort(),
+      };
+    };
     await seedAt(E2E_FIXED_NOW);
-    const [first] = await db.select({ n: count() }).from(schema.reservations);
-    await seedAt("2027-03-27T20:00:00+01:00");
-    const [second] = await db.select({ n: count() }).from(schema.reservations);
-    await seedAt("2027-07-15T05:30:00+02:00");
-    const [third] = await db.select({ n: count() }).from(schema.reservations);
-    expect(first.n).toBeGreaterThan(0);
-    expect(second.n).toBe(first.n);
-    expect(third.n).toBe(first.n);
+    const first = await snapshot();
+    await seedAt(E2E_FIXED_NOW);
+    expect(await snapshot()).toEqual(first);
+    expect(first.reservations.length).toBeGreaterThan(100);
+  });
+});
+
+describe("the story-only seed (what the e2e tests see)", () => {
+  beforeAll(() => seedAt(E2E_FIXED_NOW, { storyOnly: true }));
+
+  it("holds exactly the story's Reservations, with no payments", async () => {
+    const rows = await db.select().from(schema.reservations);
+    expect(rows).toHaveLength(DEMO_RESERVATIONS.length);
+    expect(rows.map((r) => r.customerPhone).sort()).toEqual(DEMO_RESERVATIONS.map((r) => r.phone).sort());
+    expect(await db.select().from(schema.payments)).toEqual([]);
+    expect(await db.select().from(schema.bankMovements)).toEqual([]);
+    expect(rows.every((r) => r.paymentState === "unpaid")).toBe(true);
+    const days = rows.map((r) => r.pickupDate).sort();
+    expect(days[0]).toBe(addDays("2026-12-01", -3));
+    expect(days.at(-1)).toBe(addDays("2026-12-01", 7));
+  });
+
+  it("keeps Karolína as the one pending Reservation of today, and the two 14:30 Rohlík Reservations of ADR 0001", async () => {
+    const pending = await db
+      .select({ name: schema.reservations.customerName })
+      .from(schema.reservations)
+      .where(and(eq(schema.reservations.pickupDate, "2026-12-01"), eq(schema.reservations.status, "pending")));
+    expect(pending).toEqual([{ name: "Karolína Němcová" }]);
+    const [{ n }] = await db
+      .select({ n: count() })
+      .from(schema.reservationItems)
+      .where(and(eq(schema.reservationItems.bakeDate, "2026-12-01"), eq(schema.reservationItems.ovenTime, "14:30")));
+    expect(n).toBe(2);
+  });
+
+  it("is still the story after a full seed has been there", async () => {
+    await seedAt(E2E_FIXED_NOW);
+    expect((await db.select({ n: count() }).from(schema.reservations))[0].n).toBeGreaterThan(DEMO_RESERVATIONS.length);
+    await seedAt(E2E_FIXED_NOW, { storyOnly: true });
+    expect((await db.select({ n: count() }).from(schema.reservations))[0].n).toBe(DEMO_RESERVATIONS.length);
+    expect(await db.select().from(schema.payments)).toEqual([]);
   });
 });
 
@@ -805,8 +978,10 @@ describe("the Bake Plan visits", () => {
 });
 
 describe("the bank movements", () => {
-  it("are forgotten by the seed, matched or not", async () => {
+  it("are forgotten by the seed, matched or not: only the ones of the seed's own payments are left", async () => {
     await seedAt(E2E_FIXED_NOW);
+    const own = (await db.select().from(schema.bankMovements)).map((m) => m.movementId).sort();
+    expect(own.length).toBeGreaterThan(0);
     await db.insert(schema.bankMovements).values({
       movementId: "DEMO-0",
       amountMinor: 1000,
@@ -817,7 +992,10 @@ describe("the bank movements", () => {
 
     await seedAt(E2E_FIXED_NOW);
 
-    expect(await db.select().from(schema.bankMovements)).toEqual([]);
+    const left = await db.select().from(schema.bankMovements);
+    expect(left.some((m) => m.movementId === "DEMO-0")).toBe(false);
+    expect(left.every((m) => m.reservationId !== null)).toBe(true);
+    expect(left).toHaveLength(own.length);
   });
 });
 

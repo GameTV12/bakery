@@ -4,15 +4,18 @@ import { hashPassword } from "better-auth/crypto";
 import { TRANSLATED_LOCALES, type TranslatedLocale } from "../i18n/locale";
 import { servingRun } from "../lib/availability";
 import { addDays, now, pragueDate, pragueTime } from "../lib/clock";
+import { PAYMENT_CURRENCY, paymentOrder } from "../payments/spayd";
 import type { StaffRole } from "../staff/roles";
 import type { Database, Tx } from "./client";
 import {
   DEMO_CATALOG,
   DEMO_SETTINGS,
   DEMO_RESERVATIONS,
+  FROZEN_RUNS,
   type DemoReservation,
   type DemoRun,
 } from "./demo-data";
+import { generateReservations, type GeneratedReservation } from "./demo-generated";
 import { DEMO_DESCRIPTORS } from "./demo-descriptors";
 import { demoRunResults } from "./demo-history";
 import { DEMO_RECIPES } from "./demo-recipes";
@@ -24,6 +27,7 @@ import {
   bakeRunOverrides,
   bankMovements,
   categories,
+  payments,
   products,
   recipeIngredients,
   reservationItems,
@@ -52,14 +56,23 @@ type Status = "pending" | "confirmed" | "picked_up" | "cancelled";
 
 const HOUR = 3_600_000;
 
+export type SeedOptions = {
+  /**
+   * Only the hand-written story's Reservations (`DEMO_RESERVATIONS`), none of the generated ones. The e2e tests pin the
+   * story's numbers, so `e2e/global-setup.ts` seeds this way.
+   */
+  storyOnly?: boolean;
+};
+
 /**
- * Resets the demo to a state relative to now(): all Reservations, the catalog (the Czech texts, the translations of
+ * Resets the demo to a state relative to now(): all Reservations (the story, and generated ones so that every day from
+ * 7 days back to 13 days ahead has 6 to 12), the catalog (the Czech texts, the translations of
  * demo-translations.ts and the search descriptors of demo-descriptors.ts: whatever the owner changed in them goes),
  * the Standard Schedule with the days' own numbers, a recipe for every Product (demo-recipes.ts), eight weeks of Run Results, the settings (opening hours, after-Cutoff share, limits) and the
  * owner and baker accounts. Safe to run any number of times, but it deletes every Reservation and every catalog change that is
  * not in the demo data. Production seeds it by hand.
  */
-export async function seedDemo(db: Database): Promise<void> {
+export async function seedDemo(db: Database, options: SeedOptions = {}): Promise<void> {
   const instant = now();
   const ownerHash = await hashPassword(DEMO_OWNER.password);
   const bakerHash = await hashPassword(DEMO_BAKER.password);
@@ -77,7 +90,7 @@ export async function seedDemo(db: Database): Promise<void> {
       .values({ id: 1, ...DEMO_SETTINGS })
       .onConflictDoUpdate({ target: settings.id, set: DEMO_SETTINGS });
     await seedRunResults(tx, catalog, instant);
-    await seedReservations(tx, catalog, instant);
+    await seedReservations(tx, catalog, instant, options.storyOnly === true);
     await seedStaffAccount(tx, { ...DEMO_OWNER, role: "owner" }, ownerHash);
     await seedStaffAccount(tx, { ...DEMO_BAKER, role: "baker" }, bakerHash);
   });
@@ -175,11 +188,26 @@ function statusOf(template: DemoReservation, timeNow: string): Status {
   return template.pickupTime <= timeNow ? "picked_up" : "confirmed";
 }
 
-async function seedReservations(tx: Tx, catalog: Map<string, CatalogEntry>, instant: Date): Promise<void> {
+/** `payment_state` from the payments, by the rule of `syncPaymentState` (src/payments/service.ts): any not refunded is "paid", otherwise any is "refunded", otherwise "unpaid". */
+function paymentStateOf(paymentRows: { refundedAt: Date | null }[]): "unpaid" | "paid" | "refunded" {
+  return paymentRows.some((row) => row.refundedAt === null) ? "paid" : paymentRows.length > 0 ? "refunded" : "unpaid";
+}
+
+async function seedReservations(tx: Tx, catalog: Map<string, CatalogEntry>, instant: Date, storyOnly: boolean): Promise<void> {
   const today = pragueDate(instant);
   const timeNow = pragueTime(instant);
 
-  for (const [index, template] of DEMO_RESERVATIONS.entries()) {
+  const generated: GeneratedReservation[] = storyOnly
+    ? []
+    : generateReservations({
+        today,
+        products: DEMO_CATALOG.flatMap((category) => category.products),
+        story: DEMO_RESERVATIONS,
+        frozen: FROZEN_RUNS,
+      });
+
+  for (const [index, template] of [...DEMO_RESERVATIONS, ...generated].entries()) {
+    const payment = "payment" in template ? template.payment : undefined;
     const pickupDate = addDays(today, template.dayOffset);
 
     const items = template.items.map(([slug, quantity]) => {
@@ -203,11 +231,20 @@ async function seedReservations(tx: Tx, catalog: Map<string, CatalogEntry>, inst
     const status = statusOf(template, timeNow);
     const cancelledAt = status === "cancelled" ? new Date(createdAt.getTime() + (30 + (index % 25)) * 60_000) : null;
 
+    // A bank transfer, the way the desk's "simulate-payment" makes one: a payment of the whole total with the id
+    // `DEMO-<Reservation id>`, and the bank movement that it matched. A refunded one was sent back by Staff after the
+    // cancellation, the way a transfer is: `refund_due` stays set, and there is no refund id.
+    const paymentRows =
+      payment === undefined
+        ? []
+        : [{ refundedAt: payment === "refunded" ? new Date(Math.min(instant.getTime(), cancelledAt!.getTime() + HOUR)) : null }];
+
     const [reservation] = await tx
       .insert(reservations)
       .values({
         pickupCode: pickupCode(index),
         status,
+        paymentState: paymentStateOf(paymentRows),
         channel: template.channel,
         customerName: template.name,
         customerPhone: template.phone,
@@ -222,6 +259,31 @@ async function seedReservations(tx: Tx, catalog: Map<string, CatalogEntry>, inst
     await tx.insert(reservationItems).values(
       items.map(({ row }) => ({ reservationId: reservation.id, ...row })),
     );
+
+    if (payment !== undefined) {
+      const amountMinor = items.reduce((sum, { row }) => sum + row.quantity * row.unitPriceMinor, 0);
+      const order = paymentOrder({ reservationId: reservation.id, amountMinor });
+      const paidAt = new Date(createdAt.getTime() + 10 * 60_000);
+      const movementId = `DEMO-${reservation.id}`;
+      await tx.insert(bankMovements).values({
+        movementId,
+        amountMinor,
+        currency: PAYMENT_CURRENCY,
+        variableSymbol: order.variableSymbol,
+        receivedAt: paidAt,
+        reservationId: reservation.id,
+      });
+      await tx.insert(payments).values({
+        reservationId: reservation.id,
+        method: "bank_transfer",
+        externalId: movementId,
+        paymentIntentId: null,
+        amountMinor,
+        paidAt,
+        refundDue: payment === "refunded",
+        refundedAt: paymentRows[0].refundedAt,
+      });
+    }
   }
 }
 

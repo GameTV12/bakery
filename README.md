@@ -41,7 +41,7 @@ You need Node.js 24 and Docker.
 
 3. Open http://localhost:3000.
 
-With `BAKERY_FAKES=1` every outside service is a fake. The assistant is a simple word matcher that answers in Czech, dictation always hears the same sentence, a card payment succeeds at once, and the bot check always passes. The database, the availability, the limits and the Bake Plan are the real ones. The seed creates about 30 Reservations around the moment it runs; run it again to move them to today.
+With `BAKERY_FAKES=1` every outside service is a fake. The assistant is a simple word matcher that answers in Czech, dictation always hears the same sentence, a card payment succeeds at once, and the bot check always passes. The database, the availability, the limits and the Bake Plan are the real ones. The seed creates Reservations around the moment it runs (the hand-written story and generated ones, 6 to 12 on each day from 7 days back to 13 days ahead, some paid by QR Platba); run it again to move them to today.
 
 ### A ten-minute tour
 

@@ -285,3 +285,9 @@ export const DEMO_RESERVATIONS: DemoReservation[] = [
   { dayOffset: 7, pickupTime: "10:15", status: "pending", channel: "web", name: "Barbora Hájková", phone: "+420700000129", items: [["dort-mrkvovy", 1], ["kaiserka", 4]] },
   { dayOffset: 7, pickupTime: "19:00", status: "confirmed", channel: "web", name: "Jiří Kopecký", phone: "+420700000130", items: [["rohlik", 10], ["houska", 6]] },
 ];
+
+/**
+ * Bake Runs that the generated Reservations leave alone, so that ADR 0001's example holds in the full seed: today's
+ * 14:30 Rohlík run is 68 (60 Counter Stock + the 3 + 5 pieces of the story).
+ */
+export const FROZEN_RUNS = [{ dayOffset: 0, slug: "rohlik", ovenTime: "14:30" }];
