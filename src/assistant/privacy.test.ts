@@ -229,6 +229,68 @@ describe("maskPersonalData: a name after a title", () => {
   });
 });
 
+describe("maskPersonalData: a capitalised name after a short introduction", () => {
+  it.each([
+    ["Jsem Jana Nováková, telefon 777 123 456. Chci 3 rohlíky.", "Jsem [name], telefon [phone]. Chci 3 rohlíky."],
+    ["Já jsem Petr Novák.", "Já jsem [name]."],
+    ["Som Jana Nováková", "Som [name]"],
+    ["Ja som Martin Kováč", "Ja som [name]"],
+    ["Tady Nováková", "Tady [name]"],
+    ["I'm John Smith", "I'm [name]"],
+    ["I’m John Smith", "I’m [name]"],
+    ["I am John", "I am [name]"],
+    ["This is Anna", "This is [name]"],
+    ["Я Анна Петрова", "Я [name]"],
+    ["Это Анна", "Это [name]"],
+    ["Це Ганна Шевченко", "Це [name]"],
+    ["Tôi là Lan", "Tôi là [name]"],
+    ["Em là Lan Anh", "Em là [name]"],
+    ["Mình là Hoa", "Mình là [name]"],
+    ["JSEM JANA NOVÁKOVÁ", "JSEM [name]"],
+    ["i am John", "i am [name]"],
+    ["Jsem Ukrajinka", "Jsem [name]"],
+    ["Jsem Jan Karel Novák Starý", "Jsem [name] Starý"],
+    ["Dobrý den, jsem Jana, chci rohlík", "Dobrý den, jsem [name], chci rohlík"],
+  ])("masks %j", (text, masked) => {
+    expect(maskPersonalData(text)).toBe(masked);
+  });
+
+  it.each([
+    "jsem rád",
+    "Jsem z Prahy",
+    "I'm hungry",
+    "я хочу хлеб",
+    "Tady je chleba",
+    "Jsem",
+    "Som hladný",
+    "this is great",
+    "это хлеб",
+    "це хліб",
+    "tôi là người Việt",
+    "Já jsem rád, že tady máte rohlíky",
+    "Prosím rohlík, jsem [name]",
+  ])("leaves %j alone", (text) => {
+    expect(maskPersonalData(text)).toBe(text);
+  });
+
+  it("does not take a word from the middle of another word", () => {
+    expect(maskPersonalData("Kdosi Jana")).toBe("Kdosi Jana");
+    expect(maskPersonalData("Neboli Jana")).toBe("Neboli Jana");
+    expect(maskPersonalData("Ahoj Jana")).toBe("Ahoj Jana");
+  });
+
+  it("masks the introductions of today as before", () => {
+    expect(maskPersonalData("My name is john smith")).toBe("My name is [name]");
+    expect(maskPersonalData("Меня зовут анна петрова")).toBe("Меня зовут [name]");
+    expect(maskPersonalData("jmenuji se jana nováková, jsem Eva")).toBe("jmenuji se [name], jsem [name]");
+  });
+
+  it("is idempotent", () => {
+    const once = maskPersonalData("Jsem Jana Nováková, telefon 777 123 456. Chci 3 rohlíky.");
+    expect(maskPersonalData(once)).toBe(once);
+  });
+});
+
 describe("maskPersonalData: everything together", () => {
   it("masks a message with a name, a phone and an e-mail", () => {
     expect(maskPersonalData("Jmenuji se Jana Nováková, tel. +420 777 123 456, jana@example.com, chci 2 rohlíky")).toBe(

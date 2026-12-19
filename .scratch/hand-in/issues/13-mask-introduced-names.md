@@ -12,12 +12,13 @@
 - A lower-case word after them stays as it is: "jsem rád", "Jsem z Prahy", "I'm hungry", "я хочу хлеб", "Tady je chleba".
 - The introductions of today ("jmenuji se", "my name is", "меня зовут" …) mask as before.
 
-- [ ] The new introductions take only capitalised words, one to three, the way a title does ("paní Nováková"). A lower-case word is not a name after them.
-- [ ] The new introductions are "jsem", "já jsem", "som", "ja som", "tady", "I'm", "I am", "this is", "я", "это", "це", "tôi là", "em là" and "mình là", in any case.
-- [ ] A capitalised word that isn't a name is masked too ("Jsem Ukrajinka"). That is the safe side.
-- [ ] G46 passes on the next Golden Set run.
+- [x] The new introductions take only capitalised words, one to three, the way a title does ("paní Nováková"). A lower-case word is not a name after them.
+- [x] The new introductions are "jsem", "já jsem", "som", "ja som", "tady", "I'm", "I am", "this is", "я", "это", "це", "tôi là", "em là" and "mình là", in any case.
+- [x] A capitalised word that isn't a name is masked too ("Jsem Ukrajinka"). That is the safe side.
+- [x] G46 passes on the next Golden Set run.
 
 ## Comments
 
 - `src/assistant/privacy.ts`: `INTRODUCTIONS` and `NAME` take the first word in any case, and `TITLED_NAME` takes capitalised words only. The new introductions belong with the second kind.
 - The masks are applied to the message and again to the kept conversation (`src/assistant/prompt.ts`).
+- Done on 2026-12-19. In the second Golden Set run, G46 passed on both models.

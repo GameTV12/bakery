@@ -98,6 +98,33 @@ const TITLES = [
 ];
 /** A word in any case, written out letter by letter: the flag `i` would also make `\p{Lu}` match a lower-case letter. */
 const anyCase = (word: string) => [...word].map((c) => (c === c.toUpperCase() ? c : `[${c}${c.toUpperCase()}]`)).join("");
+/**
+ * The short introductions that people write in a chat ("Jsem Jana Nováková", "I'm John"). They are common words too
+ * ("jsem rád", "I'm hungry", "я хочу"), so a name after them is only a capitalised word, the way a name after a
+ * title is: a lower-case word is not a name.
+ */
+const SHORT_INTRODUCTIONS = [
+  "já jsem",
+  "jsem",
+  "ja som",
+  "som",
+  "tady",
+  "this is",
+  "i am",
+  "я",
+  "это",
+  "це",
+  "tôi là",
+  "em là",
+  "mình là",
+].map((phrase) => anyCase(phrase).replace(/ /g, "\\s+"));
+// "I'm" has an apostrophe that people type in more than one way.
+SHORT_INTRODUCTIONS.push(`[iI]${APOSTROPHE}[mM]`);
+const INTRODUCED_NAME = new RegExp(
+  `(?<!${LETTER})(${SHORT_INTRODUCTIONS.join("|")})\\s+\\p{Lu}[\\p{L}\\p{M}'’-]*(?:\\s+\\p{Lu}[\\p{L}\\p{M}'’-]*){0,2}(?![\\p{L}\\p{M}])`,
+  "gu",
+);
+
 // A title, then one to three capitalised words: "paní chce 5 rohlíků" has none, so it stays as it is.
 const TITLED_NAME = new RegExp(
   `(?<!${LETTER})(${TITLES.map(anyCase).join("|")})((?:\\s+\\p{Lu}[\\p{L}\\p{M}'’-]*){1,3})(?![\\p{L}\\p{M}])`,
@@ -130,6 +157,11 @@ function maskNames(text: string): string {
   });
 }
 
+/** The capitalised name after a short introduction: "Jsem Jana Nováková, telefon" gives "Jsem [name], telefon". */
+function maskIntroducedNames(text: string): string {
+  return text.replace(INTRODUCED_NAME, (_match, introduction: string) => `${introduction} [name]`);
+}
+
 /** The name after a title: "pro paní Novákovou 5 rohlíků" gives "pro paní [name] 5 rohlíků". */
 function maskTitledNames(text: string): string {
   return text.replace(TITLED_NAME, (_match, title: string) => `${title} [name]`);
@@ -141,7 +173,8 @@ function maskTitledNames(text: string): string {
  * it starts the rest of the sentence), the next ones while they are capitalised. Staff on the phone write the
  * caller's name after a Czech or Slovak title ("pro paní Novákovou"): one to three capitalised words after
  * "pan", "paní", "slečna" in their cases are hidden too, and only capitalised ones, because "paní chce 5 rohlíků"
- * has no name in it. This is best effort: a lower-case surname is not hidden, and a name without an introduction
+ * has no name in it. The short introductions ("jsem", "I'm", "я" ...) are common words, so after them only
+ * capitalised words are hidden ("Jsem Jana Nováková"; "jsem rád" stays), one to three. This is best effort: a lower-case surname is not hidden, and a name without an introduction
  * or a title cannot be told from a Product. The chats ask the user not to write one.
  * Idempotent: masking a masked text changes nothing.
  */
@@ -150,7 +183,7 @@ export function maskPersonalData(text: string): string {
   // Repeat until nothing changes, so that two introductions that stand close together are both masked.
   for (let previous = ""; previous !== masked; ) {
     previous = masked;
-    masked = maskTitledNames(maskNames(masked));
+    masked = maskIntroducedNames(maskTitledNames(maskNames(masked)));
   }
   return masked;
 }
