@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 Cart page /kosik, 04 AI assistant page /asistent and a shared conversation
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** an e2e test:
 - add a Product, open the Cart widget, raise and lower a quantity, remove a line with ×, and go to `/kosik` with "K rezervaci";

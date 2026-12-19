@@ -1,6 +1,6 @@
 # Spec: Bakery8, reservations and the Bake Plan
 
-**Status:** ready-for-agent
+**Status:** done
 
 The design was settled in a grilling session on 2026-11-26. Terms follow `GLOSSARY.md`. Two decisions have ADRs: Bake Runs (ADR 0001) and the trust rule (ADR 0002). Facts about outside services are in the research notes under `docs/research/`.
 

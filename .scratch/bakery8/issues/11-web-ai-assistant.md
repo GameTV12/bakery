@@ -4,7 +4,7 @@
 
 **Blocked by:** 05 Pickup time with real availability
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - assistant-engine tests with a scripted fake model; this ticket adds the fake model to the dependency container;

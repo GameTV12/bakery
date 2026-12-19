@@ -427,12 +427,11 @@ if begin_stage "Cloudflare Turnstile" NEXT_PUBLIC_TURNSTILE_SITE_KEY TURNSTILE_S
 fi
 
 # ── Stage 7: Stripe API keys ──────────────────────────────────────────────
-if begin_stage "Stripe sandbox: API keys" NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY STRIPE_SECRET_KEY; then
+if begin_stage "Stripe sandbox: API key" STRIPE_SECRET_KEY; then
   needed_from 18
   open_url "https://dashboard.stripe.com/test/apikeys"
-  step "Use a sandbox (test mode): the keys must start with pk_test_ and sk_test_."
-  step "Copy the publishable key, then reveal and copy the secret key."
-  capture NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY "Paste the publishable key (pk_test_...):"
+  step "Use a sandbox (test mode): the key must start with sk_test_."
+  step "Reveal and copy the secret key."
   capture_secret STRIPE_SECRET_KEY "Paste the secret key (sk_test_...):"
 fi
 
@@ -443,10 +442,9 @@ if begin_stage "Stripe: webhook" STRIPE_WEBHOOK_SECRET; then
   step "This is the Webhooks tab in Workbench. Make sure the sandbox is selected."
   step "Create an event destination, then choose Your account."
   step "Set the payload format to Snapshot (ticket 18's handler uses snapshot events)."
-  step "Select these 4 events, then Continue:"
+  step "Select these 3 events, then Continue:"
   say "    checkout.session.completed"
   say "    checkout.session.async_payment_succeeded"
-  say "    refund.updated"
   say "    refund.failed"
   step "Choose Webhook endpoint, then Continue."
   step "Enter this Endpoint URL and create the destination:"

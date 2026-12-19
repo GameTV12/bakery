@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 Demo catalog, Standard Schedule and seed
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a Staff route-protection test, then service tests for the desk and for No-shows, using the fake clock.
 

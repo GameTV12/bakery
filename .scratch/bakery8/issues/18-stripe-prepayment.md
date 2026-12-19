@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 Guest Reservation with a Pickup Code
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** webhook and refund tests with a fake Stripe client and a helper that signs test webhooks. This ticket adds both.
 

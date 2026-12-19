@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - Rewrite the trust tests (`src/reservations/trust.test.ts`):

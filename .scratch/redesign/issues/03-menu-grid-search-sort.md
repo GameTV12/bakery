@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 New look, logo and site header
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - unit tests for one pure function that filters, sorts and searches the menu: no diacritics ("rohlik" finds "Rohlík"), case, Category, price up and down, ties keep the menu's order;

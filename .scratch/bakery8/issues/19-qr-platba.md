@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 Guest Reservation with a Pickup Code, 07 Staff sign-in and the reservations desk
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a golden test for the SPAYD string, and matcher tests. This ticket adds the bank-feed interface.
 

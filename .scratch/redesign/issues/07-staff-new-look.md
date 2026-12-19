@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 New look, logo and site header
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** none new. The Staff e2e spec (`e2e/staff.spec.ts`) and the route-protection tests must keep passing. Check each Staff page by eye at 375px and 1280px.
 

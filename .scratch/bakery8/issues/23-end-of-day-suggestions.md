@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 Bake Plan and 14-day overview, 10 Owner settings: catalog, Standard Schedule and limits
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a table test for the suggestion rule.
 

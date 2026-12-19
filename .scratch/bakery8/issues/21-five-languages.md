@@ -4,7 +4,7 @@
 
 **Blocked by:** 06 Guest Reservation with a Pickup Code, 08 Pickup at the counter, 09 Bake Plan and 14-day overview, 11 AI assistant in the web chat
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a locale-completeness test.
 

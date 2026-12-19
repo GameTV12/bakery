@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 Remove Telegram
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - Seed tests (`src/db/seed.test.ts`) for the full seed:

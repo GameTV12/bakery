@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 Bake Plan and 14-day overview
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a shopping-list test with a literal example.
 

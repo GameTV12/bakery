@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 The Golden Set as the AI eval, and a baseline run
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - Unit tests for any code that changes. For example, if a pick of one shown card is enforced in code, test that it gives one card.

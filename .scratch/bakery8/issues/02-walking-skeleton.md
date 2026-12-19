@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 Setup wizard for accounts and keys
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a Playwright smoke test that opens the menu, and a Vitest test for the language fallback.
 

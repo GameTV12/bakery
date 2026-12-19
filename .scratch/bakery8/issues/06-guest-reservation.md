@@ -7,7 +7,7 @@
 
 **Blocked by:** 05 Pickup time with real availability
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** reservation-service tests against the test database (limits, concurrency, Pickup Codes, phones), then the Playwright flow. This ticket adds the fake Turnstile and the rate limiter on the clock.
 

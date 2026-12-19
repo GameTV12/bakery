@@ -9,7 +9,7 @@ All of it comes from the Bake Runs model (ADR 0001).
 
 **Blocked by:** 03 Demo catalog, Standard Schedule and seed
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** table-driven Vitest tests of the availability module, using the fake clock. Each test builds its own small schedule instead of using the full seed.
 

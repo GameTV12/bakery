@@ -4,7 +4,7 @@
 
 **Blocked by:** 09 Bake Plan and 14-day overview
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** the Staff route-protection test, extended with the baker role.
 

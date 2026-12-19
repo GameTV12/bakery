@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 Seed three weeks of Reservations
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - Route tests for `GET /api/cron/reset`:

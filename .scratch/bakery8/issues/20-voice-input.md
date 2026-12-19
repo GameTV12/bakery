@@ -6,7 +6,7 @@
 
 **Blocked by:** 11 AI assistant in the web chat, 14 Telegram bot: find and add Products
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** tests with a fake Deepgram client. This ticket adds the fake.
 

@@ -4,10 +4,10 @@
 
 **Blocked by:** 21 UI and catalog in five languages
 
-**Status:** ready-for-agent
+**Status:** done
 
 - [x] First line of each README links to the other.
-- [ ] Getting started: links to the live site and the bot, the demo Staff credentials, how to reserve as a Guest, and the Stripe test cards.
+- [x] Getting started: links to the live site and the bot, the demo Staff credentials, how to reserve as a Guest, and the Stripe test cards.
 - [x] "Why": the owner's problem, the Bake Runs model, the trust rule, how the AI assistant works, and the zero-cost choices.
 - [x] "How this was built", with links to each artifact:
   - the grilling session;
@@ -40,4 +40,4 @@
   - After the next production deploy: rewrite "What is live today" and "Co běží na webu dnes", and the entries of "What we know it does not prove" that no longer hold. When the bot exists, put its link in "Getting started" of both and tick the box.
   - The grilling session has no transcript (the session was deleted). The README says so and links the skill and the commit c82ea55, which has everything it produced.
   - "Run it locally, with no keys" was tried on 2026-12-01 in a fresh clone: `npm ci`, migrate, seed, `npm run dev` with `BAKERY_FAKES=1`, then a Guest Reservation, QR Platba, the assistant, a card payment, an over-limit Reservation (pending) and every Staff screen. Both diagrams were rendered with Mermaid 11.
-- ADR 0003 removed the Telegram part of this ticket: the bot link in "Getting started" will never exist, so the box is not waiting for it. Ticket 11 of the hand-in (`.scratch/hand-in/issues/11-readme-and-docs.md`) rewrites the READMEs. The last version with the bot is commit fcbe214.
+- ADR 0003 removed the bot (commit 337f4d9), so the bot link in "Getting started" will never exist: the box is ticked because the bot is gone, not because the link is there. Ticket 11 of the hand-in (`.scratch/hand-in/issues/11-readme-and-docs.md`) rewrites the READMEs. The last version with the bot is commit fcbe214.

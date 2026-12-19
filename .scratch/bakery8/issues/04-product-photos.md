@@ -4,7 +4,7 @@
 
 **Blocked by:** 03 Demo catalog, Standard Schedule and seed
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a test that every seeded Product has a photo file that exists.
 

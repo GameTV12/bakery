@@ -7,7 +7,17 @@ import { DEMO_BAKER, DEMO_OWNER } from "@/db/seed";
 
 const ROOT = process.cwd();
 const READMES = ["README.md", "README.cs.md"] as const;
-const LINKED_FILES = [...READMES, "docs/features.md"];
+
+/** Every `.md` under a folder, recursively, as paths from the repo root. */
+function markdownUnder(folder: string): string[] {
+  return readdirSync(path.join(ROOT, folder), { withFileTypes: true }).flatMap((entry) => {
+    const child = `${folder}/${entry.name}`;
+    if (entry.isDirectory()) return markdownUnder(child);
+    return entry.name.endsWith(".md") ? [child] : [];
+  });
+}
+
+const LINKED_FILES = [...READMES, ...markdownUnder("docs").sort()];
 
 const STRIPE_TEST_CARDS = [
   "4242 4242 4242 4242",
@@ -136,10 +146,48 @@ describe.each(READMES)("%s", (readme) => {
       ...listFiles("docs/research"),
       ".scratch/bakery8/spec.md",
       ".scratch/bakery8/issues",
+      ".scratch/redesign/spec.md",
+      ".scratch/redesign/issues",
+      ".scratch/hand-in/spec.md",
+      ".scratch/hand-in/issues",
+      ".scratch/hand-in/golden-set.md",
+      "docs/ai-eval.md",
       "scripts/setup.sh",
     ];
     const linked = new Set(relativePaths(readme));
     expect(required.filter((target) => !linked.has(target))).toEqual([]);
+  });
+
+  describe("the section for reviewers", () => {
+    const headingOf = (file: string) =>
+      [...withoutFences(file).matchAll(/^##\s+(.+?)\s*#*\s*$/gm)].map((m) => m[1])[0];
+
+    /** The text from the first `##` heading to the next `##` heading. */
+    function firstSection(): string {
+      const lines = withoutFences(readme).split(/\r?\n/);
+      const start = lines.findIndex((l) => /^##\s/.test(l));
+      const rest = lines.slice(start + 1);
+      const end = rest.findIndex((l) => /^##\s/.test(l));
+      return (end === -1 ? rest : rest.slice(0, end)).join("\n");
+    }
+
+    it("is the first section, and named for reviewers", () => {
+      expect(headingOf(readme)).toBe(readme === "README.md" ? "For reviewers" : "Pro hodnotitele");
+    });
+
+    it("has the live site, both demo accounts and the test card", () => {
+      const section = firstSection();
+      for (const needle of [
+        "https://bakery8.vercel.app",
+        DEMO_OWNER.email,
+        DEMO_OWNER.password,
+        DEMO_BAKER.email,
+        DEMO_BAKER.password,
+        "4242 4242 4242 4242",
+      ]) {
+        expect(section).toContain(needle);
+      }
+    });
   });
 
   it("has exactly one Mermaid diagram", () => {

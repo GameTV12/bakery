@@ -2,22 +2,61 @@
 
 # Bakery8
 
-Bakery8 is a fictional takeaway bakery in Prague. Customers reserve bread and pastry on the website, in Telegram or by phone, and every Reservation lands in a Bake Run, so the Bake Plan of each day builds itself. It is a demo: nothing here is a real business. Do not enter real data.
+Bakery8 is a fictional takeaway bakery in Prague. Customers reserve bread and pastry on the website or by phone, and every Reservation lands in a Bake Run, so the Bake Plan of each day builds itself. It is a demo: nothing here is a real business. Do not enter real data.
 
 Words with a capital letter (Reservation, Bake Run, Cutoff, Guest...) are defined in the [glossary](GLOSSARY.md).
 
-## Getting started
+## For reviewers
 
-- **Live site:** https://bakery8.vercel.app
-- **Telegram bot:** not created yet. The code is finished and tested; the bot's link belongs here once it exists.
-- **Staff:** [bakery8.vercel.app/staff/prihlaseni](https://bakery8.vercel.app/staff/prihlaseni), e-mail `majitel@bakery8.test`, password `bakery8-demo`. The account is public on purpose, because this is a test site.
-- **Baker:** the same sign-in page, e-mail `pekar@bakery8.test`, password `bakery8-demo`. It sees only the Bake Plan and its print view.
+- **Live site:** https://bakery8.vercel.app. Staff sign in at [bakery8.vercel.app/staff/prihlaseni](https://bakery8.vercel.app/staff/prihlaseni).
+- **The two accounts.** They are public on purpose, because this is a test site.
+  - **Staff (the owner):** e-mail `majitel@bakery8.test`, password `bakery8-demo`. It sees every Staff screen.
+  - **Baker:** e-mail `pekar@bakery8.test`, password `bakery8-demo`. It sees only the Bake Plan and its print view.
+- **Test card:** 4242 4242 4242 4242, any future date, any CVC. Stripe is in test mode, so nobody is charged. The other test cards are [lower down](#stripe-test-cards).
+- **The nightly reset.** The demo goes back to its seed every night, at about 3:00 Prague time (Vercel Cron, `0 2 * * *` UTC; on the Hobby plan it can come at any minute of that hour). Whatever you change is gone the next day, and nothing you do breaks it for the next reviewer.
 
-### What is live today
+### A 10-minute tour
 
-Since 13 December 2026 the live site runs the latest `main`, and every push to `main` deploys it. It has the menu in five languages, Guest Reservations with a Pickup Code, QR Platba, the AI assistant in the chat (on the Gateway's free credit), the Staff screens and the Baker account. Not on the live site yet, because their keys are not set: the Telegram bot and Mini App, sign-in with Google or Telegram, card payments with Stripe, and voice input. They are finished and tested on `main`, and the local fakes below show them with no account and no key.
+1. **The menu in five languages.** Change the language in the header: Czech, English, Vietnamese, Ukrainian and Russian.
+2. **The AI assistant.** Open "AI asistent" in the header. "chleba" gives four breads; "2 rohlíky a koláč s mákem" gives cards, and "+" on a card adds it to the Cart. The microphone is for voice.
+3. **Reserve as a Guest.** Add a few Products, then open "Košík". The Cart picks the earliest time when everything is ready and says which Product sets it. Fill in a name and any valid Czech phone number, such as 777 123 456, and press "Rezervovat". You get a Pickup Code as a QR code and a short code, and a link to cancel.
+4. **Pay in advance.** Pay by card with 4242 4242 4242 4242, or see "QR Platba". Its bank account is fictional: never send money.
+5. **Go over a limit.** Reserve for more than 500 Kč, or more than 10 pieces of one Product: the Reservation waits for a call. Above 2,500 Kč the page asks you to call.
+6. **Staff, signed in as the owner** at `/staff/prihlaseni`:
+   - **Rezervace:** the cards are coloured by status, and a date picker with "Zobrazit" shows another day. Confirm the waiting Reservation with "Potvrdit".
+   - **Výdej:** find a Reservation by its code, or scan its QR code with a phone.
+   - **Balení:** what is still to prepare, by pickup hour.
+   - **Plán pečení:** today's 14:30 Rohlík run is 60 + 8 = 68, the example of [ADR 0001](docs/adr/0001-bake-in-runs.md).
+   - **Telefon:** the search in "Přidat z menu", and the assistant, which Staff use during a call.
+   - **Nastavení:** add a new Product ("Výrobky") with your own photo ("Nahrát vlastní"), and give it a recipe with "+" and "−".
+7. **Cancel the paid Reservation** with its link. The refund shows on the desk of **Rezervace**.
 
-### Run it locally, with no keys
+### What is on
+
+Live on 19 December 2026:
+
+- the AI assistant, on the Vercel AI Gateway (`openai/gpt-4.1-mini`);
+- voice input (Deepgram);
+- card payments in Stripe test mode;
+- QR Platba, with a simulated bank feed;
+- the Turnstile bot check;
+- five languages;
+- every Staff screen, and the Baker account;
+- the nightly reset.
+
+### What is off, and why
+
+- **Sign-in with Google.** The code is done and tested against fakes. It needs an OAuth client in the owner's Google account, which [scripts/setup.sh](scripts/setup.sh) walks through. Without the keys the website shows no sign-in at all: `src/components/customer-sign-in.tsx` renders nothing when there is no provider.
+- **Telegram:** the bot, the Mini App and sign-in with Telegram. They were built and tested against fakes, then removed before the hand-in, because a reviewer would need their own bot from BotFather to try them. [ADR 0003](docs/adr/0003-drop-the-telegram-channel.md) has the reasons, and [commit fcbe214](https://github.com/GameTV12/bakery/commit/fcbe214) is the last version with Telegram.
+- **WhatsApp, Bolt and foodora, and a real bank feed** are next steps: see [Next steps](#next-steps).
+
+### Limits
+
+- **Free tiers.** The AI Gateway's free monthly credit: when it runs out, the chat says so, and the menu and the Cart keep working. Deepgram's signup credit. Neon free, which scales to zero, so the first request after a quiet while can take a few seconds. Vercel Hobby.
+- **Per IP:** 30 assistant messages per 10 minutes, 5 voice clips per minute, 10 checkouts per hour and 20 Staff sign-ins per 15 minutes (`src/lib/rate-limit.ts`).
+- **The trust limits:** without paying, a Guest or a new Customer may reserve up to 500 Kč and 10 pieces of a Product, a Regular up to 1,000 Kč, and whoever pays in advance up to 2,500 Kč. Over the limit the bakery calls back ([why](#trust-belongs-to-verified-identities)).
+
+## Run it locally, with no keys
 
 You need Node.js 24 and Docker.
 
@@ -43,15 +82,7 @@ You need Node.js 24 and Docker.
 
 With `BAKERY_FAKES=1` every outside service is a fake. The assistant is a simple word matcher that answers in Czech, dictation always hears the same sentence, a card payment succeeds at once, and the bot check always passes. The database, the availability, the limits and the Bake Plan are the real ones. The seed creates Reservations around the moment it runs (the hand-written story and generated ones, 6 to 12 on each day from 7 days back to 13 days ahead, some paid by QR Platba); run it again to move them to today.
 
-### A ten-minute tour
-
-1. **Reserve as a Guest.** Add a few Products to the cart on the menu, then open "Košík" in the header (on a phone, in the burger menu). The cart page picks the earliest time when everything is ready and says which Product sets it; choose another day or time if you like. Fill in a name and a phone number (any valid Czech one, such as 777 123 456) and press "Rezervovat". You get a Pickup Code as a QR code and as a short code, and the link to cancel.
-2. **Go over a limit.** Reserve for more than 500 Kč, or more than 10 pieces of one Product: the Reservation waits for confirmation by phone. Above 2,500 Kč the page asks you to call.
-3. **Ask the assistant.** On the "AI assistant" page (`/asistent`, in the header) write "2 rohlíky a koláč s mákem" and press "+" on the cards.
-4. **Pay in advance.** Use a Stripe test card (below), or "QR Platba" on the confirmation page. The bank account is a fictional one that fails every check, so do not send the payment.
-5. **Work as Staff.** Sign in at `/staff/prihlaseni`. Confirm the over-limit Reservation in **Rezervace** (the first one was confirmed at once), find it in **Výdej** by its code, see it in **Balení**, and see its pieces in **Plán pečení** and **Přehled**. Enter a call in **Telefon**. Change a limit or a Bake Run in **Nastavení**.
-
-### Stripe test cards
+## Stripe test cards
 
 Card payments run in Stripe's test mode only: nobody is ever charged. Use any future expiry date and any CVC. (The local fakes pay at once and never show the card form.)
 
@@ -66,9 +97,9 @@ Card payments run in Stripe's test mode only: nobody is ever charged. Use any fu
 
 ## What it does
 
-- **Website** (mobile first; Czech, English, Vietnamese, Ukrainian, Russian): the menu, a cart page (`/kosik`) that knows when everything is ready, reserving without an account, a Pickup Code, cancelling, paying in advance, sign-in with Google or Telegram, dictation.
-- **Telegram**: a bot with Product cards, one cart message edited in place, pickup times, the Pickup Code and voice messages, and a Mini App that opens the website inside Telegram.
-- **Staff** (Czech): the reservations desk, phone entry with the same assistant, pickup by QR code, the packing list, the Bake Plan with a print view, a 14-day overview, recipes with a shopping list for the next days, what Customers asked for but we do not bake, AI usage with an estimated cost, and the owner's settings (catalog, Standard Schedule, Counter Stock, limits).
+- **Website** (mobile first; Czech, English, Vietnamese, Ukrainian, Russian): the menu, a Cart page (`/kosik`) that knows when everything is ready, reserving without an account, a Pickup Code, cancelling, paying in advance, sign-in with Google when it is configured, voice input.
+- **Staff** (Czech): the reservations desk, phone entry with the same assistant, pickup by QR code, the packing list, the Bake Plan with a print view, a 14-day overview, recipes with a shopping list for the next days, what Customers asked for but we do not bake, AI usage with an estimated cost, and the owner's settings (catalog with the bakery's own photos, Standard Schedule, Counter Stock, limits).
+- **Baker** (Czech): the Bake Plan and its print view, nothing else.
 
 Each feature in detail, with its limits and how to connect its service: [docs/features.md](docs/features.md).
 
@@ -92,21 +123,20 @@ The options we rejected are in [ADR 0001](docs/adr/0001-bake-in-runs.md).
 
 Reserving without paying invites fake bulk Reservations, and every obstacle costs real Customers. The compromise is a limit: a Guest or a new Customer may reserve up to 500 Kč and 10 pieces of a Product without paying, a Regular up to 1,000 Kč, and whoever pays in advance up to 2,500 Kč. Over the limit the bakery calls back.
 
-Being a Regular is tied to a Google account, a Telegram account, or a phone number that Staff entered after a call, never to a number typed into the website. Otherwise anyone could type a Regular's number and get their limits, or spoil their record with No-shows. See [ADR 0002](docs/adr/0002-trust-belongs-to-verified-identities.md).
+Being a Regular is tied to a Google account or to a phone number that Staff entered after a call, never to a number typed into the website. Otherwise anyone could type a Regular's number and get their limits, or spoil their record with No-shows. See [ADR 0002](docs/adr/0002-trust-belongs-to-verified-identities.md), and [ADR 0003](docs/adr/0003-drop-the-telegram-channel.md) for why Telegram is no longer one of the identities.
 
 ### How the AI assistant works
 
 ```mermaid
 flowchart LR
-  web["Website and Mini App"] --> engine
-  telegram["Telegram bot"] --> engine
+  web["Website"] --> engine
   staff["Staff phone entry"] --> engine
   whatsapp["WhatsApp (next step)"] -.-> engine
   engine["One assistant engine"] -->|"cards that a person adds with +"| core["Reservation and Bake Plan core"]
   style whatsapp stroke-dasharray: 5 5
 ```
 
-One engine serves every channel. A channel only draws its answer: cards on the website and for Staff, photo messages in Telegram. The menu and the cart also reach the core without the assistant, so reserving works when the AI does not.
+One engine serves every channel. A channel only draws its answer: cards on the website and for Staff. The menu and the cart also reach the core without the assistant, so reserving works when the AI does not.
 
 - **The model only interprets.** It gets the whole catalog (42 Products, so there is no vector search) with search words in five languages, the state of the conversation and the message. It returns a flat structure: what is asked for, which Products could match, how many pieces.
 - **The code decides.** The engine drops unknown and unavailable Products, clamps quantities, chooses the cards and remembers what was refused. After three failed attempts it asks a question with buttons.
@@ -120,30 +150,36 @@ A small bakery should be able to try this for nothing, and so should we.
 
 | Need | Choice | Why |
 | --- | --- | --- |
-| Hosting | Vercel Hobby | Free for a demo. Its cron runs once a day, so locked runs and No-shows are derived when data is read, never by a job. |
+| Hosting | Vercel Hobby | Free for a demo. Its cron runs once a day, and that run is the nightly reset of the demo. Locked runs and No-shows are derived when data is read, never by a job. |
 | Database | Neon free (Postgres) | Scales to zero. The tests run on the same Postgres in Docker. |
 | AI | Vercel AI Gateway free credit | It needs a card on file, which is not charged. Google's free Gemini tier is ruled out: its terms forbid it for apps used from the EEA. See [free LLM APIs](docs/research/free-llm-apis.md). |
 | Speech | Deepgram's signup credit | Lists all the languages in one multilingual model. Mixed Czech and Slovak is untested. See [speech research](docs/research/llm-and-speech-free-tiers.md). |
 | Card payments | Stripe sandbox | Test mode only. See [payments research](docs/research/payments-and-sign-in.md). |
 | Bank transfer | QR Platba | A QR code costs nothing. The bank feed is simulated. |
 | Bots | Cloudflare Turnstile | Free, and it usually asks the person nothing. |
-| Phone numbers | Telegram contact, or a call | An SMS code costs money for every message. |
+| Phone numbers | A call | Staff enter the number after a call. An SMS code costs money for every message. |
 
 ### What we know it does not prove
 
-- **The AI meets a real model only in the eval.** Every test uses a fake model. The [eval](docs/ai-eval.md) sent 45 requests in six languages to three models on the Gateway's free tier: `gpt-4.1-mini` found the right Product for 96 % of them in about 3 s and stays the default. It still sometimes answers "we don't bake that" without recording the request for the owner's list.
-- **Stripe, Deepgram, Google sign-in, Telegram sign-in and the bot** are tested against fakes and signed or recorded payloads, not against the real services.
+- **The AI meets a real model in the eval, and by hand on the live site.** The tests use a fake model. The [Golden Set](.scratch/hand-in/golden-set.md) is 49 conversations in six languages, each with required, forbidden and desirable criteria that code scores, with no second model to judge. `openai/gpt-4.1-mini`, the default, passed 45 and 44 of the 49 in the last two runs on 19 December 2026, from 22 before the prompt change. [docs/ai-eval.md](docs/ai-eval.md) has the runs of two models and the known gaps:
+  - taking a Product out of the Cart in the chat doesn't work yet (the Cart's "−" does);
+  - after "nic z toho" the model asks a question instead of showing new cards;
+  - "bez masa" can still get a meat alternative.
+- **Stripe and Deepgram now run for real on the live site**, in test mode and on the signup credit. The automated tests still use only fakes, signed or recorded payloads. Google sign-in has only been tested against fakes.
 - **The camera scanner** works in Chromium with a fake camera that sees the QR code. It has not been tried on a real phone yet.
-- **The Product photos are free stock photos of similar pastries**, not of this bakery's own goods. Pexels and Wikimedia Commons are credited with author and license at `/zdroje-fotografii`.
+- **The demo Products still use credited stock photos** of similar pastries, not photos of this bakery's own goods. Pexels and Wikimedia Commons are credited with author and license at `/zdroje-fotografii`. The owner can now upload the bakery's own, and the nightly reset removes them.
 - **No native speaker has read the translations.** AI wrote them and a second AI pass checked them.
 
 ## How this was built
 
 One developer built this with Claude Code. The developer made the decisions, and what was decided is in the repo.
 
-1. **The grilling session** (26 November 2026). Before any code, Claude interviewed the developer about the assignment round by round until the design was settled, with the [grill-with-docs](.claude/skills/grill-with-docs/SKILL.md) skill. The transcript was not kept. What it produced is one commit: [c82ea55](https://github.com/GameTV12/bakery/commit/c82ea55d9f11bd8b2e63d9df4e2c9c64fa6271ed).
+1. **Three grilling sessions**, each ending in a spec and tickets under `.scratch/`. In each, Claude interviewed the developer round by round until the design was settled, with the [grill-with-docs](.claude/skills/grill-with-docs/SKILL.md) skill. Each ticket is a vertical slice with acceptance boxes, and its comments say what was built and what the next ticket needs to know.
+   - `bakery8`, 26 November 2026: [spec.md](.scratch/bakery8/spec.md) and [26 tickets](.scratch/bakery8/issues). The first transcript was not kept; what it produced is one commit: [c82ea55](https://github.com/GameTV12/bakery/commit/c82ea55d9f11bd8b2e63d9df4e2c9c64fa6271ed).
+   - `redesign`, 13 and 14 December 2026: [spec.md](.scratch/redesign/spec.md) and [8 tickets](.scratch/redesign/issues).
+   - `hand-in`, ending 19 December 2026: [spec.md](.scratch/hand-in/spec.md) and [13 tickets](.scratch/hand-in/issues), among them this README.
 2. **The glossary**: [GLOSSARY.md](GLOSSARY.md). One word for one thing, in the code, the tickets and the conversation.
-3. **The decisions**: [ADR 0001, Bake Runs](docs/adr/0001-bake-in-runs.md) and [ADR 0002, the trust rule](docs/adr/0002-trust-belongs-to-verified-identities.md) and [ADR 0003, dropping Telegram](docs/adr/0003-drop-the-telegram-channel.md), with the options that lost.
+3. **The decisions**: [ADR 0001, Bake Runs](docs/adr/0001-bake-in-runs.md), [ADR 0002, the trust rule](docs/adr/0002-trust-belongs-to-verified-identities.md) and [ADR 0003, dropping Telegram](docs/adr/0003-drop-the-telegram-channel.md), with the options that lost.
 4. **The research notes**, with sources and marks for what is a fact and what an inference:
    - [the audience and messaging apps](docs/research/audience-and-messaging.md)
    - [the bakery market and the location](docs/research/bakery-market-and-location.md)
@@ -151,9 +187,9 @@ One developer built this with Claude Code. The developer made the decisions, and
    - [LLM and speech free tiers](docs/research/llm-and-speech-free-tiers.md)
    - [free LLM APIs](docs/research/free-llm-apis.md)
    - [payments and sign-in](docs/research/payments-and-sign-in.md)
-5. **The spec and the tickets**: [spec.md](.scratch/bakery8/spec.md) and [26 tickets](.scratch/bakery8/issues). Each ticket is a vertical slice with acceptance boxes, and its comments say what was built, what is still open and what the next ticket needs to know. Tickets 12 and 23 to 26 are not built.
-6. **The code.** One ticket, one fresh session: Claude Opus plans and checks, a [coder subagent](.claude/agents/coder.md) on Claude Sonnet writes the tests first and then the code, a review checks it against the standards and against the ticket, and the ticket is committed to `main`. The [rules](CLAUDE.md) are short.
-7. **The tests**: [docs/testing.md](docs/testing.md). Vitest on a real Postgres, Playwright on a build with fakes, no call to any outside service but Postgres. [CI](.github/workflows/ci.yml) runs them all on every push.
+5. **Test-first work.** The main session reads a ticket, decides the design and writes a brief; a fresh [coder subagent](.claude/agents/coder.md) for each ticket writes the failing tests first and then the code; the main session reviews the result against the standards and the ticket, and the ticket is committed to `main`. The [rules](CLAUDE.md) are short.
+6. **The tests**: [docs/testing.md](docs/testing.md). Vitest on a real Postgres, Playwright on a build with fakes, no call to any outside service but Postgres. [CI](.github/workflows/ci.yml) runs them all on every push.
+7. **The Golden Set as the AI eval.** The owner approved its 49 cases ([golden-set.md](.scratch/hand-in/golden-set.md)). It ran before and after the change of the prompt, and [docs/ai-eval.md](docs/ai-eval.md) shows both.
 
 ## Developer setup
 
@@ -178,4 +214,4 @@ How to run the tests is in [docs/testing.md](docs/testing.md), and the details o
 - **A Fio bank feed.** The matcher of QR payments already takes movements from a `BankFeed` interface. [How to plug in the Fio API](docs/features.md#plugging-in-a-real-bank-feed-the-fio-api-described-not-built) is described step by step.
 - **Stock and POS integration.** Counter sales would lower Counter Stock as they happen, and recipes would turn the Bake Plan into ingredients to buy.
 - **ML forecasting.** It needs months of sales first. The simple step before it is built: Staff record the leftovers or the sell-out time of each run every evening, and the owner gets a suggested Counter Stock from the last four same weekdays, to accept in one click ([how it works](docs/features.md#evening-results-and-suggestions)).
-- **SMS and other notifications.** Reminders and status changes by SMS, e-mail or Telegram. Today Staff call when something unusual happens, which costs nothing and suits a small bakery.
+- **SMS and other notifications.** Reminders and status changes by SMS or e-mail. Today Staff call when something unusual happens, which costs nothing and suits a small bakery.

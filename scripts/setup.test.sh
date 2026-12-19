@@ -22,7 +22,6 @@ AI_GATEWAY_API_KEY
 DATABASE_URL
 NEXT_PUBLIC_TURNSTILE_SITE_KEY
 TURNSTILE_SECRET_KEY
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
 STRIPE_SECRET_KEY
 STRIPE_WEBHOOK_SECRET
 GOOGLE_CLIENT_ID
@@ -298,6 +297,18 @@ test_instructions_show_the_exact_urls_to_register_built_from_production_url() {
   assert_out_contains "https://bakery8.vercel.app/api/auth/callback/google" || return 1
   assert_out_contains "https://bakery8.vercel.app/api/stripe/webhook" || return 1
   assert_out_lacks "oauth2" || return 1
+}
+
+test_stripe_webhook_stage_asks_for_the_three_events_the_handler_reads() {
+  new_sandbox; answers "$SB/in" ""
+  run_setup "$SB/in"
+  assert_eq "$RC" 0 "exit code" || return 1
+  assert_out_contains "Select these 3 events" || return 1
+  assert_out_contains "checkout.session.completed" || return 1
+  assert_out_contains "checkout.session.async_payment_succeeded" || return 1
+  assert_out_contains "refund.failed" || return 1
+  assert_out_lacks "refund.updated" || return 1
+  assert_out_lacks "publishable" || return 1
 }
 
 test_skipping_production_url_says_to_update_the_registered_urls_later() {

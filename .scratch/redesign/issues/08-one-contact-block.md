@@ -4,7 +4,7 @@
 
 **Blocked by:** 02 Cart page /kosik
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - the reservation service: `createReservations` creates every part in one transaction, or none;

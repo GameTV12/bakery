@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - An e2e test on the desk: pick a date in the picker, press "Zobrazit", and the desk shows that day (`?den=`). The day links still work.

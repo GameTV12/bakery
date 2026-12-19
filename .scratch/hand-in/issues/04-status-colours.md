@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - Unit tests for the status-to-tint map: every derived status (pending, confirmed, picked_up, cancelled, no_show) has its tint, and the Potvrzeno label has its blue.

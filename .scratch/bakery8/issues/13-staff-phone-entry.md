@@ -4,7 +4,7 @@
 
 **Blocked by:** 07 Staff sign-in and the reservations desk, 11 AI assistant in the web chat
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a reservation-service test for Staff-created Reservations, and the assistant through the fake model.
 

@@ -9,7 +9,7 @@ The plan can be printed. The owner also gets a 14-day overview of reserved quant
 
 **Blocked by:** 05 Pickup time with real availability, 07 Staff sign-in and the reservations desk
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** Bake Plan service tests with a hand-written fixture and the fake clock.
 

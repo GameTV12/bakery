@@ -8,7 +8,7 @@
 
 **Blocked by:** 02 Walking skeleton
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a seed test against the test database.
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 New look, logo and site header
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** update `e2e/reservation.spec.ts` (and the sign-in and Mini App specs where they use the Cart), so a Customer adds a Product on the menu, opens `/kosik` from the header and reserves there.
 

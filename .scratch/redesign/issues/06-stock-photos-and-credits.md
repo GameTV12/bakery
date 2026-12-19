@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 New look, logo and site header
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** a unit test that every Product has exactly one manifest entry with a license from the allowed set (Pexels, CC0, CC BY 2.0/3.0/4.0, CC BY-SA 2.0/3.0/4.0) and an existing photo file. An e2e test that the credits page lists a known Product with its author and license link.
 

@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first,** in `src/assistant/privacy.test.ts`:
 - "Jsem Jana Nováková, telefon 777 123 456. Chci 3 rohlíky." gives "Jsem [name], telefon [phone]. Chci 3 rohlíky.".

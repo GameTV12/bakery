@@ -6,7 +6,7 @@
 
 **Blocked by:** 11 AI assistant in the web chat
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** logging tests with the fake model.
 

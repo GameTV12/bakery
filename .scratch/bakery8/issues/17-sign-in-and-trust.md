@@ -7,7 +7,7 @@
 
 **Blocked by:** 06 Guest Reservation with a Pickup Code, 13 Phone entry for Staff, 15 Telegram bot: reserve and get the Pickup Code
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - table tests for the trust rule at the reservation service;

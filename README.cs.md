@@ -2,22 +2,61 @@
 
 # Bakery8
 
-Bakery8 je fiktivní pražská pekárna s prodejem s sebou. Zákazníci si rezervují pečivo na webu, v Telegramu nebo po telefonu a každá rezervace se zařadí do některé várky, takže se plán pečení na každý den sestavuje sám. Je to demo: nic z toho není skutečný podnik. Nezadávejte skutečné údaje.
+Bakery8 je fiktivní pražská pekárna s prodejem s sebou. Zákazníci si rezervují pečivo na webu nebo po telefonu a každá rezervace se zařadí do některé várky, takže se plán pečení na každý den sestavuje sám. Je to demo: nic z toho není skutečný podnik. Nezadávejte skutečné údaje.
 
 Pojmy (rezervace, várka, uzávěrka, host...) vysvětluje [slovníček](GLOSSARY.md). Ten a ostatní dokumenty v repozitáři jsou anglicky.
 
-## Jak začít
+## Pro hodnotitele
 
-- **Web:** https://bakery8.vercel.app
-- **Bot v Telegramu:** zatím není založený. Kód je hotový a otestovaný; jakmile bot vznikne, bude tu odkaz.
-- **Obsluha:** [bakery8.vercel.app/staff/prihlaseni](https://bakery8.vercel.app/staff/prihlaseni), e-mail `majitel@bakery8.test`, heslo `bakery8-demo`. Účet je veřejný záměrně, protože jde o testovací web.
-- **Pekař:** stejná přihlašovací stránka, e-mail `pekar@bakery8.test`, heslo `bakery8-demo`. Vidí jen plán pečení a jeho tiskový pohled.
+- **Živý web:** https://bakery8.vercel.app. Obsluha se přihlašuje na [bakery8.vercel.app/staff/prihlaseni](https://bakery8.vercel.app/staff/prihlaseni).
+- **Dva účty.** Jsou veřejné záměrně, protože jde o testovací web.
+  - **Obsluha (majitel):** e-mail `majitel@bakery8.test`, heslo `bakery8-demo`. Vidí všechny obrazovky obsluhy.
+  - **Pekař:** e-mail `pekar@bakery8.test`, heslo `bakery8-demo`. Vidí jen plán pečení a jeho tiskový pohled.
+- **Testovací karta:** 4242 4242 4242 4242, libovolné budoucí datum, libovolný CVC. Stripe je v testovacím režimu, takže se nikomu nic nestrhne. Další testovací karty jsou [níže](#testovací-karty-stripe).
+- **Noční reset.** Demo se každou noc vrací do výchozího stavu, zhruba ve 3:00 pražského času (Vercel Cron, `0 2 * * *` UTC; na tarifu Hobby může přijít v kteroukoli minutu té hodiny). Cokoli změníte, druhý den zmizí, a nic, co uděláte, nepokazí demo dalšímu hodnotiteli.
 
-### Co běží na webu dnes
+### Prohlídka na 10 minut
 
-Od 13. prosince 2026 běží na webu nejnovější `main` a každý push do `main` se nasadí sám. Web má nabídku v pěti jazycích, rezervace bez účtu s kódem k vyzvednutí, QR Platbu, AI asistenta v chatu (na bezplatném kreditu Gateway), obrazovky obsluhy a účet pekaře. Na webu zatím nejsou, protože jejich klíče nejsou nastavené: telegramový bot a Mini App, přihlášení přes Google nebo Telegram, platba kartou přes Stripe a hlasové zadání. Jsou hotové a otestované ve větvi `main` a lokální náhražky níže je ukážou bez účtu a klíče.
+1. **Nabídka v pěti jazycích.** V záhlaví přepněte jazyk: čeština, angličtina, vietnamština, ukrajinština a ruština.
+2. **AI asistent.** Otevřete „AI asistent“ v záhlaví. „chleba“ dá čtyři chleby; „2 rohlíky a koláč s mákem“ dá karty a „+“ na kartě ji přidá do košíku. Mikrofon je pro hlasové zadání.
+3. **Rezervujte jako host.** Přidejte pár výrobků a otevřete „Košík“. Košík vybere nejbližší čas, kdy je hotové všechno, a řekne, který výrobek ho určuje. Vyplňte jméno a libovolné platné české telefonní číslo, třeba 777 123 456, a stiskněte „Rezervovat“. Dostanete kód k vyzvednutí jako QR kód i jako krátký kód a odkaz pro zrušení.
+4. **Zaplaťte předem.** Kartou 4242 4242 4242 4242, nebo si prohlédněte „QR Platbu“. Její bankovní účet je fiktivní: nikdy neposílejte peníze.
+5. **Překročte limit.** Rezervujte za více než 500 Kč nebo víc než 10 kusů jednoho výrobku: rezervace čeká na zavolání. Nad 2 500 Kč vás stránka požádá, abyste zavolali.
+6. **Obsluha, přihlášená jako majitel** na `/staff/prihlaseni`:
+   - **Rezervace:** karty mají barvu podle stavu a jiný den ukáže výběr data s tlačítkem „Zobrazit“. Čekající rezervaci potvrďte tlačítkem „Potvrdit“.
+   - **Výdej:** najděte rezervaci podle kódu, nebo naskenujte její QR kód telefonem.
+   - **Balení:** co ještě zbývá připravit, podle hodiny vyzvednutí.
+   - **Plán pečení:** dnešní várka rohlíků ve 14:30 je 60 + 8 = 68, příklad z [ADR 0001](docs/adr/0001-bake-in-runs.md).
+   - **Telefon:** hledání v „Přidat z menu“ a asistent, který obsluha používá během hovoru.
+   - **Nastavení:** přidejte nový výrobek („Výrobky“) s vlastní fotkou („Nahrát vlastní“) a dejte mu recept pomocí „+“ a „−“.
+7. **Zrušte zaplacenou rezervaci** jejím odkazem. Vrácení peněz se ukáže v přehledu **Rezervace**.
 
-### Lokální spuštění bez klíčů
+### Co je zapnuté
+
+Na živém webu k 19. prosinci 2026:
+
+- AI asistent ve Vercel AI Gateway (`openai/gpt-4.1-mini`);
+- hlasové zadání (Deepgram);
+- platby kartou v testovacím režimu Stripe;
+- QR Platba se simulovaným výpisem z banky;
+- kontrola proti robotům Turnstile;
+- pět jazyků;
+- všechny obrazovky obsluhy a účet pekaře;
+- noční reset.
+
+### Co je vypnuté a proč
+
+- **Přihlášení přes Google.** Kód je hotový a otestovaný proti náhražkám. Potřebuje klienta OAuth v Google účtu majitele; jeho založením provede [scripts/setup.sh](scripts/setup.sh). Bez klíčů web nenabízí žádné přihlášení: `src/components/customer-sign-in.tsx` nevykreslí nic, když není žádný poskytovatel.
+- **Telegram:** bot, Mini App a přihlášení přes Telegram. Byly postavené a otestované proti náhražkám a před odevzdáním byly odstraněny, protože hodnotitel by si k vyzkoušení musel založit vlastního bota přes BotFather. Důvody jsou v [ADR 0003](docs/adr/0003-drop-the-telegram-channel.md) a [commit fcbe214](https://github.com/GameTV12/bakery/commit/fcbe214) je poslední verze s Telegramem.
+- **WhatsApp, Bolt a foodora a skutečný výpis z banky** jsou další kroky: viz [Další kroky](#další-kroky).
+
+### Limity
+
+- **Služby zdarma.** Měsíční kredit zdarma ve Vercel AI Gateway: když dojde, chat to řekne a nabídka i košík fungují dál. Kredit Deepgramu při registraci. Neon zdarma, který se uspává, takže první požadavek po delší pauze může trvat několik sekund. Vercel Hobby.
+- **Na jednu IP adresu:** 30 zpráv asistentovi za 10 minut, 5 hlasových nahrávek za minutu, 10 pokusů o rezervaci za hodinu a 20 přihlášení obsluhy za 15 minut (`src/lib/rate-limit.ts`).
+- **Limity důvěry:** bez placení si host nebo nový zákazník rezervuje do 500 Kč a do 10 kusů od výrobku, stálý zákazník do 1 000 Kč a kdo platí předem, do 2 500 Kč. Nad limit pekárna zavolá ([proč](#důvěra-patří-ověřené-identitě)).
+
+## Lokální spuštění bez klíčů
 
 Potřebujete Node.js 24 a Docker.
 
@@ -41,17 +80,9 @@ Potřebujete Node.js 24 a Docker.
 
 3. Otevřete http://localhost:3000.
 
-S `BAKERY_FAKES=1` je každá externí služba nahrazená. Asistent jen porovnává slova a odpovídá česky, diktování pokaždé uslyší stejnou větu, platba kartou hned projde a kontrola proti robotům vždy uspěje. Databáze, dostupnost, limity a plán pečení jsou skutečné. Seed vytvoří asi 30 rezervací kolem okamžiku spuštění; dalším spuštěním se posunou na dnešek.
+S `BAKERY_FAKES=1` je každá externí služba nahrazená. Asistent jen porovnává slova a odpovídá česky, diktování pokaždé uslyší stejnou větu, platba kartou hned projde a kontrola proti robotům vždy uspěje. Databáze, dostupnost, limity a plán pečení jsou skutečné. Seed vytvoří rezervace kolem okamžiku spuštění (ručně psaný příběh a vygenerované, 6 až 12 na každý den od 7 dní zpět do 13 dní dopředu, některé zaplacené QR Platbou); dalším spuštěním se posunou na dnešek.
 
-### Prohlídka na deset minut
-
-1. **Rezervujte jako host.** Přidejte z nabídky pár výrobků do košíku a otevřete „Košík“ v záhlaví (na telefonu v burger menu). Stránka košíku vybere nejbližší čas, kdy je hotové všechno, a řekne, který výrobek ho určuje; den i čas můžete změnit. Vyplňte jméno a telefon (libovolné platné české číslo, třeba 777 123 456) a stiskněte „Rezervovat“. Dostanete kód k vyzvednutí jako QR kód i jako krátký kód a možnost rezervaci zrušit.
-2. **Překročte limit.** Rezervujte za více než 500 Kč nebo víc než 10 kusů jednoho výrobku: rezervace čeká na telefonické potvrzení. Nad 2 500 Kč vás stránka požádá, abyste zavolali.
-3. **Zeptejte se asistenta.** Na stránce „AI asistent“ (`/asistent`, v záhlaví) napište „2 rohlíky a koláč s mákem“ a na kartách stiskněte „+“.
-4. **Zaplaťte předem.** Testovací kartou Stripe (níže), nebo přes „QR Platbu“ na stránce s potvrzením. Bankovní účet je fiktivní a neprojde žádnou kontrolou, platbu proto neodesílejte.
-5. **Pracujte jako obsluha.** Přihlaste se na `/staff/prihlaseni`. Rezervaci nad limit potvrďte v **Rezervacích** (ta první se potvrdila hned), najděte ji podle kódu ve **Výdeji**, podívejte se na ni v **Balení** a na její kusy v **Plánu pečení** a v **Přehledu**. V **Telefonu** zadejte rezervaci z hovoru. V **Nastavení** změňte limit nebo várku.
-
-### Testovací karty Stripe
+## Testovací karty Stripe
 
 Platby kartou běží jen v testovacím režimu Stripe: nikomu se nic nestrhne. Zadejte libovolné budoucí datum platnosti a libovolný CVC. (Lokální náhražka zaplatí hned a formulář pro kartu vůbec neukáže.)
 
@@ -66,9 +97,9 @@ Platby kartou běží jen v testovacím režimu Stripe: nikomu se nic nestrhne. 
 
 ## Co to umí
 
-- **Web** (především pro mobil; česky, anglicky, vietnamsky, ukrajinsky, rusky): nabídka, stránka košíku (`/kosik`), která ví, kdy je všechno hotové, rezervace bez účtu, kód k vyzvednutí, zrušení, platba předem, přihlášení přes Google nebo Telegram, diktování.
-- **Telegram**: bot s kartami výrobků, jedinou zprávou s košíkem, která se průběžně upravuje, časy vyzvednutí, kódem k vyzvednutí a hlasovými zprávami, a Mini App, která otevře web uvnitř Telegramu.
-- **Obsluha** (česky): přehled rezervací, zadávání po telefonu se stejným asistentem, výdej podle QR kódu, seznam k balení, plán pečení s tiskem, přehled na 14 dní, recepty s nákupním seznamem na příští dny, co zákazníci hledali, ale nepečeme, využití AI s odhadem ceny a nastavení pro majitele (katalog, standardní rozvrh, kusy na pult, limity).
+- **Web** (především pro mobil; česky, anglicky, vietnamsky, ukrajinsky, rusky): nabídka, stránka košíku (`/kosik`), která ví, kdy je všechno hotové, rezervace bez účtu, kód k vyzvednutí, zrušení, platba předem, přihlášení přes Google, je-li nastavené, hlasové zadání.
+- **Obsluha** (česky): přehled rezervací, zadávání po telefonu se stejným asistentem, výdej podle QR kódu, seznam k balení, plán pečení s tiskem, přehled na 14 dní, recepty s nákupním seznamem na příští dny, co zákazníci hledali, ale nepečeme, využití AI s odhadem ceny a nastavení pro majitele (katalog s vlastními fotkami pekárny, standardní rozvrh, kusy na pult, limity).
+- **Pekař** (česky): plán pečení a jeho tiskový pohled, nic jiného.
 
 Každá funkce podrobně, s omezeními a s postupem, jak připojit její službu: [docs/features.md](docs/features.md).
 
@@ -92,21 +123,20 @@ Možnosti, které jsme zamítli, popisuje [ADR 0001](docs/adr/0001-bake-in-runs.
 
 Rezervace bez placení láká k falešným hromadným rezervacím a každá překážka stojí skutečné zákazníky. Kompromisem je limit: host a nový zákazník si bez placení rezervuje do 500 Kč a do 10 kusů od výrobku, stálý zákazník do 1 000 Kč a kdo platí předem, do 2 500 Kč. Nad limit pekárna zavolá.
 
-Status stálého zákazníka je vázaný na účet Google, účet v Telegramu nebo telefonní číslo, které po hovoru zadala obsluha, nikdy na číslo napsané na webu. Jinak by kdokoli mohl napsat číslo stálého zákazníka a získat jeho limity, nebo mu nevyzvednutými rezervacemi pokazit pověst. Viz [ADR 0002](docs/adr/0002-trust-belongs-to-verified-identities.md).
+Status stálého zákazníka je vázaný na účet Google nebo na telefonní číslo, které po hovoru zadala obsluha, nikdy na číslo napsané na webu. Jinak by kdokoli mohl napsat číslo stálého zákazníka a získat jeho limity, nebo mu nevyzvednutými rezervacemi pokazit pověst. Viz [ADR 0002](docs/adr/0002-trust-belongs-to-verified-identities.md) a [ADR 0003](docs/adr/0003-drop-the-telegram-channel.md), proč Telegram už mezi identitami není.
 
 ### Jak funguje AI asistent
 
 ```mermaid
 flowchart LR
-  web["Web a Mini App"] --> engine
-  telegram["Bot v Telegramu"] --> engine
+  web["Web"] --> engine
   staff["Obsluha u telefonu"] --> engine
   whatsapp["WhatsApp (další krok)"] -.-> engine
   engine["Jeden engine asistenta"] -->|"karty, které přidá člověk tlačítkem +"| core["Jádro: rezervace a plán pečení"]
   style whatsapp stroke-dasharray: 5 5
 ```
 
-Všem kanálům slouží jeden engine. Kanál jeho odpověď jen vykreslí: na webu a obsluze jako karty, v Telegramu jako zprávy s fotkou. Nabídka a košík vedou k jádru i bez asistenta, takže rezervovat lze i tehdy, když AI nefunguje.
+Všem kanálům slouží jeden engine. Kanál jeho odpověď jen vykreslí: na webu a u obsluhy jako karty. Nabídka a košík vedou k jádru i bez asistenta, takže rezervovat lze i tehdy, když AI nefunguje.
 
 - **Model jen vykládá.** Dostane celý katalog (42 výrobků, vektorové vyhledávání tedy není potřeba) s vyhledávacími slovy v pěti jazycích, stav konverzace a zprávu. Vrátí plochou strukturu: co zákazník chce, které výrobky by to mohly být a kolik kusů.
 - **Rozhoduje kód.** Engine vyřadí neznámé a nedostupné výrobky, omezí množství, vybere karty a pamatuje si, co zákazník odmítl. Po třech neúspěšných pokusech položí otázku s tlačítky.
@@ -120,30 +150,36 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
 
 | Potřeba | Volba | Proč |
 | --- | --- | --- |
-| Hosting | Vercel Hobby | Pro demo zdarma. Cron tu běží jednou denně, proto se zamčené várky a nevyzvednuté rezervace odvozují při čtení dat, nikdy úlohou na pozadí. |
+| Hosting | Vercel Hobby | Pro demo zdarma. Cron tu běží jednou denně a ten běh je noční reset dema. Zamčené várky a nevyzvednuté rezervace se odvozují při čtení dat, nikdy úlohou na pozadí. |
 | Databáze | Neon zdarma (Postgres) | Uspává se, když není potřeba. Testy běží na stejném Postgresu v Dockeru. |
 | AI | Kredit zdarma ve Vercel AI Gateway | Chce uloženou kartu, ze které se nic nestrhne. Bezplatná úroveň Google Gemini nepřipadá v úvahu: podmínky ji u aplikací používaných z EHP zakazují. Viz [bezplatná LLM API](docs/research/free-llm-apis.md). |
 | Řeč | Kredit Deepgramu při registraci | Jeden vícejazyčný model uvádí všechny jazyky. Čeština smíchaná se slovenštinou vyzkoušená není. Viz [rešerše řeči](docs/research/llm-and-speech-free-tiers.md). |
 | Platby kartou | Stripe sandbox | Jen testovací režim. Viz [rešerše plateb](docs/research/payments-and-sign-in.md). |
 | Převod | QR Platba | QR kód nic nestojí. Výpis z banky se simuluje. |
 | Roboti | Cloudflare Turnstile | Zdarma a člověka se většinou na nic neptá. |
-| Telefonní čísla | Kontakt z Telegramu, nebo hovor | SMS kód stojí peníze za každou zprávu. |
+| Telefonní čísla | Hovor | Číslo zadá obsluha po hovoru. SMS kód stojí peníze za každou zprávu. |
 
 ### Co tím dokázáno není
 
-- **Se skutečným modelem se AI potkává jen v evaluaci.** Všechny testy používají náhražku modelu. [Evaluace](docs/ai-eval.md) poslala 45 dotazů v šesti jazycích třem modelům na bezplatném tarifu Gateway: `gpt-4.1-mini` našel správný výrobek v 96 % případů zhruba za 3 s a zůstává výchozím modelem. Občas ale odpoví „to nepečeme“, aniž by dotaz zapsal do seznamu pro majitele.
-- **Stripe, Deepgram, přihlášení přes Google a přes Telegram i bot** jsou otestované proti náhražkám a podepsaným nebo nahraným zprávám, ne proti skutečným službám.
+- **Se skutečným modelem se AI potkává v evaluaci a ručně na živém webu.** Testy používají náhražku modelu. [Golden Set](.scratch/hand-in/golden-set.md) je 49 rozhovorů v šesti jazycích, každý s požadovanými, zakázanými a žádoucími kritérii, která hodnotí kód, bez druhého modelu v roli soudce. `openai/gpt-4.1-mini`, výchozí model, v posledních dvou během 19. prosince 2026 splnil 45 a 44 z 49 případů, před změnou promptu 22. [docs/ai-eval.md](docs/ai-eval.md) má běhy dvou modelů a známé mezery:
+  - odebrat výrobek z košíku v chatu zatím nefunguje (v košíku funguje „−“);
+  - po „nic z toho“ se model místo nových karet zeptá;
+  - „bez masa“ může stále dostat variantu s masem.
+- **Stripe a Deepgram teď běží na živém webu doopravdy**, v testovacím režimu a na kreditu z registrace. Automatické testy dál používají jen náhražky a podepsané nebo nahrané zprávy. Přihlášení přes Google je otestované jen proti náhražkám.
 - **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí. Na skutečném telefonu ho zatím nikdo nezkusil.
-- **Fotky výrobků jsou neutrální zástupné obrázky**, také kvůli chybějící kartě.
+- **Demo výrobky mají pořád volně dostupné fotky podobného pečiva** s uvedením autora, ne fotky zboží této pekárny. Pexels a Wikimedia Commons jsou uvedené s autorem a licencí na `/zdroje-fotografii`. Majitel teď může nahrát vlastní fotky pekárny a noční reset je odstraní.
 - **Překlady nečetl žádný rodilý mluvčí.** Napsala je AI a druhým průchodem je AI zkontrolovala.
 
 ## Jak to vznikalo
 
 Postavil to jeden vývojář s Claude Code. Rozhodoval vývojář a to, co se rozhodlo, je v repozitáři.
 
-1. **Grilling session** (26. listopadu 2026). Než vznikl první řádek kódu, Claude se vývojáře kolo po kole vyptával na zadání, dokud nebyl návrh hotový, podle skillu [grill-with-docs](.claude/skills/grill-with-docs/SKILL.md). Přepis se nezachoval. Výsledkem je jediný commit: [c82ea55](https://github.com/GameTV12/bakery/commit/c82ea55d9f11bd8b2e63d9df4e2c9c64fa6271ed).
+1. **Tři grilling sessions**, každá skončila specifikací a tickety v `.scratch/`. V každé se Claude vývojáře kolo po kole vyptával, dokud nebyl návrh hotový, podle skillu [grill-with-docs](.claude/skills/grill-with-docs/SKILL.md). Každý ticket je vertikální řez aplikací s akceptačními body a jeho komentáře říkají, co se postavilo a co potřebuje vědět další ticket.
+   - `bakery8`, 26. listopadu 2026: [spec.md](.scratch/bakery8/spec.md) a [26 ticketů](.scratch/bakery8/issues). Přepis první session se nezachoval; výsledkem je jediný commit: [c82ea55](https://github.com/GameTV12/bakery/commit/c82ea55d9f11bd8b2e63d9df4e2c9c64fa6271ed).
+   - `redesign`, 13. a 14. prosince 2026: [spec.md](.scratch/redesign/spec.md) a [8 ticketů](.scratch/redesign/issues).
+   - `hand-in`, skončila 19. prosince 2026: [spec.md](.scratch/hand-in/spec.md) a [13 ticketů](.scratch/hand-in/issues), mezi nimi tento README.
 2. **Slovníček**: [GLOSSARY.md](GLOSSARY.md). Jedno slovo pro jednu věc, v kódu, v ticketech i v rozhovoru.
-3. **Rozhodnutí**: [ADR 0001, várky](docs/adr/0001-bake-in-runs.md) a [ADR 0002, pravidlo důvěry](docs/adr/0002-trust-belongs-to-verified-identities.md) a [ADR 0003, konec Telegramu](docs/adr/0003-drop-the-telegram-channel.md), i s možnostmi, které prohrály.
+3. **Rozhodnutí**: [ADR 0001, várky](docs/adr/0001-bake-in-runs.md), [ADR 0002, pravidlo důvěry](docs/adr/0002-trust-belongs-to-verified-identities.md) a [ADR 0003, konec Telegramu](docs/adr/0003-drop-the-telegram-channel.md), i s možnostmi, které prohrály.
 4. **Rešerše**, se zdroji a s vyznačením, co je fakt a co úsudek:
    - [zákazníci a komunikační aplikace](docs/research/audience-and-messaging.md)
    - [trh s pekárnami a lokalita](docs/research/bakery-market-and-location.md)
@@ -151,9 +187,9 @@ Postavil to jeden vývojář s Claude Code. Rozhodoval vývojář a to, co se ro
    - [bezplatné úrovně LLM a řeči](docs/research/llm-and-speech-free-tiers.md)
    - [bezplatná LLM API](docs/research/free-llm-apis.md)
    - [platby a přihlášení](docs/research/payments-and-sign-in.md)
-5. **Specifikace a tickety**: [spec.md](.scratch/bakery8/spec.md) a [26 ticketů](.scratch/bakery8/issues). Každý ticket je svislý řez aplikací s akceptačními body a jeho komentáře říkají, co se postavilo, co zůstává otevřené a co potřebuje vědět další ticket. Tickety 12 a 23 až 26 postavené nejsou.
-6. **Kód.** Jeden ticket, jedna nová session: Claude Opus plánuje a kontroluje, [subagent coder](.claude/agents/coder.md) na Claude Sonnet napíše nejdřív testy a pak kód, revize ho porovná se standardy a s ticketem a ticket se commitne do `main`. [Pravidla](CLAUDE.md) jsou krátká.
-7. **Testy**: [docs/testing.md](docs/testing.md). Vitest na skutečném Postgresu, Playwright na buildu s náhražkami, žádné volání externích služeb kromě Postgresu. [CI](.github/workflows/ci.yml) je spouští všechny při každém pushi.
+5. **Práce test-first.** Hlavní session přečte ticket, rozhodne o návrhu a napíše zadání; ke každému ticketu nový [subagent coder](.claude/agents/coder.md) napíše nejdřív testy, které selhávají, a pak kód; hlavní session výsledek zkontroluje proti standardům a ticketu a ticket se commitne do `main`. [Pravidla](CLAUDE.md) jsou krátká.
+6. **Testy**: [docs/testing.md](docs/testing.md). Vitest na skutečném Postgresu, Playwright na buildu s náhražkami, žádné volání externích služeb kromě Postgresu. [CI](.github/workflows/ci.yml) je spouští všechny při každém pushi.
+7. **Golden Set jako evaluace AI.** Majitel schválil jeho 49 případů ([golden-set.md](.scratch/hand-in/golden-set.md)). Běžel před změnou promptu i po ní a [docs/ai-eval.md](docs/ai-eval.md) ukazuje obojí.
 
 ## Nastavení pro vývojáře
 
@@ -178,4 +214,4 @@ Jak spustit testy, je v [docs/testing.md](docs/testing.md), a podrobnosti ke ka�
 - **Výpisy z Fio banky.** Párování QR plateb už teď bere pohyby z rozhraní `BankFeed`. [Jak připojit Fio API](docs/features.md#plugging-in-a-real-bank-feed-the-fio-api-described-not-built) je popsané krok za krokem.
 - **Sklad a napojení na pokladnu.** Prodej na pultě by průběžně snižoval kusy na pult a recepty by z plánu pečení spočítaly suroviny k nákupu.
 - **Předpovědi pomocí ML.** Nejdřív potřebují měsíce prodejů. Jednoduchý krok před nimi už je hotový: obsluha každý večer zapíše u každé várky zbytky nebo čas vyprodání a majitel dostane návrh kusů na pult podle posledních čtyř stejných dnů v týdnu, který přijme jedním kliknutím ([jak to funguje](docs/features.md#evening-results-and-suggestions)).
-- **SMS a další upozornění.** Připomínky a změny stavu přes SMS, e-mail nebo Telegram. Dnes obsluha zavolá, když se stane něco neobvyklého, což nic nestojí a malé pekárně to vyhovuje.
+- **SMS a další upozornění.** Připomínky a změny stavu přes SMS nebo e-mail. Dnes obsluha zavolá, když se stane něco neobvyklého, což nic nestojí a malé pekárně to vyhovuje.

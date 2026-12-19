@@ -4,7 +4,7 @@
 
 **Blocked by:** none
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - unit tests for the map link chosen by user agent (Android `geo:`, iOS Apple Maps, otherwise Google Maps);

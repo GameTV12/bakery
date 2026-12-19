@@ -4,7 +4,7 @@
 
 **Blocked by:** 01 New look, logo and site header
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:**
 - a unit test for the stored conversation: save it, load it, and drop an unreadable value;

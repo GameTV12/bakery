@@ -7,7 +7,7 @@
 
 **Blocked by:** 07 Staff sign-in and the reservations desk
 
-**Status:** ready-for-agent
+**Status:** done
 
 **Tests first:** service tests for search and pickup, then one Playwright Staff flow.
 

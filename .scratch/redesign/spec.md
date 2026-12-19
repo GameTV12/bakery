@@ -1,6 +1,6 @@
 # Spec: Bakery8 redesign
 
-**Status:** ready-for-agent
+**Status:** done
 
 Settled in a grilling session on 2026-12-13/14. Terms follow `GLOSSARY.md`, which gained **Category** and **Cart** in this session. The look is in `DESIGN.md` at the repo root, and the approved picture is `.scratch/redesign/mockup.html`.
 
