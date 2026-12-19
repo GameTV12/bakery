@@ -1,7 +1,6 @@
 import type { Metadata } from "next";
 import { Inter, Lora } from "next/font/google";
 import { getLocale, getTranslations } from "next-intl/server";
-import { TelegramMiniApp } from "@/components/telegram-mini-app";
 import "./globals.css";
 
 // Self-hosted at build time: the browser makes no request to Google. Variable fonts, so no weight list. The options
@@ -20,7 +19,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   return (
     <html lang={locale} className={`${inter.variable} ${lora.variable}`}>
       <body className="font-sans flex min-h-screen flex-col bg-cream text-ink print:block print:min-h-0 print:bg-white">
-        <TelegramMiniApp>{children}</TelegramMiniApp>
+        {children}
       </body>
     </html>
   );

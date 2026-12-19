@@ -12,13 +12,12 @@ import { startCardPayment } from "@/payments/service";
 import type { CardPayments } from "@/payments/stripe";
 import { LAST_CHECKOUT_COOKIE, LAST_CHECKOUT_COOKIE_OPTIONS, lastCheckoutValue } from "@/reservations/last-checkout";
 import { createReservations, type InvalidField } from "@/reservations/service";
-import { currentAccount } from "@/telegram/init-data";
 
 /** Every JSON body of this route. The checkout form reads it (a type-only import). */
 export type CheckoutAnswer =
   /** `payUrl`: the Stripe page, when the Customer chose to pay by card and it could be started. */
   | { url: string; status: "confirmed" | "pending"; payUrl?: string }
-  | { error: "rate_limited" | "telegram" | "turnstile" | "bad_request" | "no_cart" }
+  | { error: "rate_limited" | "turnstile" | "bad_request" | "no_cart" }
   /** The errors of a part carry `cart`, the cookie index of the part that failed. */
   | { error: "call_us"; cart: number }
   | { error: "unavailable"; cart: number; next: Pickup | null; productIds: number[] }
@@ -55,7 +54,7 @@ function texts(form: FormData, name: string): string[] {
  * `time` per part, in part order; a request with one of each is a checkout of one part. The order is fixed: the rate limit
  * (429), then the form, then the parts (400: none, an index that is not a number or does not exist, lists of different lengths,
  * too many parts or the same part twice), then one more rate-limit hit for each part after the first (429: each Reservation
- * counts), then the init data of the Telegram Mini App, if the form has any (401: it is not valid), then Turnstile (403), then
+ * counts), then Turnstile (403), then
  * the signed-in Customer of the session, then the Cart from the cookie, then the Reservation service. It answers with
  * JSON: 200 with the confirmation URL of the first Reservation, 409 when a pickup no longer works (with the next one), 422
  * when a field is wrong or a part is too large (the Customer must phone), 400 when a part is not in the Cart. The three
@@ -98,20 +97,13 @@ export async function POST(request: NextRequest): Promise<NextResponse<CheckoutA
     if (!(await rateLimit(db, "checkout", ip, CHECKOUT_LIMIT)).allowed) return answer({ error: "rate_limited" }, 429);
   }
 
-  // The Mini App sends the init data it was opened with. A valid one says whose Telegram account the Customer is, but a
-  // phone number typed here is still not verified: the Reservation stays "web" and only carries the account.
-  const initData = text(form, "initData");
-  const account = initData === "" ? null : currentAccount(initData);
-  if (initData !== "" && !account) return answer({ error: "telegram" }, 401);
-
   if (!(await turnstile.verify(text(form, "cf-turnstile-response"), ip))) {
     return answer({ error: "turnstile" }, 403);
   }
 
-  // Valid init data says who the Customer is and the session is ignored. Otherwise a signed-in Customer (not Staff) is
-  // known by the user and, after a sign-in with Telegram, the account. It is read after Turnstile: an answer that costs
-  // a database round trip is not worth giving to a bot.
-  const customer = account ? null : await getCustomer(request.headers);
+  // A signed-in Customer (not Staff) is known by the user. It is read after Turnstile: an answer that costs a database
+  // round trip is not worth giving to a bot.
+  const customer = await getCustomer(request.headers);
 
   const state = await cartFromCookieValue(request.cookies.get(CART_COOKIE)?.value);
   const carts = indexes.map((index) => state.carts[index]);
@@ -121,7 +113,6 @@ export async function POST(request: NextRequest): Promise<NextResponse<CheckoutA
     db,
     carts.map((cart, i) => ({
       channel: "web",
-      telegramUserId: account?.id ?? customer?.telegramUserId ?? undefined,
       userId: customer?.userId,
       name: text(form, "name"),
       phone: text(form, "phone"),

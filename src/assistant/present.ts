@@ -1,7 +1,6 @@
 /**
  * What a channel shows of a turn: the reply, the notices as sentences, the cards with their texts in the channel's
- * language and the question. The web chat (src/assistant/chat.ts) and the Telegram bot both use it, so the two
- * cannot drift apart. Pure.
+ * language and the question. The web chat (src/assistant/chat.ts) uses it. Pure.
  */
 
 import { localize } from "@/i18n/localized";

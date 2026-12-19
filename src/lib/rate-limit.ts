@@ -7,10 +7,10 @@ import { now } from "./clock";
 /** Web checkout: 10 attempts per IP per hour (spec: Anti-spam). */
 export const CHECKOUT_LIMIT = { limit: 10, windowMs: 3_600_000 };
 
-/** The assistant: 30 messages per 10 minutes, per IP on the website and per chat in Telegram (spec: Anti-spam). */
+/** The assistant: 30 messages per 10 minutes, per IP (spec: Anti-spam). */
 export const ASSISTANT_LIMIT = { limit: 30, windowMs: 600_000 };
 
-/** Voice clips: 5 per minute, per IP on the website and per chat in Telegram. A bucket of its own, so a clip never uses up a message. */
+/** Voice clips: 5 per minute, per IP. A bucket of its own, so a clip never uses up a message. */
 export const VOICE_LIMIT = { limit: 5, windowMs: 60_000 };
 
 /** Staff sign-in: 20 attempts per IP per 15 minutes (Better Auth's own limiter does not see the form's calls). */
@@ -77,8 +77,7 @@ export function clientIp(headers: Headers): string {
  * An attempt is allowed when fewer than `limit` allowed attempts were made in the last `windowMs`,
  * and only allowed attempts are recorded. So the rule is exactly "at most `limit` per `who` in any
  * window": a client that keeps retrying is let in once its earlier attempts leave the window, and a flood
- * adds no rows. `who` is the IP of a web client, or the chat id of a Telegram chat (the IP behind a
- * webhook is Telegram's); it is stored only as an HMAC-SHA256 under a key derived from BETTER_AUTH_SECRET (a plain hash of an IPv4
+ * adds no rows. `who` is the IP of the client; it is stored only as an HMAC-SHA256 under a key derived from BETTER_AUTH_SECRET (a plain hash of an IPv4
  * address is reversed by hashing all 2^32 of them).
  * The count and the insert run in one transaction under a lock on the (bucket, key) pair, so
  * simultaneous attempts cannot slip past the limit.

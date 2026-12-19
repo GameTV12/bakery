@@ -18,7 +18,7 @@ vi.mock("next/headers", () => ({
 
 const db = getDb();
 // getAuth() keeps the first instance it builds, so it is one identity for the whole file.
-const identity = createFakeIdentity(db);
+const identity = createFakeIdentity();
 
 beforeEach(async () => {
   cookie = undefined;
@@ -49,14 +49,14 @@ const form = (provider: string) => {
 };
 
 describe("signIn", () => {
-  it.each(["telegram", "google"])("gives the address that sends the Customer to %s, through Better Auth's callback", async (provider) => {
-    const to = new URL(await signIn(form(provider)));
-    expect(to.origin + to.pathname).toBe(`${BASE_URL}/api/auth/callback/${provider}`);
+  it("gives the address that sends the Customer to Google, through Better Auth's callback", async () => {
+    const to = new URL(await signIn(form("google")));
+    expect(to.origin + to.pathname).toBe(`${BASE_URL}/api/auth/callback/google`);
     expect(to.searchParams.get("state")).toBeTruthy();
   });
 
   it("sends the Customer back to the Cart page, whatever address the form carries", async () => {
-    const data = form("telegram");
+    const data = form("google");
     data.set("callbackURL", "https://evil.example/");
     data.set("errorCallbackURL", "https://evil.example/");
     const to = new URL(await signIn(data));
@@ -83,7 +83,7 @@ describe("signIn", () => {
 
 describe("signOut", () => {
   it("ends the session and goes back to the Cart page", async () => {
-    ({ cookie } = await signInWith(getAuth(), "telegram"));
+    ({ cookie } = await signInWith(getAuth(), "google"));
     expect(await db.select().from(session)).toHaveLength(1);
 
     expect(await redirectOf(signOut)).toBe("/kosik");

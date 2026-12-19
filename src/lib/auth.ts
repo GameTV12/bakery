@@ -45,7 +45,7 @@ const DISABLED_PATHS = [
 
 /**
  * Better Auth on our Postgres. Sign-up with a password is off: the demo owner comes from the seed. Customers sign in
- * with the providers of `identity` (Google, Telegram). The secret comes from BETTER_AUTH_SECRET (Better Auth refuses its
+ * with the providers of `identity` (Google). The secret comes from BETTER_AUTH_SECRET (Better Auth refuses its
  * built-in default in production).
  */
 export function createAuth(db: Database, identity: Identity) {

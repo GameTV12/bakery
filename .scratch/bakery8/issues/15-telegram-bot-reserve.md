@@ -34,3 +34,4 @@
     - The phone is asked for every time and is kept only in the Reservation. The access token in the "Zrušit" button is the proof, as on the website.
   - Known limits, left on purpose: no rate limit for Telegram Reservations (the spec has one per IP); the bot cannot split a cart that fits on no single day; a chosen time stays in the cart when the cart changes and is refused only when reserving; when Telegram is down for the whole answer the code is lost to the chat (Staff find the Reservation by phone).
   - Not done: the bot has still not talked to the real Telegram (no bot token yet).
+- Removed by ADR 0003 (`docs/adr/0003-drop-the-telegram-channel.md`) before the hand-in. The last version with this code is commit fcbe214.

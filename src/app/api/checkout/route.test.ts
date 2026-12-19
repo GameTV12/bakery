@@ -14,7 +14,6 @@ import { createFakeTurnstile, FAKE_TURNSTILE_TOKEN } from "@/lib/turnstile";
 import { LAST_CHECKOUT_COOKIE, othersOf } from "@/reservations/last-checkout";
 import { getReservation } from "@/reservations/service";
 import { signInWith } from "../../../../tests/support/customer";
-import { initDataOf, TEST_BOT_TOKEN } from "../../../../tests/support/init-data";
 import { staffCookie } from "../../../../tests/support/staff";
 import { POST } from "./route";
 
@@ -22,7 +21,7 @@ const db = getDb();
 const NOW = "2026-12-01T10:00:00+01:00";
 const IP = "203.0.113.7";
 // getAuth() keeps the first instance it builds, so it is one identity for the whole file.
-const identity = createFakeIdentity(db);
+const identity = createFakeIdentity();
 
 let rohlik: number;
 let velky: number;
@@ -50,7 +49,6 @@ beforeAll(async () => {
 });
 
 beforeEach(async () => {
-  vi.stubEnv("TELEGRAM_BOT_TOKEN", TEST_BOT_TOKEN);
   setNow(NOW);
   card = createFakeCard();
   overrideServices({ turnstile: createFakeTurnstile(), identity, card });
@@ -330,88 +328,23 @@ describe("POST /api/checkout with pay=card", () => {
   });
 });
 
-describe("POST /api/checkout from the Telegram Mini App", () => {
-  const LUCIE = { id: 279058397, first_name: "Lucie" };
-  const stored = () => db.select().from(reservations);
-  const signedNow = () => initDataOf(LUCIE, new Date(NOW));
-
-  it("ties the Reservation to the Telegram account, with the channel web: a typed number is not verified", async () => {
-    const response = await checkout({ initData: signedNow() });
-
-    expect(response.status).toBe(200);
-    expect(await stored()).toMatchObject([{ channel: "web", telegramUserId: LUCIE.id, customerPhone: "+420777123456" }]);
-  });
-
-  it("is a normal Guest checkout without init data, with an empty one, and for the next Customer", async () => {
-    expect((await checkout()).status).toBe(200);
-    expect((await checkout({ initData: "" })).status).toBe(200);
-    expect((await checkout({ initData: signedNow() })).status).toBe(200);
-    expect((await checkout()).status).toBe(200);
-
-    const rows = (await stored()).sort((a, b) => a.id - b.id);
-    expect(rows.map((row) => row.telegramUserId)).toEqual([null, null, LUCIE.id, null]);
-    expect(rows.every((row) => row.channel === "web")).toBe(true);
-  });
-
-  it("answers 401 telegram and creates nothing for init data that is not valid or too old", async () => {
-    const old = initDataOf(LUCIE, new Date(new Date(NOW).getTime() - 24 * 3_600_000 - 1000));
-    for (const initData of ["rubbish", initDataOf(LUCIE, new Date(NOW), "1:other-token"), old]) {
-      const response = await checkout({ initData });
-      expect(response.status).toBe(401);
-      expect(await response.json()).toEqual({ error: "telegram" });
-      expect(response.cookies.get(CART_COOKIE)).toBeUndefined();
-    }
-    expect(await stored()).toEqual([]);
-  });
-
-  it("checks the init data after the rate limit and before Turnstile", async () => {
-    // Invalid init data wins over a bad Turnstile token ...
-    expect((await checkout({ initData: "rubbish", "cf-turnstile-response": "a-bot" })).status).toBe(401);
-    // ... and Turnstile still applies to valid init data.
-    expect((await checkout({ initData: signedNow(), "cf-turnstile-response": "a-bot" })).status).toBe(403);
-    expect(await stored()).toEqual([]);
-
-    await db.delete(rateLimitHits);
-    for (let i = 0; i < 10; i++) await checkout({ initData: "rubbish" });
-    expect((await checkout({ initData: "rubbish" })).status).toBe(429);
-  });
-});
-
 describe("POST /api/checkout from a signed-in Customer", () => {
   const stored = () => db.select().from(reservations);
-
-  it("ties the Reservation to the user and to the Telegram account they signed in with, with the channel web", async () => {
-    const { cookie } = await signInWith(getAuth(), "telegram");
-    const response = await checkout({}, { cookie });
-
-    expect(response.status).toBe(200);
-    const [signedIn] = await db.select().from(user);
-    expect(await stored()).toMatchObject([
-      { channel: "web", userId: signedIn.id, telegramUserId: 100200300, customerPhone: "+420777123456" },
-    ]);
-  });
 
   it("ties the Reservation of a Google Customer to the user only", async () => {
     const { cookie } = await signInWith(getAuth(), "google");
     expect((await checkout({}, { cookie })).status).toBe(200);
     const [signedIn] = await db.select().from(user);
-    expect(await stored()).toMatchObject([{ channel: "web", userId: signedIn.id, telegramUserId: null }]);
-  });
-
-  it("lets valid init data of the Mini App win over the session, which is then ignored", async () => {
-    const { cookie } = await signInWith(getAuth(), "google");
-    const lucie = { id: 279058397, first_name: "Lucie" };
-    expect((await checkout({ initData: initDataOf(lucie, new Date(NOW)) }, { cookie })).status).toBe(200);
-    expect(await stored()).toMatchObject([{ channel: "web", userId: null, telegramUserId: lucie.id }]);
+    expect(await stored()).toMatchObject([{ channel: "web", userId: signedIn.id }]);
   });
 
   it("treats a Staff member who looks at the shop as a Guest", async () => {
     expect((await checkout({}, { cookie: await staffCookie() })).status).toBe(200);
-    expect(await stored()).toMatchObject([{ channel: "web", userId: null, telegramUserId: null }]);
+    expect(await stored()).toMatchObject([{ channel: "web", userId: null }]);
   });
 
   it("treats a session that has expired or is garbage as a Guest", async () => {
     expect((await checkout({}, { cookie: "better-auth.session_token=garbage" })).status).toBe(200);
-    expect(await stored()).toMatchObject([{ userId: null, telegramUserId: null }]);
+    expect(await stored()).toMatchObject([{ userId: null }]);
   });
 });

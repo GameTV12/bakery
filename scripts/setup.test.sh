@@ -17,13 +17,8 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The keys later tickets rely on, in wizard order.
 EXPECTED_KEYS="PRODUCTION_URL
 BETTER_AUTH_SECRET
-TELEGRAM_WEBHOOK_SECRET
 AI_GATEWAY_API_KEY
 DATABASE_URL
-TELEGRAM_BOT_TOKEN
-TELEGRAM_BOT_USERNAME
-TELEGRAM_LOGIN_CLIENT_ID
-TELEGRAM_LOGIN_CLIENT_SECRET
 NEXT_PUBLIC_TURNSTILE_SITE_KEY
 TURNSTILE_SECRET_KEY
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY
@@ -155,15 +150,13 @@ last_line()  { grep -nF -- "$1" "$OUT" | tail -n1 | cut -d: -f1 | grep . || echo
 
 # ── tests ────────────────────────────────────────────────────────────────────
 
-test_fresh_run_generates_two_distinct_hex_secrets() {
-  local a_auth a_hook b_auth
+test_fresh_run_generates_a_hex_secret_that_differs_between_sandboxes() {
+  local a_auth b_auth
   new_sandbox; answers "$SB/in" ""
   run_setup "$SB/in"
   assert_eq "$RC" 0 "exit code" || return 1
-  a_auth=$(env_value BETTER_AUTH_SECRET); a_hook=$(env_value TELEGRAM_WEBHOOK_SECRET)
+  a_auth=$(env_value BETTER_AUTH_SECRET)
   assert_match "$a_auth" '^[0-9a-f]{64}$' "BETTER_AUTH_SECRET" || return 1
-  assert_match "$a_hook" '^[0-9a-f]{64}$' "TELEGRAM_WEBHOOK_SECRET" || return 1
-  [[ "$a_auth" != "$a_hook" ]] || { fail "the two secrets are equal"; return 1; }
   new_sandbox; answers "$SB/in" ""
   run_setup "$SB/in"
   b_auth=$(env_value BETTER_AUTH_SECRET)
@@ -203,8 +196,8 @@ test_full_run_writes_exactly_the_keys_of_env_example_none_empty() {
   for k in $EXPECTED_KEYS; do
     [[ -n "$(env_value "$k")" ]] || { fail "$k is empty"; return 1; }
   done
-  assert_eq "$(env_value TELEGRAM_BOT_USERNAME)" "pasted-value" "visible value kept as typed" || return 1
-  assert_out_contains "Stage 13/13" || return 1
+  assert_eq "$(env_value NEXT_PUBLIC_TURNSTILE_SITE_KEY)" "pasted-value" "visible value kept as typed" || return 1
+  assert_out_contains "Stage 11/11" || return 1
 }
 
 test_env_example_has_the_same_keys_all_with_empty_values() {
@@ -231,14 +224,14 @@ test_rerun_with_two_keys_removed_fills_in_only_those_two() {
   local k
   configured_sandbox
   # One key from a stage that is otherwise configured, one from the last stage.
-  without_keys TELEGRAM_LOGIN_CLIENT_SECRET DEEPGRAM_API_KEY
+  without_keys TURNSTILE_SECRET_KEY DEEPGRAM_API_KEY
   answers "$SB/in" "new-value"
   run_setup "$SB/in"
   assert_eq "$RC" 0 "exit code" || return 1
-  assert_eq "$(env_value TELEGRAM_LOGIN_CLIENT_SECRET)" "new-value" "first removed key" || return 1
+  assert_eq "$(env_value TURNSTILE_SECRET_KEY)" "new-value" "first removed key" || return 1
   assert_eq "$(env_value DEEPGRAM_API_KEY)" "new-value" "second removed key" || return 1
   for k in $EXPECTED_KEYS; do
-    [[ "$k" == TELEGRAM_LOGIN_CLIENT_SECRET || "$k" == DEEPGRAM_API_KEY ]] && continue
+    [[ "$k" == TURNSTILE_SECRET_KEY || "$k" == DEEPGRAM_API_KEY ]] && continue
     if [[ "$k" == PRODUCTION_URL ]]; then assert_eq "$(env_value "$k")" "https://bakery8.vercel.app" "$k" || return 1
     else assert_eq "$(env_value "$k")" "value-$k" "$k changed" || return 1; fi
   done
@@ -267,19 +260,15 @@ test_pasted_values_are_trimmed_and_normalised() {
   new_sandbox; signed_in; linked; answers "$SB/in" $'  shop.example.com/ \r'
   run_setup "$SB/in"
   assert_eq "$(env_value PRODUCTION_URL)" "https://shop.example.com" "URL gets https:// and loses the slash" || return 1
-  assert_eq "$(env_value DEEPGRAM_API_KEY)" "shop.example.com/" "whitespace and CR trimmed" || return 1
-  new_sandbox; signed_in; linked; answers "$SB/in" "@mybot"
-  run_setup "$SB/in"
-  assert_eq "$(env_value TELEGRAM_BOT_USERNAME)" "mybot" "leading @ stripped"
+  assert_eq "$(env_value DEEPGRAM_API_KEY)" "shop.example.com/" "whitespace and CR trimmed"
 }
 
 test_instructions_show_the_exact_urls_to_register_built_from_production_url() {
   configured_sandbox
-  without_keys TELEGRAM_LOGIN_CLIENT_ID TELEGRAM_LOGIN_CLIENT_SECRET GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET STRIPE_WEBHOOK_SECRET
+  without_keys GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET STRIPE_WEBHOOK_SECRET
   answers "$SB/in" ""
   run_setup "$SB/in"
   assert_eq "$RC" 0 "exit code" || return 1
-  assert_out_contains "https://bakery8.vercel.app/api/auth/callback/telegram" || return 1
   assert_out_contains "https://bakery8.vercel.app/api/auth/callback/google" || return 1
   assert_out_contains "https://bakery8.vercel.app/api/stripe/webhook" || return 1
   assert_out_lacks "oauth2" || return 1
@@ -294,7 +283,7 @@ test_skipping_production_url_says_to_update_the_registered_urls_later() {
   ! grep -qE '^PRODUCTION_URL=' "$(env_file)" || { fail "PRODUCTION_URL was written"; return 1; }
   assert_out_contains "still to do" || return 1
   sed -n "$(first_line "still to do"),\$p" "$OUT" > "$SB/summary"
-  for svc in Telegram Turnstile Stripe Google; do
+  for svc in Turnstile Stripe Google; do
     grep -F "PRODUCTION_URL" "$SB/summary" | grep -qF "$svc" || { fail "the PRODUCTION_URL summary line does not mention $svc"; return 1; }
   done
 }

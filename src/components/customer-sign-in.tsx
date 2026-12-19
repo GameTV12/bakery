@@ -7,8 +7,7 @@ import { SignInButton } from "./sign-in-button";
 /**
  * The sign-in of the website, a `soft` box at the top of the Cart page's right column: "Přihlaste se, nebo pokračujte jako
  * host" with one white pill per configured provider, or the Customer's name and "Odhlásit se". It comes back to the Cart page
- * (see `src/identity/actions.ts`). Inside the Telegram Mini App the Customer is known already, so it is hidden there
- * (`html[data-telegram]` in globals.css). With `failed` the page was opened after a sign-in that did not work.
+ * (see `src/identity/actions.ts`). With `failed` the page was opened after a sign-in that did not work.
  */
 export async function CustomerSignIn({
   customer,
@@ -27,7 +26,6 @@ export async function CustomerSignIn({
   return (
     <section
       aria-label={t("label")}
-      data-customer-sign-in
       className="rounded-[14px] border border-soft-ink/15 bg-soft p-5 text-soft-ink"
     >
       {customer ? (

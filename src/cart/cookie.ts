@@ -2,7 +2,6 @@ import { inArray } from "drizzle-orm";
 import { cookies } from "next/headers";
 import { products } from "@/db/schema";
 import { type CartState, keepProducts, parse, serialize } from "@/lib/cart";
-import { sameSiteOptions } from "@/lib/cookie-options";
 import { getServices } from "@/lib/services";
 
 export const CART_COOKIE = "bakery8-cart";
@@ -12,7 +11,7 @@ export const CART_COOKIE_OPTIONS = {
   path: "/",
   maxAge: 60 * 60 * 24 * 30,
   httpOnly: true,
-  ...sameSiteOptions(),
+  sameSite: "lax",
 } as const;
 
 /**

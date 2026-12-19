@@ -104,7 +104,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
         {qr && (
           <section className="mb-6 rounded-xl border border-line bg-card p-4 text-center">
             {/* A data URL: next/image has nothing to optimise. */}
-            {/* A literal white (bg-[#fff]): `white` follows the Telegram theme, and a QR code needs a light ground. */}
+            {/* A literal white (bg-[#fff]): a QR code needs a light ground. */}
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={qr}
@@ -157,7 +157,7 @@ export default async function ReservationPage({ params }: { params: Promise<{ to
             <summary className="cursor-pointer font-serif font-semibold text-ink">{t("payByTransfer")}</summary>
             <div className="mt-3 flex flex-wrap items-start gap-4">
               {/* A data URL: next/image has nothing to optimise. */}
-              {/* A literal white (bg-[#fff]): `white` follows the Telegram theme, and a QR code needs a light ground. */}
+              {/* A literal white (bg-[#fff]): a QR code needs a light ground. */}
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={transferQr}

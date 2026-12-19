@@ -3,15 +3,14 @@ import path from "node:path";
 import sharp, { type Sharp } from "sharp";
 import { DEMO_CATALOG } from "../src/db/demo-data";
 import { PHOTO_SOURCES, type PhotoSource } from "../src/db/photo-sources";
-import { cropBox, PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH, productJpegPath, productPhotoPath } from "../src/db/photos";
+import { cropBox, PRODUCT_PHOTO_HEIGHT, PRODUCT_PHOTO_WIDTH, productPhotoPath } from "../src/db/photos";
 
 // Run through `npm run photos`.
 //
 //   npm run photos -- [slug ...]                  downloads the stock photos of src/db/photo-sources.ts and crops them to 4:3
 //   npm run photos -- --placeholders [slug ...]   draws neutral placeholders locally, no network
 //
-// Without slugs it does every Product. The files are public/products/<slug>.webp, 800x600, and next to each a
-// <slug>.jpg of the same picture: Telegram gets the JPEG, because its docs name no image format for a photo sent by URL.
+// Without slugs it does every Product. The files are public/products/<slug>.webp, 800x600.
 // Nothing secret is needed. A slug that fails (not an image, a crop that would need upscaling, a crop of a photo that is
 // listed as not cropped) is reported at the end and the others go on; the exit code is then 1.
 
@@ -69,20 +68,11 @@ function placeholderSvg(category: string): string {
 </svg>`;
 }
 
-/** The 800x600 picture as the WebP of the site and the JPEG of Telegram. */
-async function toPhotos(picture: Sharp): Promise<{ webp: Buffer; jpeg: Buffer }> {
-  return {
-    webp: await picture.clone().webp({ quality: 82 }).toBuffer(),
-    jpeg: await picture.clone().flatten({ background: "#ffffff" }).jpeg({ quality: 85 }).toBuffer(),
-  };
-}
-
 const fileOf = (publicPath: string) => path.join(OUTPUT_DIR, path.basename(publicPath));
 
+/** Writes the 800x600 picture as the WebP of the site. */
 async function writePhotos(slug: string, picture: Sharp): Promise<void> {
-  const { webp, jpeg } = await toPhotos(picture);
-  await writeFile(fileOf(productPhotoPath(slug)), webp);
-  await writeFile(fileOf(productJpegPath(productPhotoPath(slug))!), jpeg);
+  await writeFile(fileOf(productPhotoPath(slug)), await picture.clone().webp({ quality: 82 }).toBuffer());
 }
 
 /** Downloads the file of a manifest entry; throws when the answer is not an image. */

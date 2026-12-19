@@ -1,4 +1,4 @@
-/** The one path of a voice clip to text, for the website's /api/voice and for the Telegram bot. */
+/** The one path of a voice clip to text, for the website's /api/voice. */
 
 import { MESSAGE_MAX } from "@/assistant/fields";
 import { type Speech, SpeechError } from "@/lib/speech";

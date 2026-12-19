@@ -11,8 +11,8 @@ import { getAuth } from "../../src/lib/auth";
  *   const cookie = await staffCookie();
  *   await POST(new NextRequest(url, { method: "POST", headers: { cookie } }));
  *
- * `customerCookie()` is a signed-in user with no role (a Customer who signed in with Google or
- * Telegram later): a session that is not Staff.
+ * `customerCookie()` is a signed-in user with no role (a Customer who signed in with Google
+ * later): a session that is not Staff.
  */
 
 const PASSWORD = "test-password-0123";

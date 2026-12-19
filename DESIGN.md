@@ -27,7 +27,7 @@ Define these as Tailwind v4 theme colours in `src/app/globals.css` and use them 
 | `soft-ink` | `#8A3D1E` | Text on `soft`, Category labels |
 | `fresh` | `#5B7A4A` | "Earliest pickup" line |
 
-Text on `accent` is white. In the Telegram Mini App (`html[data-telegram]`), every token is overridden by a Telegram theme variable with the token as the fallback, the way the old amber and stone colours were.
+Text on `accent` is white.
 
 ## 3. Typography
 
@@ -81,4 +81,4 @@ When you build or change a page:
 1. Start from `.scratch/redesign/mockup.html` and this file.
 2. Use the colour tokens and the two fonts, never raw hex in components.
 3. Put the new visible strings in `messages/cs.json` first, then translate them into en, vi, uk and ru.
-4. Check the page at 375px, 768px and 1280px wide, and inside the Telegram Mini App theme.
+4. Check the page at 375px, 768px and 1280px wide.

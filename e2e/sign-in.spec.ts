@@ -12,13 +12,12 @@ const card = (page: Page, name: string) =>
 
 const signInArea = (page: Page) => page.getByRole("region", { name: "Přihlášení", exact: true });
 
-test("Telegram: the name is shown, the phone it shared fills the checkout, and signing out takes it away", async ({ page }) => {
+test("Google: the name is shown and fills the checkout, there is no phone to prefill, and signing out takes it away", async ({ page }) => {
   await page.goto("/kosik");
   await expect(signInArea(page)).toContainText("Přihlaste se, nebo pokračujte jako host"); // also with an empty Cart
-  await expect(page.getByRole("button", { name: "Přihlásit se přes Google" })).toBeVisible();
-  await page.getByRole("button", { name: "Přihlásit se přes Telegram" }).click();
+  await page.getByRole("button", { name: "Přihlásit se přes Google" }).click();
 
-  await expect(signInArea(page)).toContainText("Tereza Testová");
+  await expect(signInArea(page)).toContainText("Gustav Testovací");
   await expect(page).toHaveURL("/kosik");
   await expect(page.getByRole("button", { name: /Přihlásit se přes/ })).toHaveCount(0);
   await expect(page.getByText("Přihlášení se nepovedlo")).toHaveCount(0);
@@ -28,36 +27,21 @@ test("Telegram: the name is shown, the phone it shared fills the checkout, and s
   await expect(page.getByRole("region", { name: "Přihlášení", exact: true })).toHaveCount(0);
   await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
   await openCart(page);
-  await expect(page.getByLabel("Jméno")).toHaveValue("Tereza Testová");
-  await expect(page.getByLabel("Telefon")).toHaveValue("+420700000901");
-
-  // The session survives a reload; signing out ends it and the fields are empty again.
-  await page.reload();
-  await expect(signInArea(page)).toContainText("Tereza Testová");
-  await signInArea(page).getByRole("button", { name: "Odhlásit se" }).click();
-  await expect(page.getByRole("button", { name: "Přihlásit se přes Telegram" })).toBeVisible();
-  await expect(page).toHaveURL("/kosik");
-  await expect(page.getByText("Tereza Testová")).toHaveCount(0);
-  await expect(page.getByLabel("Jméno")).toHaveValue("");
-  await expect(page.getByLabel("Telefon")).toHaveValue("");
-});
-
-test("Google: the name is shown, and there is no phone to prefill", async ({ page }) => {
-  await page.goto("/kosik");
-  await page.getByRole("button", { name: "Přihlásit se přes Google" }).click();
-
-  await expect(signInArea(page)).toContainText("Gustav Testovací");
-  await expect(page).toHaveURL("/kosik");
-
-  await page.goto("/");
-  await card(page, "Rohlík").getByRole("button", { name: "Přidat do košíku" }).click();
-  await openCart(page);
   await expect(page.getByLabel("Jméno")).toHaveValue("Gustav Testovací");
   await expect(page.getByLabel("Telefon")).toHaveValue("");
+
+  // The session survives a reload; signing out ends it and the name is gone.
+  await page.reload();
+  await expect(signInArea(page)).toContainText("Gustav Testovací");
+  await signInArea(page).getByRole("button", { name: "Odhlásit se" }).click();
+  await expect(page.getByRole("button", { name: "Přihlásit se přes Google" })).toBeVisible();
+  await expect(page).toHaveURL("/kosik");
+  await expect(page.getByText("Gustav Testovací")).toHaveCount(0);
+  await expect(page.getByLabel("Jméno")).toHaveValue("");
 });
 
 test("a sign-in that did not work says so and offers the buttons again", async ({ page }) => {
   await page.goto("/kosik?error=sign_in");
   await expect(page.getByRole("alert").filter({ hasText: "Přihlášení se nepovedlo" })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Přihlásit se přes Telegram" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Přihlásit se přes Google" })).toBeVisible();
 });

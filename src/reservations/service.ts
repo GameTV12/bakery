@@ -1,6 +1,6 @@
 /**
- * The Reservation service: the one place that creates, reads and cancels Reservations. The website,
- * Staff phone entry and the Telegram bot (inside the transaction that takes the bot's cart) call it.
+ * The Reservation service: the one place that creates, reads and cancels Reservations. The website
+ * and Staff phone entry call it.
  */
 
 import { and, eq, gte, inArray, isNull, sql } from "drizzle-orm";
@@ -36,9 +36,7 @@ const CODE_ATTEMPTS = 20;
 
 export type NewReservation = {
   channel: Channel;
-  /** The Telegram account of a Reservation from the bot (channel "telegram") or from the Mini App (channel "web"). */
-  telegramUserId?: number;
-  /** The signed-in Customer of the website (Google or Telegram sign-in). */
+  /** The signed-in Customer of the website (Google sign-in). */
   userId?: string;
   name: string;
   /** As typed: it is normalised to E.164 here. */
@@ -160,7 +158,6 @@ export async function createReservation(
     const created = await insertWithFreshCode(tx, generate, pragueDate(at), {
       status: decision,
       channel: input.channel,
-      telegramUserId: input.telegramUserId ?? null,
       userId: input.userId ?? null,
       customerName: name,
       customerPhone: phone,
@@ -254,7 +251,6 @@ async function decideForCustomer(
   const customer = {
     channel: input.channel,
     userId: input.userId ?? null,
-    telegramUserId: input.telegramUserId ?? null,
     phone,
   };
   return decideByLimits(priced, limits, await standingOf(tx, customer, limits, at));

@@ -85,14 +85,4 @@ describe("the message files", () => {
   it.each(LOCALES)("messages/%s.json has every key of Czech, with the same placeholders, valid and nothing empty", (locale) => {
     expect(localeProblems(locale, cs, FILES[locale])).toEqual([]);
   });
-
-  it("fits what Telegram allows: a command description of 1 to 256 characters", () => {
-    for (const locale of LOCALES) {
-      for (const key of ["commandStart", "commandMenu"] as const) {
-        const description = FILES[locale].Telegram[key];
-        expect(description.length, `${locale} ${key}`).toBeGreaterThanOrEqual(1);
-        expect(description.length, `${locale} ${key}`).toBeLessThanOrEqual(256);
-      }
-    }
-  });
 });

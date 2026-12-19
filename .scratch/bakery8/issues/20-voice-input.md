@@ -34,3 +34,4 @@
   - Open: the last criterion (real recordings in Czech, Czech with Slovak, Ukrainian and Vietnamese). `DEEPGRAM_API_KEY` is not in `.env.local`, so the real Deepgram was never called. Firefox and Safari were not tried either: the Safari formats are ffmpeg files, and only Chromium recorded for real (Playwright).
   - One lint warning is left: `react-hooks/exhaustive-deps` in `src/components/voice-button.tsx`.
   - The e2e race that failed CI on 6f9dfe1 (`goBack()` before the menu had loaded, `e2e/reservation.spec.ts`) is fixed here.
+- ADR 0003 removed the Telegram part of this ticket: voice messages in the bot. Voice input stays on the website. The last version with the bot is commit fcbe214.

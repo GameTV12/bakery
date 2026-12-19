@@ -6,7 +6,6 @@
 
 import { BOOKABLE_DAYS } from "@/lib/availability";
 import { MAX_CARTS } from "@/lib/cart";
-import { sameSiteOptions } from "@/lib/cookie-options";
 import { isAccessToken } from "./access-token";
 
 export const LAST_CHECKOUT_COOKIE = "bakery8-last-checkout";
@@ -16,7 +15,7 @@ export const LAST_CHECKOUT_COOKIE_OPTIONS = {
   // The farthest pickup is BOOKABLE_DAYS away: the links stay as long as a Reservation can still be open.
   maxAge: 60 * 60 * 24 * (BOOKABLE_DAYS + 1),
   httpOnly: true,
-  ...sameSiteOptions(),
+  sameSite: "lax",
 } as const;
 
 /** The cookie's value for the access tokens of one checkout. */

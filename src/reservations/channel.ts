@@ -3,19 +3,13 @@
  * the service and the desk use one rule.
  *
  * `phone` is the channel of a Reservation that Staff typed in after a call: only a Staff route ever
- * passes it (the website and Telegram have their own channels). So the channel is also the proof of
+ * passes it (the website has its own channel). So the channel is also the proof of
  * who entered the Reservation, and there is no separate option or column for it.
  */
 
 import type { Channel } from "./service";
 
-/**
- * Who verified a phone number on the desk: Staff, after a call. Null means "not verified by Staff". A Reservation of the
- * channel "telegram" from the bot always has a phone number from the Customer's own contact (the bot accepts only the
- * sender's own, not forwarded), with `telegramUserId` as the account: that is another proof (ADR 0002), which the trust
- * rule knows (`PHONE_VERIFIED_CHANNELS`) and this type, made for the desk's "ověřeno obsluhou", does not. A Reservation
- * of the Mini App is "web" with a `telegramUserId` too, but its phone number was typed, so it proves nothing.
- */
+/** Who verified a phone number on the desk: Staff, after a call. Null means "not verified by Staff". */
 export type PhoneVerifiedBy = "staff" | null;
 
 /**
@@ -31,11 +25,8 @@ export const enteredByStaff = (channel: Channel): boolean => channel === "phone"
  */
 export const phoneVerifiedBy = (channel: Channel): PhoneVerifiedBy => (enteredByStaff(channel) ? "staff" : null);
 
-/**
- * The channels whose phone number is verified (ADR 0002): "phone" (Staff talked to the caller) and "telegram" (the
- * Customer's own contact). A number typed on the website, also by a signed-in Customer or in the Mini App, is not.
- */
-export const PHONE_VERIFIED_CHANNELS = ["phone", "telegram"] as const satisfies readonly Channel[];
+/** The channels whose phone number is verified (ADR 0002): only "phone" (Staff talked to the caller). A number typed on the website is not. */
+export const PHONE_VERIFIED_CHANNELS = ["phone"] as const satisfies readonly Channel[];
 
 export const isPhoneVerifiedChannel = (channel: Channel): boolean =>
   (PHONE_VERIFIED_CHANNELS as readonly Channel[]).includes(channel);

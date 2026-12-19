@@ -3,7 +3,6 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import type { CardPaymentAnswer } from "@/app/api/payments/card/route";
-import { leaveForPayment } from "./leave-for-payment";
 
 /**
  * "Zaplatit předem kartou" of the confirmation page: asks the server for the Stripe page of this Reservation and goes
@@ -30,8 +29,11 @@ export function CardPayButton(props: {
       const answer: CardPaymentAnswer | null = await response.json().catch(() => null);
       if (answer && "url" in answer) {
         // A path of this site is the page itself; anything else is Stripe.
-        if (answer.url.startsWith("/") || leaveForPayment(answer.url)) router.refresh();
-        else return; // the page is leaving
+        if (answer.url.startsWith("/")) router.refresh();
+        else {
+          window.location.assign(answer.url);
+          return; // the page is leaving
+        }
       } else {
         setMessage(answer?.error === "rate_limited" ? props.labels.rateLimited : props.labels.failed);
       }

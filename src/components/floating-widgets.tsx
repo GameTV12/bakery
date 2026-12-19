@@ -135,7 +135,6 @@ export function FloatingWidgets({
 
   return (
     <>
-      {/* `fixed bottom-4` is also what globals.css lifts above the Telegram safe area. */}
       <div className="fixed bottom-4 right-4 z-40 flex gap-2.5">
         {!onKosik && (
           <WidgetButton

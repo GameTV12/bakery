@@ -36,7 +36,7 @@ describe("the day's list", () => {
   it("shows every field Staff need to confirm, call and hand out", async () => {
     const id = await insert({
       status: "pending",
-      channel: "telegram",
+      channel: "web",
       name: "Karolína Němcová",
       phone: "+420700000118",
       note: "Bez sezamu",
@@ -56,7 +56,7 @@ describe("the day's list", () => {
       paymentState: "unpaid",
       paidBy: null,
       refundDue: false,
-      channel: "telegram",
+      channel: "web",
       name: "Karolína Němcová",
       phone: "+420700000118",
       phoneVerifiedBy: null,

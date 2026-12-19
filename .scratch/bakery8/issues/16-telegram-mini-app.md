@@ -32,3 +32,4 @@
     - Telegram Web shows the Mini App in an iframe, so on Vercel the cart and language cookies are SameSite=None, Secure and Partitioned.
   - Known limits, left on purpose: the page shows its own colours until Telegram's script has loaded; the bot's cart and the Mini App's cart stay two carts; when the script does not load the Customer is an ordinary Guest.
   - Not done: never opened in the real Telegram (no bot token yet); the tests use a stub of Telegram's script. The menu button appears after `npm run telegram:setup`.
+- Removed by ADR 0003 (`docs/adr/0003-drop-the-telegram-channel.md`) before the hand-in. The last version with this code is commit fcbe214.

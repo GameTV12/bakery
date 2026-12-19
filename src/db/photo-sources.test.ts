@@ -3,7 +3,7 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 import { DEMO_CATALOG } from "./demo-data";
 import { PHOTO_SOURCES } from "./photo-sources";
-import { productJpegPath, productPhotoPath } from "./photos";
+import { productPhotoPath } from "./photos";
 
 // The license names the project accepts for a stock photo, and the page of each (written out, not computed).
 const LICENSE_URLS: Record<string, string> = {
@@ -58,10 +58,8 @@ describe("PHOTO_SOURCES", () => {
       if (entry.zoom !== undefined) expect(entry.zoom).toBeGreaterThanOrEqual(1);
     });
 
-    it("has its WebP and its JPEG in public/products", () => {
-      const webp = productPhotoPath(entry.slug);
-      expect(existsSync(path.join(PUBLIC, webp))).toBe(true);
-      expect(existsSync(path.join(PUBLIC, productJpegPath(webp)!))).toBe(true);
+    it("has its WebP in public/products", () => {
+      expect(existsSync(path.join(PUBLIC, productPhotoPath(entry.slug)))).toBe(true);
     });
   });
 });

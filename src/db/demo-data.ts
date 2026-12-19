@@ -241,7 +241,7 @@ export type DemoReservation = {
    * The status of any other day does not depend on the time of day.
    */
   status: "pending" | "confirmed" | "picked_up" | "cancelled" | "served";
-  channel: "web" | "telegram" | "phone";
+  channel: "web" | "phone";
   name: string;
   /** E.164, from the unused range +420 700 000 xxx. */
   phone: string;
@@ -255,25 +255,25 @@ export type DemoReservation = {
 // Rohlík run holds only the 3 + 5 confirmed pieces of ADR 0001's example (60 + 8 = 68).
 export const DEMO_RESERVATIONS: DemoReservation[] = [
   { dayOffset: -3, pickupTime: "09:30", status: "picked_up", channel: "web", name: "Jana Nováková", phone: "+420700000101", items: [["zitny-chleb", 1], ["rohlik", 6]] },
-  { dayOffset: -3, pickupTime: "16:00", status: "picked_up", channel: "telegram", name: "Nguyen Thi Lan", phone: "+420700000102", items: [["banh-mi-bageta", 4], ["rohlik", 4]] },
+  { dayOffset: -3, pickupTime: "16:00", status: "picked_up", channel: "web", name: "Nguyen Thi Lan", phone: "+420700000102", items: [["banh-mi-bageta", 4], ["rohlik", 4]] },
   { dayOffset: -3, pickupTime: "18:15", status: "cancelled", channel: "web", name: "Petr Dvořák", phone: "+420700000103", items: [["houska", 10]] },
   { dayOffset: -2, pickupTime: "10:00", status: "picked_up", channel: "phone", name: "Marie Svobodová", phone: "+420700000104", note: "nakrájet", items: [["psenicno-zitny-chleb", 2], ["maslovy-croissant", 2]] },
   { dayOffset: -2, pickupTime: "12:15", status: "picked_up", channel: "web", name: "Tran Minh Quan", phone: "+420700000105", items: [["banh-mi-bageta", 6], ["sunkovy-zavijak", 2]] },
-  { dayOffset: -2, pickupTime: "17:45", status: "confirmed", channel: "telegram", name: "Oksana Kovalenko", phone: "+420700000106", items: [["pirozky-brambory", 6], ["tvarohovy-kolac", 2]] },
+  { dayOffset: -2, pickupTime: "17:45", status: "confirmed", channel: "web", name: "Oksana Kovalenko", phone: "+420700000106", items: [["pirozky-brambory", 6], ["tvarohovy-kolac", 2]] },
   { dayOffset: -1, pickupTime: "09:15", status: "picked_up", channel: "web", name: "Martin Černý", phone: "+420700000107", items: [["rohlik", 8], ["houska", 4]] },
   { dayOffset: -1, pickupTime: "11:45", status: "picked_up", channel: "phone", name: "Tomáš Horák", phone: "+420700000108", note: "Na dortu nápis: Všechno nejlepší, Honzo!", items: [["dort-cokoladovy", 1]] },
   { dayOffset: -1, pickupTime: "14:00", status: "confirmed", channel: "web", name: "Eva Procházková", phone: "+420700000109", items: [["spaldovy-bochnik", 1], ["makovy-kolac", 2]] },
-  { dayOffset: -1, pickupTime: "19:30", status: "cancelled", channel: "telegram", name: "Olena Bondarenko", phone: "+420700000110", items: [["tvarohovy-kolac", 3]] },
+  { dayOffset: -1, pickupTime: "19:30", status: "cancelled", channel: "web", name: "Olena Bondarenko", phone: "+420700000110", items: [["tvarohovy-kolac", 3]] },
   { dayOffset: 0, pickupTime: "09:15", status: "served", channel: "web", name: "Lucie Králová", phone: "+420700000111", items: [["rohlik", 5], ["maslovy-croissant", 2]] },
-  { dayOffset: 0, pickupTime: "11:30", status: "served", channel: "telegram", name: "Pham Thu Huong", phone: "+420700000112", items: [["banh-mi-bageta", 3], ["ecpocmak", 1]] },
+  { dayOffset: 0, pickupTime: "11:30", status: "served", channel: "web", name: "Pham Thu Huong", phone: "+420700000112", items: [["banh-mi-bageta", 3], ["ecpocmak", 1]] },
   { dayOffset: 0, pickupTime: "12:45", status: "cancelled", channel: "web", name: "Jakub Veselý", phone: "+420700000113", items: [["zitny-chleb", 1]] },
   { dayOffset: 0, pickupTime: "15:30", status: "confirmed", channel: "web", name: "Ivana Marešová", phone: "+420700000114", items: [["rohlik", 3]] },
   { dayOffset: 0, pickupTime: "15:45", status: "confirmed", channel: "phone", name: "Pavel Beneš", phone: "+420700000115", note: "nakrájet", items: [["rohlik", 5], ["houska", 4]] },
-  { dayOffset: 0, pickupTime: "16:15", status: "served", channel: "telegram", name: "Iryna Shevchenko", phone: "+420700000116", items: [["pirozky-maso", 4]] },
+  { dayOffset: 0, pickupTime: "16:15", status: "served", channel: "web", name: "Iryna Shevchenko", phone: "+420700000116", items: [["pirozky-maso", 4]] },
   { dayOffset: 0, pickupTime: "17:00", status: "confirmed", channel: "web", name: "Radek Kolář", phone: "+420700000117", items: [["psenicno-zitny-chleb", 2], ["tvarohovy-kolac", 2]] },
   { dayOffset: 0, pickupTime: "18:30", status: "pending", channel: "web", name: "Karolína Němcová", phone: "+420700000118", items: [["houska", 24], ["kaiserka", 12]] },
   { dayOffset: 1, pickupTime: "09:30", status: "confirmed", channel: "web", name: "Hana Procházková", phone: "+420700000119", items: [["zitny-chleb", 2], ["rohlik", 6]] },
-  { dayOffset: 1, pickupTime: "13:15", status: "confirmed", channel: "telegram", name: "Nguyen Van Hai", phone: "+420700000120", items: [["banh-mi-bageta", 5]] },
+  { dayOffset: 1, pickupTime: "13:15", status: "confirmed", channel: "web", name: "Nguyen Van Hai", phone: "+420700000120", items: [["banh-mi-bageta", 5]] },
   { dayOffset: 1, pickupTime: "18:00", status: "pending", channel: "web", name: "Zdeněk Fiala", phone: "+420700000121", items: [["rohlik", 40]] },
   { dayOffset: 2, pickupTime: "10:30", status: "confirmed", channel: "web", name: "Kateřina Malá", phone: "+420700000122", items: [["maslovy-croissant", 4], ["makovy-kolac", 1]] },
   { dayOffset: 2, pickupTime: "16:45", status: "confirmed", channel: "phone", name: "Yaroslava Melnyk", phone: "+420700000123", items: [["pirozky-maso", 12], ["pirozky-brambory", 12]] },
@@ -281,7 +281,7 @@ export const DEMO_RESERVATIONS: DemoReservation[] = [
   { dayOffset: 3, pickupTime: "15:00", status: "pending", channel: "web", name: "Linh Pham", phone: "+420700000125", note: "Dort je k narozeninám, svíčky si přineseme.", items: [["dort-medovnik", 1]] },
   { dayOffset: 4, pickupTime: "11:00", status: "confirmed", channel: "phone", name: "Soňa Veselá", phone: "+420700000126", note: "Bez ořechů, alergie.", items: [["dort-ovocny", 1]] },
   { dayOffset: 5, pickupTime: "09:45", status: "pending", channel: "web", name: "Dmytro Savchenko", phone: "+420700000127", items: [["zitny-chleb", 6], ["spaldovy-bochnik", 2]] },
-  { dayOffset: 6, pickupTime: "14:15", status: "confirmed", channel: "telegram", name: "Bui Thanh Tam", phone: "+420700000128", items: [["banh-mi-bageta", 8], ["kaiserka", 6]] },
+  { dayOffset: 6, pickupTime: "14:15", status: "confirmed", channel: "web", name: "Bui Thanh Tam", phone: "+420700000128", items: [["banh-mi-bageta", 8], ["kaiserka", 6]] },
   { dayOffset: 7, pickupTime: "10:15", status: "pending", channel: "web", name: "Barbora Hájková", phone: "+420700000129", items: [["dort-mrkvovy", 1], ["kaiserka", 4]] },
   { dayOffset: 7, pickupTime: "19:00", status: "confirmed", channel: "web", name: "Jiří Kopecký", phone: "+420700000130", items: [["rohlik", 10], ["houska", 6]] },
 ];

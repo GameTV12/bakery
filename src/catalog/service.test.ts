@@ -3,7 +3,6 @@ import path from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
 import { getMenu } from "@/db/menu";
-import { productJpegPath } from "@/db/photos";
 import { bakeRunOverrides, categories, products, reservations, standardSchedule } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
 import { createFakeModel, type FakeModel, type ModelCall } from "@/lib/model";
@@ -677,14 +676,6 @@ describe("the photos the owner can choose", () => {
     expect(PHOTO_CHOICES.length).toBeGreaterThan(0);
     for (const { path: photo } of PHOTO_CHOICES) {
       expect(existsSync(path.join(process.cwd(), "public", photo)), photo).toBe(true);
-    }
-  });
-
-  it("all have the JPEG copy that Telegram gets", () => {
-    for (const { path: photo } of PHOTO_CHOICES) {
-      const jpeg = productJpegPath(photo);
-      expect(jpeg, photo).not.toBeNull();
-      expect(existsSync(path.join(process.cwd(), "public", jpeg!)), photo).toBe(true);
     }
   });
 

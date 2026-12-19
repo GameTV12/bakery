@@ -9,7 +9,7 @@ import type { UnmetRequest } from "@/assistant/engine";
 import type { Database } from "@/db/client";
 import { unmetRequests as unmetTable } from "@/db/schema";
 import { DAY_MS, now } from "@/lib/clock";
-import { reason } from "@/telegram/log";
+import { reason } from "@/lib/log-reason";
 
 /** A group shows at most this many descriptions as examples. */
 const DESCRIPTIONS_SHOWN = 3;

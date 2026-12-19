@@ -43,3 +43,4 @@
     - When the database fails right after a new cart message was sent, that message is left behind.
     - The engine's own sentences (notices, default question) are Czech until ticket 21.
   - Not done: the bot has not talked to the real Telegram (there is no bot token yet) nor to the real model. The recorded updates are written by hand after the Bot API docs. The production build was tried with the Bot API replaced by a local stand-in. To switch it on: setup wizard stage 6, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET` and `PRODUCTION_URL` in Vercel, deploy, `npm run telegram:setup`.
+- Removed by ADR 0003 (`docs/adr/0003-drop-the-telegram-channel.md`) before the hand-in. The last version with this code is commit fcbe214.

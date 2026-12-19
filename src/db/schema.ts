@@ -1,6 +1,5 @@
 import { sql } from "drizzle-orm";
 import {
-  bigint,
   boolean,
   check,
   date,
@@ -223,7 +222,7 @@ export const reservationStatus = pgEnum("reservation_status", [
 export const paymentState = pgEnum("payment_state", ["unpaid", "paid", "refunded"]);
 
 /** `phone` = entered by Staff. */
-export const reservationChannel = pgEnum("reservation_channel", ["web", "telegram", "phone"]);
+export const reservationChannel = pgEnum("reservation_channel", ["web", "phone"]);
 
 export const reservations = pgTable(
   "reservations",
@@ -235,13 +234,8 @@ export const reservations = pgTable(
     paymentState: paymentState("payment_state").notNull().default("unpaid"),
     channel: reservationChannel("channel").notNull(),
     /**
-     * The Telegram account the Reservation belongs to: the bot's Customer (channel "telegram", the phone is verified), or
-     * a Customer of the Mini App (channel "web": the account is verified, the typed phone is not). Null otherwise.
-     */
-    telegramUserId: bigint("telegram_user_id", { mode: "number" }),
-    /**
-     * The signed-in Customer (Google or Telegram sign-in on the website) who made the Reservation. Null for a Guest,
-     * the bot, the Mini App and Staff. Like `telegramUserId` it is a verified identity (ADR 0002); the typed phone is not.
+     * The signed-in Customer (Google sign-in on the website) who made the Reservation. Null for a Guest and for Staff. It is
+     * a verified identity (ADR 0002); the typed phone is not.
      */
     userId: text("user_id").references(() => user.id),
     customerName: text("customer_name").notNull(),
@@ -269,11 +263,8 @@ export const reservations = pgTable(
       .where(sql`${t.status} IN ('pending', 'confirmed')`),
     // The desk's day list (`listDay`) and the Bake Plan walk Reservations by pickup day, in this order.
     index("reservations_pickup_idx").on(t.pickupDate, t.pickupTime, t.id),
-    // The trust rule (`standingOf`) looks up a Customer's history by phone, Telegram account or signed-in user.
+    // The trust rule (`standingOf`) looks up a Customer's history by phone or signed-in user.
     index("reservations_customer_phone_idx").on(t.customerPhone),
-    index("reservations_telegram_user_id_idx")
-      .on(t.telegramUserId)
-      .where(sql`${t.telegramUserId} IS NOT NULL`),
     index("reservations_user_id_idx")
       .on(t.userId)
       .where(sql`${t.userId} IS NOT NULL`),
@@ -368,7 +359,7 @@ export const reservationItems = pgTable(
 
 /**
  * One row per attempt of a rate-limited action (see src/lib/rate-limit.ts). `key` is the SHA-256 of the
- * IP (or the Telegram chat id), so raw IPs are never stored. Old rows are pruned when the same bucket is checked again.
+ * IP, so raw IPs are never stored. Old rows are pruned when the same bucket is checked again.
  */
 export const rateLimitHits = pgTable(
   "rate_limit_hits",
@@ -449,19 +440,6 @@ export const verification = pgTable(
 );
 
 /**
- * The phone number that a Telegram account shared when it signed in on the website (Telegram's verified `phone_number`
- * claim, E.164). It links the account to that number for the trust rule (ADR 0002). Better Auth drops fields that a
- * provider profile gives for a field with `input: false`, so the phone is a table of its own, not a field of `user`.
- */
-export const telegramPhones = pgTable("telegram_phones", {
-  telegramUserId: bigint("telegram_user_id", { mode: "number" }).primaryKey(),
-  /** E.164, e.g. +420700000101. */
-  phone: text("phone").notNull(),
-  /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
-  verifiedAt: timestamp("verified_at", { withTimezone: true }).notNull(),
-});
-
-/**
  * When a Staff member last opened the Bake Plan of a day, for "new since your last visit". One row
  * per Staff member and plan day; opening the plan upserts it.
  */
@@ -477,38 +455,6 @@ export const bakePlanVisits = pgTable(
     visitedAt: timestamp("visited_at", { withTimezone: true }).notNull(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.planDate] })],
-);
-
-/**
- * What the Telegram bot remembers of one chat. Only private chats are served, so `chat_id` is the Customer's own
- * Telegram account. The conversation is TEXT (JSON), not jsonb, on purpose: a lone surrogate or a NUL is legal
- * in JSON text but Postgres refuses it in jsonb, and then the Customer would get no answer.
- */
-export const telegramChats = pgTable("telegram_chats", {
-  chatId: bigint("chat_id", { mode: "number" }).primaryKey(),
-  /** The assistant's `Conversation` as JSON. Null: none yet. */
-  conversation: text("conversation"),
-  /** The cart packed by `serialize` of src/lib/cart.ts. Null: empty. */
-  cart: text("cart"),
-  /** The one cart message of the chat, edited in place. Null: not sent yet. */
-  cartMessageId: bigint("cart_message_id", { mode: "number" }),
-  /** The newest question with buttons that the assistant asked, still waiting for a press. Null: none. */
-  questionMessageId: bigint("question_message_id", { mode: "number" }),
-});
-
-/**
- * The updates the webhook has taken, so that one Telegram repeats is handled only once. Telegram keeps updates for
- * 24 hours and may restart the numbers at random after a week, so rows older than 48 hours are deleted when a new
- * update is recorded.
- */
-export const telegramUpdates = pgTable(
-  "telegram_updates",
-  {
-    updateId: bigint("update_id", { mode: "number" }).primaryKey(),
-    /** Set from now() in src/lib/clock.ts, so tests can set the clock. */
-    receivedAt: timestamp("received_at", { withTimezone: true }).notNull(),
-  },
-  (t) => [index("telegram_updates_received_at_idx").on(t.receivedAt)],
 );
 
 /**

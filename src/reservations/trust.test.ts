@@ -1,19 +1,11 @@
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { getDb } from "@/db/client";
-import {
-  account,
-  categories,
-  products,
-  reservations,
-  settings,
-  standardSchedule,
-  telegramPhones,
-  user,
-} from "@/db/schema";
-import { TELEGRAM_PROVIDER_ID } from "@/identity/telegram-account";
+import { categories, products, reservations, settings, standardSchedule, user } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
+import { loadSettings } from "@/settings/service";
 import { type Catalog, insertReservation, type NewRow } from "../../tests/support/reservation-rows";
 import { createReservation, type NewReservation } from "./service";
+import { standingOf } from "./trust";
 
 /**
  * The trust rule (ADR 0002) at `createReservation`: real Postgres, a fake clock, history rows written by hand. A Reservation's
@@ -30,8 +22,6 @@ const OTHER_PHONE = "+420700000888";
 const PHONE_X = "+420700000201";
 const PHONE_X_TYPED = "700 000 201";
 const GUEST_PHONE = "700 000 301";
-const TELEGRAM_ID = 4242;
-const OTHER_TELEGRAM_ID = 9999;
 
 let catalog: Catalog;
 let p1kc: number; // 1 Kč
@@ -63,7 +53,6 @@ beforeAll(async () => {
 beforeEach(async () => {
   setNow(NOW);
   await db.delete(reservations);
-  await db.delete(telegramPhones);
   await db.delete(user); // the accounts of the users go with them
   await db.delete(settings);
 });
@@ -78,7 +67,7 @@ const CART_1001 = () => [line(p250, 4), line(p1kc, 1)];
 const CART_11_PIECES = () => [line(p1kc, 11)];
 const CART_2501 = () => [line(p250, 10), line(p1kc, 1)];
 
-type Customer = Pick<NewReservation, "channel" | "userId" | "telegramUserId" | "phone">;
+type Customer = Pick<NewReservation, "channel" | "userId" | "phone">;
 
 const guest = (phone = GUEST_PHONE): Customer => ({ channel: "web", phone });
 
@@ -104,15 +93,6 @@ const noShow = (overrides: NewRow = {}) => history({ status: "confirmed", pickup
 
 async function addUser(id: string, role: string | null = null) {
   await db.insert(user).values({ id, name: id, email: `${id}@bakery8.test`, emailVerified: true, role });
-}
-
-/** The Telegram account that a user signed in with (Better Auth's `account` row). */
-async function linkTelegram(userId: string, telegramUserId = TELEGRAM_ID) {
-  await db.insert(account).values({ id: `a-${userId}-${telegramUserId}`, accountId: String(telegramUserId), providerId: TELEGRAM_PROVIDER_ID, userId });
-}
-
-async function sharePhone(telegramUserId: number, phone: string) {
-  await db.insert(telegramPhones).values({ telegramUserId, phone, verifiedAt: new Date(NOW) });
 }
 
 describe("No-shows", () => {
@@ -177,13 +157,11 @@ describe("No-shows", () => {
     await noShow({ phone: "+420700000301", pickupDate: "2026-11-19" });
     expect(await outcome(guest("700 000 302"), CART_500())).toBe("confirmed");
     expect(await outcome(guest("700 000 301"), CART_500())).toBe("pending");
-    // Not Guest Reservations: Staff's call, the bot and a signed-in Customer.
+    // Not Guest Reservations: Staff's call and a signed-in Customer.
     await db.delete(reservations);
     await addUser("google-1");
     await noShow({ phone: "+420700000301", channel: "phone" });
-    await noShow({ phone: "+420700000301", channel: "telegram", telegramUserId: TELEGRAM_ID });
     await noShow({ phone: "+420700000301", userId: "google-1" });
-    await noShow({ phone: "+420700000301", telegramUserId: TELEGRAM_ID });
     expect(await outcome(guest("700 000 301"), CART_500())).toBe("confirmed");
   });
 });
@@ -205,41 +183,6 @@ describe("Regulars", () => {
       setUp: () => addUser("google-1"),
       pickedUp: () => pickedUp({ userId: "google-1" }),
       noShow: () => noShow({ userId: "google-1" }),
-    },
-    {
-      label: "a Telegram account through the bot",
-      customer: { channel: "telegram", telegramUserId: TELEGRAM_ID, phone: "700 000 999" },
-      pickedUp: () => pickedUp({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: "+420700000999" }),
-      noShow: () => noShow({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: "+420700000999" }),
-    },
-    {
-      label: "a Telegram account through the Mini App",
-      customer: { channel: "web", telegramUserId: TELEGRAM_ID, phone: "700 000 999" },
-      pickedUp: () => pickedUp({ telegramUserId: TELEGRAM_ID }),
-      noShow: () => noShow({ telegramUserId: TELEGRAM_ID }),
-    },
-    {
-      label: "a Telegram account through the website sign-in",
-      customer: { channel: "web", userId: "tg-user", telegramUserId: TELEGRAM_ID, phone: "700 000 999" },
-      setUp: async () => {
-        await addUser("tg-user");
-        await linkTelegram("tg-user");
-      },
-      pickedUp: () => pickedUp({ userId: "tg-user", telegramUserId: TELEGRAM_ID }),
-      noShow: () => noShow({ telegramUserId: TELEGRAM_ID }),
-    },
-    {
-      label: "a phone number that Staff entered, reached by a contact of the bot",
-      customer: { channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X_TYPED },
-      pickedUp: () => pickedUp({ channel: "phone", phone: PHONE_X }),
-      noShow: () => noShow({ channel: "phone", phone: PHONE_X }),
-    },
-    {
-      label: "a phone number that Staff entered, reached by a number the Telegram account shared at sign-in",
-      customer: { channel: "web", telegramUserId: TELEGRAM_ID, phone: "700 000 999" },
-      setUp: () => sharePhone(TELEGRAM_ID, PHONE_X),
-      pickedUp: () => pickedUp({ channel: "phone", phone: PHONE_X }),
-      noShow: () => noShow({ channel: "phone", phone: PHONE_X }),
     },
   ];
 
@@ -311,7 +254,8 @@ describe("Regulars", () => {
 describe("Guests", () => {
   it("get the limits of a new Customer even when they type a Regular's number", async () => {
     await pickedUp({ channel: "phone", phone: PHONE_X });
-    await pickedUp({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X });
+    await addUser("google-1");
+    await pickedUp({ userId: "google-1", phone: PHONE_X });
     expect(await outcome(guest(PHONE_X_TYPED), CART_500())).toBe("confirmed");
     expect(await outcome(guest(PHONE_X_TYPED), CART_501())).toBe("pending");
     expect(await outcome(guest(PHONE_X_TYPED), CART_11_PIECES())).toBe("pending");
@@ -319,11 +263,11 @@ describe("Guests", () => {
 
   describe("ADR 0002: whose No-shows count against whom", () => {
     beforeEach(async () => {
-      // A Regular: her Telegram account shared PHONE_X, and she has picked up before.
-      await sharePhone(TELEGRAM_ID, PHONE_X);
-      await pickedUp({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X });
+      // A Regular: she signed in with Google, typed PHONE_X, and has picked up before.
+      await addUser("google-1");
+      await pickedUp({ userId: "google-1", phone: PHONE_X });
     });
-    const regular: Customer = { channel: "web", telegramUserId: TELEGRAM_ID, phone: PHONE_X_TYPED };
+    const regular: Customer = { channel: "web", userId: "google-1", phone: PHONE_X_TYPED };
 
     it("a Guest's No-shows with her number leave her at 1,000 Kč, and the next Guest with it waits", async () => {
       await noShow({ phone: PHONE_X });
@@ -333,82 +277,70 @@ describe("Guests", () => {
     });
 
     it("her own No-shows with her number do not count against a Guest with it", async () => {
-      await noShow({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X });
-      await noShow({ telegramUserId: TELEGRAM_ID, phone: PHONE_X, pickupDate: "2026-11-19" });
+      await noShow({ userId: "google-1", phone: PHONE_X });
+      await noShow({ userId: "google-1", phone: PHONE_X, pickupDate: "2026-11-19" });
       expect(await outcome(guest(PHONE_X_TYPED), CART_500())).toBe("confirmed");
       expect(await outcome(regular, CART_500())).toBe("pending"); // they do count against her
     });
   });
 
-  it("a typed phone on a signed-in or a Mini App Reservation does not give the Customer the history of that phone", async () => {
+  it("a typed phone on a signed-in Reservation does not give the Customer the history of that phone", async () => {
     await addUser("google-1");
     await pickedUp({ channel: "phone", phone: PHONE_X });
-    const typed = [
-      { channel: "web", userId: "google-1", phone: PHONE_X_TYPED },
-      { channel: "web", telegramUserId: OTHER_TELEGRAM_ID, phone: PHONE_X_TYPED },
-    ] satisfies Customer[];
-    for (const customer of typed) {
-      expect(await outcome(customer, CART_1000())).toBe("pending"); // not a Regular
-    }
+    const typed: Customer = { channel: "web", userId: "google-1", phone: PHONE_X_TYPED };
+    expect(await outcome(typed, CART_1000())).toBe("pending"); // not a Regular
 
     await noShow({ channel: "phone", phone: PHONE_X });
     await noShow({ channel: "phone", phone: PHONE_X, pickupDate: "2026-11-19" });
     await noShow({ phone: PHONE_X });
-    for (const customer of typed) {
-      expect(await outcome(customer, CART_500())).toBe("confirmed"); // their No-shows are not theirs
-    }
+    expect(await outcome(typed, CART_500())).toBe("confirmed"); // their No-shows are not theirs
   });
 });
 
-describe("one identity from several sources", () => {
-  const telegram: Customer = { channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X_TYPED };
+describe("a number that Staff entered", () => {
+  const standing = async ({ channel, phone, userId }: Customer) =>
+    standingOf(db, { channel, phone, userId: userId ?? null }, await loadSettings(db), new Date(NOW));
+  const staffNumber: Customer = { channel: "phone", phone: PHONE_X };
 
-  it("merges a Staff call and a Telegram contact on the same number", async () => {
+  it("has as its history the phone Reservations with that number", async () => {
     await pickedUp({ channel: "phone", phone: PHONE_X });
-    expect(await outcome(telegram, CART_1000())).toBe("confirmed");
-
-    await noShow({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X });
-    // One pick-up and one No-show: not a Regular, and not yet at the limit.
-    expect(await outcome(telegram, CART_1000())).toBe("pending");
-    expect(await outcome(telegram, CART_500())).toBe("confirmed");
-
-    await noShow({ channel: "phone", phone: PHONE_X, pickupDate: "2026-11-19" });
-    expect(await outcome(telegram, CART_500())).toBe("pending");
-  });
-
-  it("merges the other way: the contact picked up and a call was a No-show", async () => {
-    await pickedUp({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X });
     await noShow({ channel: "phone", phone: PHONE_X });
-    expect(await outcome(telegram, CART_1000())).toBe("pending");
-    expect(await outcome(telegram, CART_500())).toBe("confirmed");
-  });
+    await noShow({ channel: "phone", phone: OTHER_PHONE });
+    expect(await standing(staffNumber)).toEqual({ regular: false, recentNoShows: 1 });
 
-  it("goes on through a number that the account shared at sign-in and a sign-in with Telegram", async () => {
-    await addUser("tg-user");
-    await linkTelegram("tg-user");
-    await sharePhone(TELEGRAM_ID, PHONE_X);
-    const signedIn: Customer = { channel: "web", userId: "tg-user", phone: "700 000 999" };
-    await pickedUp({ channel: "phone", phone: PHONE_X }); // user -> account -> phone -> Staff's call
-    expect(await outcome(signedIn, CART_1000())).toBe("confirmed");
-
-    await noShow({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: "+420700000777" }); // user -> account -> bot
-    expect(await outcome(signedIn, CART_1000())).toBe("pending");
-    await noShow({ channel: "phone", phone: PHONE_X, pickupDate: "2026-11-19" });
-    expect(await outcome(signedIn, CART_500())).toBe("pending");
-  });
-
-  it("reaches a Staff call through a contact of the bot, whatever its status, from the user who signed in with that account", async () => {
-    // Staff's call with X; the bot contact says X belongs to account 4242; the user signed in with account 4242.
-    await addUser("tg-user");
-    await linkTelegram("tg-user");
+    await db.delete(reservations);
     await pickedUp({ channel: "phone", phone: PHONE_X });
-    await history({ channel: "telegram", telegramUserId: TELEGRAM_ID, phone: PHONE_X, status: "cancelled" });
-    expect(await outcome({ channel: "web", userId: "tg-user", phone: "700 000 999" }, CART_1000())).toBe("confirmed");
+    expect(await standing(staffNumber)).toEqual({ regular: true, recentNoShows: 0 });
   });
 
-  it("does not merge two accounts that only share a typed number", async () => {
-    await pickedUp({ channel: "web", telegramUserId: OTHER_TELEGRAM_ID, phone: PHONE_X });
-    expect(await outcome({ channel: "web", telegramUserId: TELEGRAM_ID, phone: PHONE_X_TYPED }, CART_1000())).toBe("pending");
+  it("does not take the website Reservations with that number", async () => {
+    await pickedUp({ phone: PHONE_X });
+    await noShow({ phone: PHONE_X });
+    expect(await standing(staffNumber)).toEqual({ regular: false, recentNoShows: 0 });
+  });
+});
+
+describe("no history merges with another", () => {
+  it("keeps a signed-in Customer apart from a number that Staff entered", async () => {
+    await addUser("google-1");
+    await pickedUp({ channel: "phone", phone: PHONE_X });
+    await pickedUp({ userId: "google-1", phone: PHONE_X });
+    await noShow({ channel: "phone", phone: PHONE_X });
+    await noShow({ channel: "phone", phone: PHONE_X, pickupDate: "2026-11-19" });
+    // Her user has one pick-up and no No-show: the two No-shows of Staff's call are not hers.
+    expect(await outcome({ channel: "web", userId: "google-1", phone: PHONE_X_TYPED }, CART_1000())).toBe("confirmed");
+    const settingsRow = await loadSettings(db);
+    expect(await standingOf(db, { channel: "phone", userId: null, phone: PHONE_X }, settingsRow, new Date(NOW))).toEqual({
+      regular: false,
+      recentNoShows: 2,
+    });
+  });
+
+  it("keeps two users apart, also when they type the same number", async () => {
+    await addUser("google-1");
+    await addUser("google-2");
+    await pickedUp({ userId: "google-1", phone: PHONE_X });
+    expect(await outcome({ channel: "web", userId: "google-2", phone: PHONE_X_TYPED }, CART_1000())).toBe("pending");
   });
 });
 

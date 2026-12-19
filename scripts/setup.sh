@@ -291,9 +291,6 @@ normalise_url() {
   printf '%s' "$u"
 }
 
-# without_at is a capture FILTER: it strips a leading @ (Telegram usernames).
-without_at() { printf '%s' "${1#@}"; }
-
 # url_for_display prints PRODUCTION_URL for the instructions, or a placeholder
 # while it is still unknown.
 url_for_display() {
@@ -332,7 +329,7 @@ run_wizard() {
 cd "$(dirname "${BASH_SOURCE[0]}")/.." || exit 1
 ENV_FILE=.env.local
 
-TOTAL_STAGES=13
+TOTAL_STAGES=11
 
 banner "Bakery8 setup"
 
@@ -374,17 +371,15 @@ else
     url=$(normalise_url "${PRODUCTION_URL:-$default_url}")
     if [[ -n "$url" ]]; then write_env PRODUCTION_URL "$url"
     else
-      SKIPPED+=("PRODUCTION_URL (the https:// address of the Vercel project). Once you know it, update the URLs registered with Telegram, Turnstile, Stripe and Google: .env.example lists them")
+      SKIPPED+=("PRODUCTION_URL (the https:// address of the Vercel project). Once you know it, update the URLs registered with Turnstile, Stripe and Google: .env.example lists them")
     fi
   fi
 fi
 
 # ── Stage 3: Local secrets ────────────────────────────────────────────────
-if begin_stage "Local secrets" BETTER_AUTH_SECRET TELEGRAM_WEBHOOK_SECRET; then
-  say "Generating the secrets that need no account (64 hex characters each)."
+if begin_stage "Local secrets" BETTER_AUTH_SECRET; then
+  say "Generating the secret that needs no account (64 hex characters)."
   has_value BETTER_AUTH_SECRET || write_env BETTER_AUTH_SECRET "$(random_hex)"
-  has_value TELEGRAM_WEBHOOK_SECRET || write_env TELEGRAM_WEBHOOK_SECRET "$(random_hex)"
-  note "The webhook secret is registered with Telegram by 'npm run telegram:setup' after the deploy (ticket 14)."
 fi
 
 # ── Stage 4: Vercel AI Gateway ────────────────────────────────────────────
@@ -413,32 +408,7 @@ if begin_stage "Neon" DATABASE_URL; then
   capture_secret DATABASE_URL "Paste the connection string:"
 fi
 
-# ── Stage 6: Telegram bot ─────────────────────────────────────────────────
-if begin_stage "Telegram: bot" TELEGRAM_BOT_TOKEN TELEGRAM_BOT_USERNAME; then
-  needed_from 14
-  open_url "https://t.me/BotFather"
-  step "In @BotFather send /newbot and follow the questions (name, then a username ending in bot)."
-  step "BotFather replies with the bot token. Copy it."
-  capture_secret TELEGRAM_BOT_TOKEN "Paste the bot token:"
-  capture TELEGRAM_BOT_USERNAME "Bot username (with or without @):" without_at
-  note "After the first deploy run 'npm run telegram:setup': it connects the bot's webhook to the site and sets its commands."
-fi
-
-# ── Stage 7: Telegram Login ───────────────────────────────────────────────
-if begin_stage "Telegram: Login (OpenID Connect)" TELEGRAM_LOGIN_CLIENT_ID TELEGRAM_LOGIN_CLIENT_SECRET; then
-  needed_from 17
-  open_url "https://t.me/BotFather"
-  step "Open the @BotFather mini app, select your bot, then Login Widget."
-  step "Add these Allowed URLs there:"
-  say "    $(url_for_display)"
-  say "    $(url_for_display)/api/auth/callback/telegram"
-  note "The second one is Better Auth's generic OAuth callback with providerId telegram."
-  step "The same screen shows the Client ID and the Client Secret."
-  capture TELEGRAM_LOGIN_CLIENT_ID "Paste the Client ID:"
-  capture_secret TELEGRAM_LOGIN_CLIENT_SECRET "Paste the Client Secret:"
-fi
-
-# ── Stage 8: Cloudflare Turnstile ─────────────────────────────────────────
+# ── Stage 6: Cloudflare Turnstile ─────────────────────────────────────────
 if begin_stage "Cloudflare Turnstile" NEXT_PUBLIC_TURNSTILE_SITE_KEY TURNSTILE_SECRET_KEY; then
   needed_from 06
   open_url "https://dash.cloudflare.com/?to=/:account/turnstile"
@@ -450,7 +420,7 @@ if begin_stage "Cloudflare Turnstile" NEXT_PUBLIC_TURNSTILE_SITE_KEY TURNSTILE_S
   capture_secret TURNSTILE_SECRET_KEY "Paste the secret key:"
 fi
 
-# ── Stage 9: Stripe API keys ──────────────────────────────────────────────
+# ── Stage 7: Stripe API keys ──────────────────────────────────────────────
 if begin_stage "Stripe sandbox: API keys" NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY STRIPE_SECRET_KEY; then
   needed_from 18
   open_url "https://dashboard.stripe.com/test/apikeys"
@@ -460,7 +430,7 @@ if begin_stage "Stripe sandbox: API keys" NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY STR
   capture_secret STRIPE_SECRET_KEY "Paste the secret key (sk_test_...):"
 fi
 
-# ── Stage 10: Stripe webhook ──────────────────────────────────────────────
+# ── Stage 8: Stripe webhook ──────────────────────────────────────────────
 if begin_stage "Stripe: webhook" STRIPE_WEBHOOK_SECRET; then
   needed_from 18
   open_url "https://dashboard.stripe.com/webhooks"
@@ -479,7 +449,7 @@ if begin_stage "Stripe: webhook" STRIPE_WEBHOOK_SECRET; then
   capture_secret STRIPE_WEBHOOK_SECRET "Paste the signing secret (whsec_...):"
 fi
 
-# ── Stage 11: Google project and consent screen ───────────────────────────
+# ── Stage 9: Google project and consent screen ───────────────────────────
 if begin_stage "Google: project and consent screen" GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; then
   needed_from 17
   open_url "https://console.cloud.google.com/projectcreate"
@@ -491,7 +461,7 @@ if begin_stage "Google: project and consent screen" GOOGLE_CLIENT_ID GOOGLE_CLIE
   pause "Press Enter once the app is In production"
 fi
 
-# ── Stage 12: Google OAuth client ─────────────────────────────────────────
+# ── Stage 10: Google OAuth client ─────────────────────────────────────────
 if begin_stage "Google: OAuth client" GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; then
   needed_from 17
   open_url "https://console.cloud.google.com/auth/clients"
@@ -507,7 +477,7 @@ if begin_stage "Google: OAuth client" GOOGLE_CLIENT_ID GOOGLE_CLIENT_SECRET; the
   capture_secret GOOGLE_CLIENT_SECRET "Paste the client secret:"
 fi
 
-# ── Stage 13: Deepgram ────────────────────────────────────────────────────
+# ── Stage 11: Deepgram ────────────────────────────────────────────────────
 if begin_stage "Deepgram" DEEPGRAM_API_KEY; then
   needed_from 20
   open_url "https://console.deepgram.com/signup"

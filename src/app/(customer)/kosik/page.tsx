@@ -59,7 +59,6 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
     invalidNote: tCheckout("invalidNote"),
     invalidCart: tCheckout("invalidCart"),
     turnstile: tCheckout("turnstile"),
-    telegram: tCheckout("telegram"),
     rateLimited: tCheckout("rateLimited"),
     callUs: tCheckout("callUs", { phone: BAKERY_PHONE }),
     raced: tCheckout("raced"),
@@ -145,7 +144,6 @@ export default async function CartPage({ searchParams }: { searchParams: Promise
                   locale={locale}
                   labels={checkoutLabels}
                   defaultName={customer?.name}
-                  defaultPhone={customer?.phone ?? undefined}
                   cardHint={parts[0].cardHint}
                   total={formatPrice(parts.reduce((sum, part) => sum + part.total, 0), locale)}
                 />

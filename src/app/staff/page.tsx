@@ -25,7 +25,6 @@ const LOCALE = DEFAULT_LOCALE;
 
 const CHANNEL_LABEL = {
   web: "channelWeb",
-  telegram: "channelTelegram",
   phone: "channelPhone",
 } as const satisfies Record<DeskReservation["channel"], string>;
 

@@ -1,15 +1,13 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Fragment, useEffect, useId, useRef, useState } from "react";
+import { Fragment, useId, useState } from "react";
 import type { CheckoutAnswer } from "@/app/api/checkout/route";
 import { chooseTime } from "@/cart/actions";
-import { leaveForPayment } from "./leave-for-payment";
 import type { Locale } from "@/i18n/locale";
 import type { Pickup } from "@/lib/availability";
 import type { TurnstileWidget } from "@/lib/turnstile";
 import { NAME_MAX, NOTE_MAX } from "@/reservations/fields";
-import { useTelegramCustomer } from "./telegram-mini-app";
 import { TurnstileField } from "./turnstile-field";
 
 export type CheckoutLabels = {
@@ -25,8 +23,6 @@ export type CheckoutLabels = {
   invalidNote: string;
   invalidCart: string;
   turnstile: string;
-  /** The init data of the Telegram Mini App is no longer valid. */
-  telegram: string;
   rateLimited: string;
   callUs: string;
   /** The last pieces went to someone else and the pickup was moved to the next possible time. */
@@ -69,8 +65,6 @@ function messageFor(
       return labels.rateLimited;
     case "turnstile":
       return labels.turnstile;
-    case "telegram":
-      return labels.telegram;
     case "call_us":
       return named(answer.cart, labels.callUs);
     case "unavailable":
@@ -99,9 +93,7 @@ function messageFor(
  * "Celkem". While some part cannot be reserved (`blocked`) the buttons are disabled and a line says why. The server checks
  * everything again. When someone else took the last pieces of a part in the meantime, it moves that part's pickup to the next
  * possible time (the `chooseTime` action) and stays on the page with what the Customer typed; a message about one part starts
- * with its title. In the Telegram Mini App the form also sends the init data (the server
- * checks it again) and gets the name and the phone of the account when they are known, unless the Customer typed already.
- */
+ * with its title. */
 export function CheckoutForm(props: {
   parts: CheckoutPart[];
   /** Some part cannot be reserved (no pickup, or a line that does not fit): nothing can be sent. */
@@ -109,9 +101,8 @@ export function CheckoutForm(props: {
   turnstile: TurnstileWidget;
   locale: Locale;
   labels: CheckoutLabels;
-  /** The signed-in Customer's name and phone: what the fields start with (the Customer may change them). */
+  /** The signed-in Customer's name: what the field starts with (the Customer may change it). */
   defaultName?: string;
-  defaultPhone?: string;
   /** What the Customer is told about paying by card; given only when the card option is offered (one part). */
   cardHint?: string;
   /** The Cart's total, formatted: the row "Celkem ..." above the buttons. */
@@ -121,18 +112,7 @@ export function CheckoutForm(props: {
   const [pending, setPending] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
   const [resetCount, setResetCount] = useState(0);
-  const telegram = useTelegramCustomer();
   const blockedId = useId();
-  const nameInput = useRef<HTMLInputElement>(null);
-  const phoneInput = useRef<HTMLInputElement>(null);
-
-  // The inputs stay uncontrolled: what arrives is put in only when the input is still empty.
-  const telegramName = telegram?.name ?? null;
-  const telegramPhone = telegram?.phone ?? null;
-  useEffect(() => {
-    if (telegramName && nameInput.current?.value === "") nameInput.current.value = telegramName;
-    if (telegramPhone && phoneInput.current?.value === "") phoneInput.current.value = telegramPhone;
-  }, [telegramName, telegramPhone]);
 
   const named = (cart: number, text: string) => {
     const title = props.parts.find((part) => part.cartIndex === cart)?.title;
@@ -150,12 +130,14 @@ export function CheckoutForm(props: {
       const response = await fetch("/api/checkout", { method: "POST", body });
       const answer: CheckoutAnswer | null = await response.json().catch(() => null);
       if (answer && "url" in answer) {
-        // Inside Telegram the payment opens in the browser and the app shows the confirmation page.
-        if (answer.payUrl && !leaveForPayment(answer.payUrl)) return;
+        if (answer.payUrl) {
+          window.location.assign(answer.payUrl);
+          return; // the page is leaving
+        }
         router.push(answer.url);
         // The route set the Cart cookie on its JSON response, which the router does not know about, and the layout (the
         // header's Cart item, the floating button) is kept across the navigation. The refresh renders it again, and
-        // queues behind the push. A full page load would flash the default theme inside the Telegram Mini App.
+        // queues behind the push.
         router.refresh();
         return; // stay "pending" until the page changes
       }
@@ -192,14 +174,13 @@ export function CheckoutForm(props: {
               </Fragment>
             ),
         )}
-        {telegram && <input type="hidden" name="initData" value={telegram.initData} />}
         <label className={label}>
           {labels.name}
-          <input ref={nameInput} type="text" name="name" defaultValue={props.defaultName} required maxLength={NAME_MAX} autoComplete="name" className={field} />
+          <input type="text" name="name" defaultValue={props.defaultName} required maxLength={NAME_MAX} autoComplete="name" className={field} />
         </label>
         <label className={label}>
           {labels.phone}
-          <input ref={phoneInput} type="tel" name="phone" defaultValue={props.defaultPhone} required autoComplete="tel" className={field} />
+          <input type="tel" name="phone" required autoComplete="tel" className={field} />
           <span className="mt-1 text-xs">{labels.phoneHint}</span>
         </label>
         <label className={label}>
