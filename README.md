@@ -161,10 +161,11 @@ A small bakery should be able to try this for nothing, and so should we.
 
 ### What we know it does not prove
 
-- **The AI meets a real model in the eval, and by hand on the live site.** The tests use a fake model. The [Golden Set](.scratch/hand-in/golden-set.md) is 49 conversations in six languages, each with required, forbidden and desirable criteria that code scores, with no second model to judge. `openai/gpt-4.1-mini`, the default, passed 45 and 44 of the 49 in the last two runs on 19 December 2026, from 22 before the prompt change. [docs/ai-eval.md](docs/ai-eval.md) has the runs of two models and the known gaps:
-  - taking a Product out of the Cart in the chat doesn't work yet (the Cart's "−" does);
-  - after "nic z toho" the model asks a question instead of showing new cards;
-  - "bez masa" can still get a meat alternative.
+- **The AI meets a real model in the eval, and by hand on the live site.** The tests use a fake model. The [Golden Set](.scratch/hand-in/golden-set.md) is 49 conversations in six languages, each with required, forbidden and desirable criteria that code scores, with no second model to judge. `openai/gpt-4.1-mini`, the default, passed 46 of the 49 in the last run on 19 December 2026: 22 before the prompt change, 45 and 44 after it, and 46 after the conversation fixes. [docs/ai-eval.md](docs/ai-eval.md) has the runs of two models and the known gaps:
+  - "bez masa" can still get a meat alternative;
+  - the model's answers vary from run to run, also at temperature 0: in the last run two cases that had always passed failed, and passed when probed right after;
+  - a vague word such as "chleba" gets a certainty like a named Product, so its free cards are shared instead of all going to the bread;
+  - a Slovak message without Slovak letters may get a Czech reply.
 - **Stripe and Deepgram now run for real on the live site**, in test mode and on the signup credit. The automated tests still use only fakes, signed or recorded payloads. Google sign-in has only been tested against fakes.
 - **The camera scanner** works in Chromium with a fake camera that sees the QR code. It has not been tried on a real phone yet.
 - **The demo Products still use credited stock photos** of similar pastries, not photos of this bakery's own goods. Pexels and Wikimedia Commons are credited with author and license at `/zdroje-fotografii`. The owner can now upload the bakery's own, and the nightly reset removes them.
@@ -189,7 +190,7 @@ One developer built this with Claude Code. The developer made the decisions, and
    - [payments and sign-in](docs/research/payments-and-sign-in.md)
 5. **Test-first work.** The main session reads a ticket, decides the design and writes a brief; a fresh [coder subagent](.claude/agents/coder.md) for each ticket writes the failing tests first and then the code; the main session reviews the result against the standards and the ticket, and the ticket is committed to `main`. The [rules](CLAUDE.md) are short.
 6. **The tests**: [docs/testing.md](docs/testing.md). Vitest on a real Postgres, Playwright on a build with fakes, no call to any outside service but Postgres. [CI](.github/workflows/ci.yml) runs them all on every push.
-7. **The Golden Set as the AI eval.** The owner approved its 49 cases ([golden-set.md](.scratch/hand-in/golden-set.md)). It ran before and after the change of the prompt, and [docs/ai-eval.md](docs/ai-eval.md) shows both.
+7. **The Golden Set as the AI eval.** The owner approved its 49 cases ([golden-set.md](.scratch/hand-in/golden-set.md)). It ran before the change of the prompt and after each change since, and [docs/ai-eval.md](docs/ai-eval.md) shows every run.
 
 ## Developer setup
 

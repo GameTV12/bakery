@@ -161,10 +161,11 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
 
 ### Co tím dokázáno není
 
-- **Se skutečným modelem se AI potkává v evaluaci a ručně na živém webu.** Testy používají náhražku modelu. [Golden Set](.scratch/hand-in/golden-set.md) je 49 rozhovorů v šesti jazycích, každý s požadovanými, zakázanými a žádoucími kritérii, která hodnotí kód, bez druhého modelu v roli soudce. `openai/gpt-4.1-mini`, výchozí model, v posledních dvou během 19. prosince 2026 splnil 45 a 44 z 49 případů, před změnou promptu 22. [docs/ai-eval.md](docs/ai-eval.md) má běhy dvou modelů a známé mezery:
-  - odebrat výrobek z košíku v chatu zatím nefunguje (v košíku funguje „−“);
-  - po „nic z toho“ se model místo nových karet zeptá;
-  - „bez masa“ může stále dostat variantu s masem.
+- **Se skutečným modelem se AI potkává v evaluaci a ručně na živém webu.** Testy používají náhražku modelu. [Golden Set](.scratch/hand-in/golden-set.md) je 49 rozhovorů v šesti jazycích, každý s požadovanými, zakázanými a žádoucími kritérii, která hodnotí kód, bez druhého modelu v roli soudce. `openai/gpt-4.1-mini`, výchozí model, v posledním běhu 19. prosince 2026 splnil 46 z 49 případů: před změnou promptu 22, po ní 45 a 44 a po opravách rozhovorů 46. [docs/ai-eval.md](docs/ai-eval.md) má běhy dvou modelů a známé mezery:
+  - „bez masa“ může stále dostat variantu s masem;
+  - odpovědi modelu se mezi běhy liší, i při teplotě 0: v posledním běhu neprošly dva případy, které do té doby procházely vždy, a hned poté při zkoušce prošly;
+  - neurčité slovo jako „chleba“ dostane jistotu jako jmenovaný výrobek, takže se volné karty dělí, místo aby všechny připadly chlebu;
+  - slovenská zpráva bez slovenských písmen může dostat odpověď česky.
 - **Stripe a Deepgram teď běží na živém webu doopravdy**, v testovacím režimu a na kreditu z registrace. Automatické testy dál používají jen náhražky a podepsané nebo nahrané zprávy. Přihlášení přes Google je otestované jen proti náhražkám.
 - **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí. Na skutečném telefonu ho zatím nikdo nezkusil.
 - **Demo výrobky mají pořád volně dostupné fotky podobného pečiva** s uvedením autora, ne fotky zboží této pekárny. Pexels a Wikimedia Commons jsou uvedené s autorem a licencí na `/zdroje-fotografii`. Majitel teď může nahrát vlastní fotky pekárny a noční reset je odstraní.
@@ -189,7 +190,7 @@ Postavil to jeden vývojář s Claude Code. Rozhodoval vývojář a to, co se ro
    - [platby a přihlášení](docs/research/payments-and-sign-in.md)
 5. **Práce test-first.** Hlavní session přečte ticket, rozhodne o návrhu a napíše zadání; ke každému ticketu nový [subagent coder](.claude/agents/coder.md) napíše nejdřív testy, které selhávají, a pak kód; hlavní session výsledek zkontroluje proti standardům a ticketu a ticket se commitne do `main`. [Pravidla](CLAUDE.md) jsou krátká.
 6. **Testy**: [docs/testing.md](docs/testing.md). Vitest na skutečném Postgresu, Playwright na buildu s náhražkami, žádné volání externích služeb kromě Postgresu. [CI](.github/workflows/ci.yml) je spouští všechny při každém pushi.
-7. **Golden Set jako evaluace AI.** Majitel schválil jeho 49 případů ([golden-set.md](.scratch/hand-in/golden-set.md)). Běžel před změnou promptu i po ní a [docs/ai-eval.md](docs/ai-eval.md) ukazuje obojí.
+7. **Golden Set jako evaluace AI.** Majitel schválil jeho 49 případů ([golden-set.md](.scratch/hand-in/golden-set.md)). Běžel před změnou promptu i po každé další změně a [docs/ai-eval.md](docs/ai-eval.md) ukazuje všechny běhy.
 
 ## Nastavení pro vývojáře
 

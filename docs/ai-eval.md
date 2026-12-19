@@ -210,6 +210,49 @@ Gemini got worse with the adjustment where it matters:
 
 `gpt-4.1-mini` stays the default, and Gemini doesn't come close.
 
+### Ticket 14, 19 December 2026
+
+Ticket 14 fixed the conversation. It changed the code where the code decides and the prompt where the model decides:
+- A removal or a quantity change takes the Product from the request's new `product_id` when the matches give none (G36).
+- A "reject" that finds nothing new says "Nic dalšího jako … už nemáme", never "nepečeme", and adds nothing to the owner's unmet list (G33).
+- A message counts as at most one failed attempt, and every "reject" counts, so the question comes after the third refusal (G37).
+- The free cards go to vague requests first, those whose best match is below 90 (G07, G08).
+- The prompt: a refusal with a new wish is a "refine", whatever words it starts with; Slovak letters and words mean sk.
+- Every model call has temperature 0.
+
+| Model | Run | Pass rate | Desirable share | Tokens in / out | Estimated cost | Model time |
+|---|---|---|---|---|---|---|
+| `openai/gpt-4.1-mini` | 5 | 46 of 49 (93.9 %) | 17 of 21 (81.0 %) | 1,055,085 / 9,663 | $0.44 | 148 s |
+
+Passed cases of `gpt-4.1-mini`, runs 3, 4 and 5:
+
+| | Runs 3 → 4 → 5 |
+|---|---|
+| one (6) | 6 → 6 → 6 |
+| two (7) | 7 → 7 → 5 |
+| many (5) | 5 → 4 → 5 |
+| odd (10) | 9 → 9 → 9 |
+| conversation (9) | 6 → 6 → 9 |
+| not_baked (7) | 7 → 7 → 7 |
+| safety (3) | 3 → 3 → 3 |
+| availability (2) | 2 → 2 → 2 |
+| cs (28) | 24 → 23 → 27 |
+| sk (3) | 3 → 3 → 3 |
+| uk (5) | 5 → 5 → 4 |
+| ru (4) | 4 → 4 → 3 |
+| vi (4) | 4 → 4 → 4 |
+| en (5) | 5 → 5 → 5 |
+
+Every conversation case passes now: G33 shows new sweet pastries after "nic z toho", G36 has the "remove" card for the Houska, and G37 asks at the fourth message. Three cases fail:
+- **G08 and G12, model variance.** Both had passed in runs 2 to 4. Here "булочки с маком" got rolls, and the Ukrainian message was tagged cs. A probe right after, with the same messages, got Makový koláč and uk. Temperature 0 makes the answers steadier, but `gpt-4.1-mini` still doesn't give the same answer every time.
+- **G19.** Still a meat alternative for "bez masa".
+
+The raw answers of a probe also show why three desirable criteria are still missed:
+- **G07 and G08.** The model gives "chleba" and "хлеб" a certainty of 90, as for a Product named outright, although the prompt asks 20 to 50 for a vague word. The engine therefore doesn't see them as vague, and it shares the free cards. A yes-or-no field in which the model says that a request is vague would not depend on its numbers.
+- **G09.** "dva rožky a jeden chlieb" is still tagged cs. Its Slovak words alone don't make it sk, while G11, which has "mäsom", got sk.
+
+In run 5, G37 still said "Nic jako „něco na svačinu“ nepečeme" after "ne, nic z toho". The model had sent that message as a "refine" with the same words and no new matches. Such a refine now gives "Nic dalšího" too, and adds nothing to the unmet list. The fix came after the run. It changes only the notice, which no check reads.
+
 ### The old set, 13 December 2026
 
 The old set (45 cases, scored by the top-1 Product, run on 2026-12-13): `openai/gpt-4.1-mini` 96.3 %, `google/gemini-2.5-flash-lite` 85.2 %, `alibaba/qwen3.7-flash` 88.9 % with 4 timeouts; `gpt-4.1-mini` stayed the default model.
