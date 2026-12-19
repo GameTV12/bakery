@@ -1068,8 +1068,35 @@ test.describe("recipes", () => {
     await page.goto("/staff/nastaveni");
     await page.getByRole("link", { name: /^Rohlík\s/ }).click();
     await expect(page.getByRole("heading", { name: /^Recept/, level: 2 })).toBeVisible();
-    const row = page.getByTestId("recipe-row").last();
-    await expect(page.getByTestId("recipe-row").first().locator('input[name="name"]')).toHaveValue("Mouka hladká");
+    const rows = page.getByTestId("recipe-row");
+    await expect(rows.first().locator('input[name="name"]')).toHaveValue("Mouka hladká");
+    const seeded = await rows.count();
+
+    // "+" on a row adds an empty row right below it, with the focus in its first field; "−" on it takes it away again,
+    // and the focus goes to the row above. The buttons are a touch target on the phone.
+    await rows.first().getByRole("button", { name: "Přidat řádek pod" }).click();
+    await expect(rows).toHaveCount(seeded + 1);
+    const inserted = rows.nth(1);
+    await expect(inserted.locator('input[name="name"]')).toHaveValue("");
+    await expect(inserted.locator('input[name="name"]')).toBeFocused();
+    await expect(rows.nth(2).locator('input[name="name"]')).not.toHaveValue("");
+    for (const name of ["Přidat řádek pod", "Odebrat řádek"]) {
+      const box = await inserted.getByRole("button", { name }).boundingBox();
+      expect(box?.width).toBeGreaterThanOrEqual(44);
+      expect(box?.height).toBeGreaterThanOrEqual(44);
+    }
+    await inserted.locator('input[name="name"]').fill("Sůl");
+    await inserted.locator('input[name="amount"]').fill("1");
+    await fitsTheScreen(page);
+    await inserted.getByRole("button", { name: "Odebrat řádek" }).click();
+    await expect(rows).toHaveCount(seeded);
+    await expect(rows.first().locator('input[name="name"]')).toBeFocused();
+
+    // The new row for the Zázvor goes below the last one.
+    await rows.last().getByRole("button", { name: "Přidat řádek pod" }).click();
+    await expect(rows).toHaveCount(seeded + 1);
+    const row = rows.last();
+    await expect(row.locator('input[name="name"]')).toBeFocused();
     await row.locator('input[name="name"]').fill("Zázvor");
     await row.locator('input[name="amount"]').fill("abc");
     await fitsTheScreen(page);
@@ -1086,14 +1113,16 @@ test.describe("recipes", () => {
     await page.goto("/staff/prehled/nakup");
     await expect(lines.getByRole("row", { name: /^Zázvor\s+\d+(,\d+)? (g|kg)$/ })).toHaveCount(1);
 
-    // Taken away again: an empty row is skipped, so saving the Rohlík without it leaves the recipe as the seed had it.
+    // Taken away again with "−", so saving the Rohlík without it leaves the recipe as the seed had it.
     await page.goto("/staff/nastaveni");
     await page.getByRole("link", { name: /^Rohlík\s/ }).click();
     const zazvor = page.getByTestId("recipe-row").filter({ has: page.locator('input[name="name"][value="Zázvor"]') });
-    await zazvor.locator('input[name="name"]').fill("");
-    await zazvor.locator('input[name="amount"]').fill("");
+    await zazvor.getByRole("button", { name: "Odebrat řádek" }).click();
+    await expect(zazvor).toHaveCount(0);
     await page.getByRole("button", { name: "Uložit recept" }).click();
     await expect(page.getByRole("status").filter({ hasText: "Recept" })).toHaveText("Recept je uložený.");
+    await page.reload();
+    await expect(page.getByTestId("recipe-row")).toHaveCount(seeded);
     await page.goto("/staff/prehled/nakup");
     await expect(lines.getByRole("row", { name: /^Zázvor/ })).toHaveCount(0);
   });

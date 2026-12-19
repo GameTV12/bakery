@@ -315,6 +315,8 @@
     "amount": "Amount per 1 piece",
     "unit": "Unit",
     "row": "Row {number}",
+    "add": "Add a row below",
+    "remove": "Remove the row",
     "save": "Save recipe",
     "saving": "Saving…",
     "saved": "Recipe saved.",

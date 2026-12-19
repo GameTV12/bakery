@@ -315,6 +315,8 @@
     "amount": "Lượng cho 1 cái",
     "unit": "Đơn vị",
     "row": "Dòng {number}",
+    "add": "Thêm một dòng bên dưới",
+    "remove": "Xóa dòng này",
     "save": "Lưu công thức",
     "saving": "Đang lưu…",
     "saved": "Đã lưu công thức.",

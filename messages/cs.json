@@ -315,6 +315,8 @@
     "amount": "Množství na 1 kus",
     "unit": "Jednotka",
     "row": "Řádek {number}",
+    "add": "Přidat řádek pod",
+    "remove": "Odebrat řádek",
     "save": "Uložit recept",
     "saving": "Ukládám…",
     "saved": "Recept je uložený.",

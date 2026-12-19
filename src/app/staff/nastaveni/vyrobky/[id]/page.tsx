@@ -11,6 +11,7 @@ import { SettingsNav } from "@/components/settings-nav";
 import { StaffHeader } from "@/components/staff-header";
 import { TranslationsForm } from "@/components/translations-form";
 import { getServices } from "@/lib/services";
+import { INGREDIENT_AMOUNT_MAX, INGREDIENT_NAME_MAX } from "@/recipes/fields";
 import { getRecipe, ingredientNames } from "@/recipes/service";
 import { productSchedule } from "@/schedule/service";
 import { requireStaff } from "@/staff/guard";
@@ -39,6 +40,7 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
   const categories = (await listCatalog(db)).map((category) => ({ id: category.id, name: category.name }));
   const schedule = await productSchedule(db, id);
   const tRecipe = await getTranslations("Recipe");
+  const tSettings = await getTranslations("Settings");
   const [recipe, names] = await Promise.all([getRecipe(db, id), ingredientNames(db)]);
 
   return (
@@ -69,7 +71,29 @@ export default async function ProductPage({ params }: { params: Promise<{ id: st
           {tRecipe("title")} <span className="text-base font-normal text-muted">({tRecipe("hint")})</span>
         </h2>
         <p className="mb-3 text-ink">{tRecipe("help")}</p>
-        <RecipeForm productId={id} lines={recipe} names={names} />
+        <RecipeForm
+          productId={id}
+          lines={recipe}
+          names={names}
+          labels={{
+            ingredient: tRecipe("ingredient"),
+            amount: tRecipe("amount"),
+            unit: tRecipe("unit"),
+            row: tRecipe.raw("row"),
+            add: tRecipe("add"),
+            remove: tRecipe("remove"),
+            save: tRecipe("save"),
+            saving: tRecipe("saving"),
+            saved: tRecipe("saved"),
+            errors: {
+              name: tRecipe("errors.name", { max: INGREDIENT_NAME_MAX }),
+              amount: tRecipe("errors.amount", { max: INGREDIENT_AMOUNT_MAX }),
+              unit: tRecipe("errors.unit"),
+              duplicate: tRecipe("errors.duplicate"),
+              notFound: tSettings("notFound"),
+            },
+          }}
+        />
 
         <h2 className="mb-2 mt-8 text-2xl font-semibold">{t("runs")}</h2>
         {schedule && schedule.runs.length > 0 ? (
