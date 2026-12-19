@@ -298,13 +298,12 @@ test.describe("phone entry", () => {
   }
   type Screen = Awaited<ReturnType<typeof openPhoneEntry>>;
 
-  /** Adds a Product from the menu picker, and gives its id. */
+  /** Adds a Product from the menu picker (finds it by its name, presses "+" once per piece), and gives its id. */
   async function addFromMenu(screen: Screen, product: string, quantity = 1): Promise<number> {
-    const select = screen.menu.getByLabel("Výrobek");
-    const id = await select.locator("option", { hasText: new RegExp(`^${product} –`) }).first().getAttribute("value");
-    await select.selectOption(id!);
-    await screen.menu.getByLabel("Množství", { exact: true }).fill(String(quantity));
-    await screen.menu.getByRole("button", { name: "Přidat", exact: true }).click();
+    await screen.menu.getByLabel("Hledat v menu").fill(product);
+    const plus = screen.menu.getByRole("button", { name: `Přidat 1 ks: ${product}`, exact: true });
+    const id = await plus.locator("xpath=ancestor::li").getAttribute("data-product-id");
+    for (let i = 0; i < quantity; i++) await plus.click();
     return Number(id);
   }
 
@@ -409,11 +408,10 @@ test.describe("phone entry", () => {
     await fitsTheScreen(page);
 
     // The picker of the menu: a Product with a quantity; its line can be changed while typing, and removed.
-    await expect(menu.locator("optgroup")).toHaveCount(5);
-    const rohlik = await menu.getByLabel("Výrobek").locator("option", { hasText: /^Rohlík –/ }).first().getAttribute("value");
-    await menu.getByLabel("Výrobek").selectOption(rohlik!);
-    await menu.getByLabel("Množství", { exact: true }).fill("3");
-    await menu.getByRole("button", { name: "Přidat", exact: true }).click();
+    await expect(menu.getByRole("heading", { level: 3 })).toHaveCount(5);
+    await menu.getByLabel("Hledat v menu").fill("rohlik");
+    const addRohlik = menu.getByRole("button", { name: "Přidat 1 ks: Rohlík", exact: true });
+    for (let i = 0; i < 3; i++) await addRohlik.click();
     await expect(lines).toHaveCount(4);
     await expect(reservation.getByLabel("Množství: Rohlík")).toHaveValue("3");
     await reservation.getByLabel("Množství: Rohlík").fill("7");
@@ -535,6 +533,43 @@ test.describe("phone entry", () => {
     await expect(s.chat.getByLabel("Co si volající přeje")).toHaveValue("houska");
   });
 
+  test("the menu picker: search without diacritics, \"+\" adds a piece each time, and it does not touch the assistant", async ({ page }) => {
+    const s = await openPhoneEntry(page);
+
+    // Empty search: every Product by Category, in a list of a fixed height that scrolls.
+    const search = s.menu.getByLabel("Hledat v menu");
+    await expect(search).toHaveValue("");
+    await expect(s.menu.getByRole("heading", { level: 3 })).toHaveCount(5);
+    const list = s.menu.getByTestId("phone-menu-list");
+    const height = async () => (await list.boundingBox())!.height;
+    const full = await height();
+    expect(full).toBeCloseTo(384, 0); // 24rem
+
+    await search.fill("rohlik");
+    await expect(s.menu.getByRole("button", { name: "Přidat 1 ks: Rohlík", exact: true })).toBeVisible();
+    await expect(s.menu.getByRole("button", { name: "Přidat 1 ks: Sýrový rohlík", exact: true })).toBeVisible();
+    expect(await height()).toBe(full); // typing does not move what is below
+    await search.fill("ROHLÍK");
+    await expect(s.menu.getByRole("button", { name: "Přidat 1 ks: Rohlík", exact: true })).toBeVisible();
+
+    await s.menu.getByRole("button", { name: "Přidat 1 ks: Rohlík", exact: true }).click();
+    await expect(s.reservation.getByLabel("Množství: Rohlík")).toHaveValue("1");
+    await s.menu.getByRole("button", { name: "Přidat 1 ks: Rohlík", exact: true }).click();
+    await expect(s.lines).toHaveCount(1);
+    await expect(s.reservation.getByLabel("Množství: Rohlík")).toHaveValue("2");
+    await expect(search).toHaveValue("ROHLÍK");
+
+    await search.fill("zzzz");
+    await expect(s.menu.getByText("Nic nenalezeno.")).toBeVisible();
+    await expect(s.menu.getByRole("button")).toHaveCount(0);
+
+    // Space between the assistant and the picker: at least 16 px.
+    const chat = (await s.chat.boundingBox())!;
+    const menu = (await s.menu.boundingBox())!;
+    expect(menu.y - (chat.y + chat.height)).toBeGreaterThanOrEqual(16);
+    await fitsTheScreen(page);
+  });
+
   test("while a Reservation is created nothing that changes it can be touched, and a lost answer is not a refusal", async ({ page }) => {
     const s = await openPhoneEntry(page);
     await addFromMenu(s, "Rohlík", 3);
@@ -555,8 +590,8 @@ test.describe("phone entry", () => {
     await expect(s.create).toBeDisabled();
     await expect(s.startOver).toBeDisabled();
     await expect(s.chat.getByLabel("Co si volající přeje")).toBeDisabled();
-    await expect(s.menu.getByLabel("Výrobek")).toBeDisabled();
-    await expect(s.menu.getByRole("button", { name: "Přidat", exact: true })).toBeDisabled();
+    await expect(s.menu.getByLabel("Hledat v menu")).toBeDisabled();
+    await expect(s.menu.getByRole("button", { name: "Přidat 1 ks: Rohlík", exact: true })).toBeDisabled();
     await expect(s.reservation.getByLabel("Množství: Rohlík")).toBeDisabled();
     await expect(s.reservation.getByRole("button", { name: "Odebrat: Rohlík" })).toBeDisabled();
     await expect(s.day).toBeDisabled();
@@ -1104,6 +1139,14 @@ test("the owner edits the catalog, the Standard Schedule, one day's Counter Stoc
 
   // The Product has no Bake Run yet, so it cannot be reserved. Add one: 7:00 every day, 12 h, 10 pieces.
   await expect(page.getByText("Výrobek zatím nemá žádnou várku")).toBeVisible();
+
+  // Phone entry greys it out, says why and offers no "+".
+  await page.goto("/staff/telefon");
+  const picker = page.getByRole("region", { name: "Přidat z menu", exact: true });
+  await picker.getByLabel("Hledat v menu").fill("chaloupka");
+  await expect(picker.getByText(/^Perníková chaloupka – 149\sKč \(nelze v nejbližších 14 dnech\)$/)).toBeVisible();
+  await expect(picker.getByRole("button")).toHaveCount(0);
+  await page.goto(productUrl);
   await page.getByRole("link", { name: "Upravit várky" }).click();
   await expect(page).toHaveURL(/\/staff\/nastaveni\/rozvrh\/\d+$/);
   const add = page.getByRole("region", { name: "Přidat várku" });

@@ -1,10 +1,9 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useId, useState } from "react";
+import { useId, useMemo, useState } from "react";
 import { BOOKABLE_DAYS } from "@/lib/availability";
-import { clampQuantity, MAX_QUANTITY, MIN_QUANTITY } from "@/lib/cart";
-import { parseInteger } from "@/lib/form-data";
+import { filterPhoneMenu } from "./phone-menu-filter";
 import { FIELD } from "./staff-look";
 
 /** A Product as the picker and the lines know it. The price text is formatted on the server. */
@@ -12,69 +11,68 @@ export type PhoneProduct = { id: number; name: string; price: string; priceMinor
 export type PhoneMenu = { id: number; name: string; products: PhoneProduct[] }[];
 
 /**
- * "Přidat z menu": every Product by category with its price, and a quantity. It is how Staff enter a call when the
- * assistant cannot answer ("vyberte prosím z menu"). A Product that cannot be reserved in the next 14 days is disabled
- * and says so.
+ * "Přidat z menu": a search over every Product by category, each with its price and "+", which adds one piece. It is how
+ * Staff enter a call when the assistant cannot answer ("vyberte prosím z menu"); quantities are changed in the draft's
+ * lines. A Product that cannot be reserved in the next 14 days is greyed out, says so and has no "+". The list has a
+ * fixed height and scrolls, so what is below it does not move while Staff type.
  */
 export function PhoneMenuPicker({ menu, onAdd }: { menu: PhoneMenu; onAdd: (productId: number, quantity: number) => void }) {
   const t = useTranslations("PhoneEntry");
   const titleId = useId();
-  const [productId, setProductId] = useState("");
-  const [quantity, setQuantity] = useState("1");
-
-  function submit(event: React.FormEvent) {
-    event.preventDefault();
-    if (productId === "") return;
-    onAdd(Number(productId), clampQuantity(parseInteger(quantity) ?? MIN_QUANTITY));
-    setProductId("");
-    setQuantity("1");
-  }
+  const [query, setQuery] = useState("");
+  const found = useMemo(() => filterPhoneMenu(menu, query), [menu, query]);
 
   return (
     <section aria-labelledby={titleId} className="rounded-xl border border-line bg-card p-4">
       <h2 id={titleId} className="text-xl font-semibold text-ink">
         {t("menuTitle")}
       </h2>
-      <form onSubmit={submit} className="mt-3 flex flex-wrap items-end gap-3">
-        <label className="flex min-w-0 flex-1 basis-56 flex-col text-sm text-ink">
-          {t("product")}
-          <select value={productId} onChange={(e) => setProductId(e.target.value)} className={FIELD}>
-            <option value="">{t("chooseProduct")}</option>
-            {menu.map((category) => (
-              <optgroup key={category.id} label={category.name}>
+      <label className="mt-3 block text-sm text-ink">
+        {t("searchLabel")}
+        <input type="search" value={query} onChange={(e) => setQuery(e.target.value)} autoComplete="off" className={FIELD} />
+      </label>
+      <div data-testid="phone-menu-list" className="mt-3 h-96 overflow-y-auto rounded-xl border border-line">
+        {found.length === 0 ? (
+          <p role="status" className="p-3 text-sm text-muted">
+            {t("noMatch")}
+          </p>
+        ) : (
+          found.map((category) => (
+            <div key={category.id}>
+              <h3 className="sticky top-0 bg-soft px-3 py-1.5 text-sm font-semibold text-soft-ink">{category.name}</h3>
+              <ul className="divide-y divide-line">
                 {category.products.map((product) => (
-                  <option key={product.id} value={product.id} disabled={!product.bookable}>
-                    {t(product.bookable ? "productOption" : "productNotBookable", {
-                      name: product.name,
-                      price: product.price,
-                      days: BOOKABLE_DAYS,
-                    })}
-                  </option>
+                  <li
+                    key={product.id}
+                    data-product-id={product.id}
+                    className={`flex min-h-14 items-center justify-between gap-3 px-3 py-1 ${product.bookable ? "text-ink" : "bg-cream text-muted"}`}
+                  >
+                    {product.bookable ? (
+                      <>
+                        <span className="min-w-0 break-words">
+                          {product.name} <span className="whitespace-nowrap text-sm text-muted">{product.price}</span>
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => onAdd(product.id, 1)}
+                          aria-label={t("addOne", { name: product.name })}
+                          className="h-11 w-11 shrink-0 rounded-full bg-accent text-xl font-semibold text-white transition-colors duration-150 hover:bg-accent-hover"
+                        >
+                          +
+                        </button>
+                      </>
+                    ) : (
+                      <span className="min-w-0 break-words">
+                        {t("productNotBookable", { name: product.name, price: product.price, days: BOOKABLE_DAYS })}
+                      </span>
+                    )}
+                  </li>
                 ))}
-              </optgroup>
-            ))}
-          </select>
-        </label>
-        <label className="flex flex-col text-sm text-ink">
-          {t("quantity")}
-          <input
-            type="number"
-            inputMode="numeric"
-            min={MIN_QUANTITY}
-            max={MAX_QUANTITY}
-            value={quantity}
-            onChange={(e) => setQuantity(e.target.value)}
-            className="mt-1 block min-h-[46px] w-24 rounded-xl border border-line bg-card px-3 py-2"
-          />
-        </label>
-        <button
-          type="submit"
-          disabled={productId === ""}
-          className="min-h-12 rounded-xl bg-accent px-5 py-2 font-semibold text-white transition-colors duration-150 hover:bg-accent-hover disabled:opacity-60"
-        >
-          {t("addToDraft")}
-        </button>
-      </form>
+              </ul>
+            </div>
+          ))
+        )}
+      </div>
     </section>
   );
 }

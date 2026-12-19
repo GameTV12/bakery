@@ -17,16 +17,20 @@
   - a Product that can't be reserved is greyed out and has no "+";
   - the assistant and the picker don't touch: there is at least 16px between them.
 
-- [ ] A search field labelled "Hledat v menu" sits above a list.
-- [ ] Each row has the name, the price and "+", with an aria-label such as "Přidat 1 ks: Rohlík". "+" adds 1 piece. Pressed again, it adds another.
-- [ ] An empty search shows Category headings with their Products.
-- [ ] The list has a fixed height (about 24rem) and scrolls, so the page below doesn't jump while typing.
-- [ ] A Product that can't be reserved in the next 14 days is greyed out, says so (the existing `productNotBookable` text), and has no "+".
-- [ ] The quantity field goes. Staff change quantities in the draft's lines.
-- [ ] The assistant and the picker get the page's gap (`gap-6`).
-- [ ] New strings are in all five languages.
+- [x] A search field labelled "Hledat v menu" sits above a list.
+- [x] Each row has the name, the price and "+", with an aria-label such as "Přidat 1 ks: Rohlík". "+" adds 1 piece. Pressed again, it adds another.
+- [x] An empty search shows Category headings with their Products.
+- [x] The list has a fixed height (about 24rem) and scrolls, so the page below doesn't jump while typing.
+- [x] A Product that can't be reserved in the next 14 days is greyed out, says so (the existing `productNotBookable` text), and has no "+".
+- [x] The quantity field goes. Staff change quantities in the draft's lines.
+- [x] The assistant and the picker get the page's gap (`gap-6`).
+- [x] New strings are in all five languages.
 
 ## Comments
 
 - `src/components/phone-menu-picker.tsx` (`PhoneMenu`, `PhoneProduct` with `bookable`) and its place in `src/components/phone-entry.tsx`: the `fieldset` that holds `AssistantChat` and `PhoneMenuPicker`. The redesign removed the old `mb-8` from between them.
 - Folding: `fold` in `src/lib/fold.ts`, as `filterMenu` in `src/lib/menu-filter.ts` uses it.
+- Done on 2026-12-19:
+  - The filter is `filterPhoneMenu` in `src/components/phone-menu-filter.ts`.
+  - The list is 24rem tall (`h-96`), and its rows carry `data-product-id`.
+  - The story seed has no Product that can't be reserved, so the greyed-out row is checked in the owner's catalog test, with "Perníková chaloupka" before it has a Bake Run.

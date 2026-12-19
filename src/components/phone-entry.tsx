@@ -127,7 +127,7 @@ function PhoneCall({ menu, initialPlan, onNextCall }: Props & { onNextCall: () =
   return (
     <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
       {/* While the Reservation is being created nothing that changes it can be touched: a line added now would go with the draft. */}
-      <fieldset disabled={pending} className="min-w-0">
+      <fieldset disabled={pending} className="flex min-w-0 flex-col gap-6">
         <AssistantChat endpoint="/api/staff/assistant" actions={actions} lines={draft.lines.map((line) => ({ cart: 0, ...line }))} draft={draft} />
         <PhoneMenuPicker menu={menu} onAdd={(productId, quantity) => phoneDraft.add(productId, quantity)} />
       </fieldset>
