@@ -55,3 +55,4 @@
     - Nothing sets payment state to "paid" or "refunded" yet (tickets 18 and 19).
     - The search reads every open Reservation from today on and filters names in JS. That is fine for one bakery's few days of orders; a database index or a trigram search would be the step if it ever grows.
     - `e2e/staff.spec.ts` leaves Karolína Němcová's Reservation picked up.
+- The open box is a hand check on a real phone: step 5 of the owner's checklist, `.scratch/hand-in/checklist.md`.

@@ -35,3 +35,4 @@
   - One lint warning is left: `react-hooks/exhaustive-deps` in `src/components/voice-button.tsx`.
   - The e2e race that failed CI on 6f9dfe1 (`goBack()` before the menu had loaded, `e2e/reservation.spec.ts`) is fixed here.
 - ADR 0003 removed the Telegram part of this ticket: voice messages in the bot. Voice input stays on the website. The last version with the bot is commit fcbe214.
+- The open box is a hand check with real recordings: step 3 of the owner's checklist, `.scratch/hand-in/checklist.md`. Since 19 December 2026 the live site has a `DEEPGRAM_API_KEY`, so the real Deepgram can be tried there.

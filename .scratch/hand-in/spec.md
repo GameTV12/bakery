@@ -1,6 +1,6 @@
 # Spec: Hand-in
 
-**Status:** ready-for-agent
+**Status:** done
 
 Settled in a grilling session that ended on 2026-12-19. Terms follow `GLOSSARY.md`, which gained **Cancelled** and **Packing List** in this session. ADR 0003 records the removal of Telegram, and ADR 0002 has an update for it. The Golden Set is `.scratch/hand-in/golden-set.md`, approved by the owner on 2026-12-19.
 

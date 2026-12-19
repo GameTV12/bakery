@@ -49,3 +49,4 @@ This ticket adds the identity fakes.
     - The sign-in buttons need JavaScript (as checkout does): Next would run the fake provider's redirect on the server and lose the cookie.
   - Known limits, left on purpose: a person who signs out is a Guest again with the limits of a new Customer (ADR 0002); a phone number that Telegram gives to somebody else brings its history along.
 - ADR 0003 removed the Telegram parts of this ticket: sign-in with Telegram (its provider, keys, button and `telegram_phones`) and the trust paths through Telegram accounts. A verified identity is now a Google account or a phone number that Staff entered. The last version with them is commit fcbe214.
+- The open box is a hand check on the production URL. Its Telegram part went with ADR 0003. The Google part is step 4 of the owner's checklist, `.scratch/hand-in/checklist.md`; it is optional, and Google sign-in stays off until the owner does it.
