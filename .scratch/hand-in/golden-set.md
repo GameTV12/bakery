@@ -10,7 +10,7 @@ The Golden Set replaces the AI eval set of ticket 12 (`src/eval/cases.ts`, 45 ca
 
 A case passes when every ✅ holds and no ⛔ does. A model error or timeout fails the case. The report gives the pass rate first, the desirable share second, both per language and per kind. The model with the higher pass rate wins; a tie goes to the desirable share.
 
-Every criterion is checked by code on the assistant's answer, with no second AI as a judge: the cards (which Products, how many, in which order, how many pieces, add/set/remove), the notices ("we don't bake it", "not available then", "too many at once"), the question with buttons, the reply language the model reports, and plain words in the reply.
+Every criterion is checked by code on the assistant's answer, with no second AI as a judge: the cards (which Products, how many, in which order, how many pieces, add/set/remove), the notices ("we don't bake it", "not available then", "too many at once"), the question with buttons, the reply language, and plain words in the reply. "The reply language is L" needs both: the model reports L, and the reply text is written in L's script. That means Cyrillic for uk and ru, a Vietnamese letter for vi, and fewer than three Czech or Slovak letters for en.
 
 **Context, unless a case says otherwise:** Tuesday 1 December 2026, 10:00 in Prague; the page is in Czech; the Cart is empty, so a Product counts as available when it can be had at any pickup in the next 14 days. A case with a **Cart** starts with those Products and that pickup time.
 
@@ -23,6 +23,8 @@ Every criterion is checked by code on the assistant's answer, with no second AI 
 The owner approved this set on 2026-12-19. Cases G01–G28 and G34 depend on the card rule, and G32 on the "no, …" rule; both are in `spec.md` under "The assistant's cards".
 
 One fix after the approval: G37 asked for 2 to 4 buttons, but the engine's default question has one button per Category, five in the demo, so the case could never pass with it. It now asks for 2 to 6.
+
+A second fix after the baseline run: the language check read only the language the model reported. The model reported "en", "uk" or "vi" and still answered in Czech, which the check didn't see. It now reads the reply text too.
 
 ## One Product named or described
 

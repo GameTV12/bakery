@@ -25,6 +25,18 @@
 - [ ] Main session, after the coder: run the Golden Set on both models and add the run to `docs/ai-eval.md`, with a short comparison to the baseline. If a kind of case gets worse, look at its failures and adjust the prompt once, then run again.
 - [ ] If the other model clearly beats `openai/gpt-4.1-mini`, the comparison says so. Switching `AI_MODEL` in Vercel is the owner's choice.
 
+Found by the baseline run (`docs/ai-eval.md`):
+
+- [ ] The reply is in the Customer's language. `language` comes first in the answer. It is the language of the Customer's last message alone, because the catalog and the state are not the Customer's words, and the reply is written in it.
+- [ ] Every food or drink the Customer asks for or asks about gets a request, also what a bakery doesn't sell. Without the request the app can't show "we don't bake it" (G39, G40, G42).
+- [ ] A Product in `not_available` that the Customer names is still a match, so that the app can say when it can be had (G48).
+- [ ] The state gives the Czech name next to each id in `cart` and `last_cards`, so that "housky už nechci" finds the Houska in the Cart (G36).
+- [ ] The Golden Set's language check also reads the reply text:
+  - Cyrillic for uk and ru;
+  - a Vietnamese letter for vi;
+  - fewer than three Czech or Slovak letters for en.
+- [ ] `npm run eval:ai -- --rescore <file>` scores the saved answers of a run again with no model call. The baseline is re-scored with the stricter check.
+
 ## Comments
 
 - The prompt: `src/assistant/prompt.ts`, especially the `requests`, `refused` and `matches` sections. Cards: `src/assistant/cards.ts`. Post-processing: `src/assistant/interpret.ts` (`search` with `"new" | "refine" | "reject"`).

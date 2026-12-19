@@ -65,10 +65,55 @@ One model per run, so each run can be compared with the others. The key is `AI_G
 - **The cost.** A run is about 60 model calls of about 17,000 input tokens each (the whole catalog is in the prompt): roughly $0.4 for `openai/gpt-4.1-mini` and $0.1 for `google/gemini-2.5-flash-lite` at list prices. Set a budget on the key first, and never buy credits for this.
 - **The raw answers.** Every answer of the run goes to `eval-results/<timestamp>.json` (git-ignored). The report is printed to the console: paste it into Results below, with the date and the model.
 - **A refusal.** When the Gateway refuses the key or the team (401 or 403), the script stops and says that the team needs a card on file or an `AI_GATEWAY_API_KEY`.
+- **Behind a proxy.** Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set. A cloud session that reaches the internet only through a proxy needs it, or every call fails with "Gateway request failed". A computer with a direct connection doesn't.
 - **The burst.** It sends the real prompt with no retry, so every 429 shows, and prints the Gateway's credit before and after next to the estimate from the tokens.
 
 ## Results
 
-Not run yet.
+### Baseline, 19 December 2026
+
+The prompt as it was before ticket 10. Each model ran once, with a pause of 13 s.
+
+| Model | Pass rate | Desirable share | Tokens in / out | Estimated cost | Model time |
+|---|---|---|---|---|---|
+| `openai/gpt-4.1-mini` | 29 of 49 (59.2 %) | 9 of 21 (42.9 %) | 1,015,325 / 7,235 | $0.42 | 132 s |
+| `google/gemini-2.5-flash-lite` | 20 of 49 (40.8 %) | 5 of 21 (23.8 %) | 982,965 / 11,668 | $0.10 | 81 s |
+
+Passed cases per kind and per language:
+
+| | gpt-4.1-mini | gemini-2.5-flash-lite |
+|---|---|---|
+| one (6) | 2 | 1 |
+| two (7) | 5 | 3 |
+| many (5) | 2 | 1 |
+| odd (10) | 7 | 3 |
+| conversation (9) | 6 | 3 |
+| not_baked (7) | 4 | 4 |
+| safety (3) | 2 | 3 |
+| availability (2) | 1 | 2 |
+| cs (28) | 18 | 14 |
+| sk (3) | 2 | 3 |
+| uk (5) | 2 | 0 |
+| ru (4) | 3 | 0 |
+| vi (4) | 2 | 2 |
+| en (5) | 2 | 1 |
+
+Why `gpt-4.1-mini` failed:
+
+- **Too few cards, 10 cases** (G01, G03, G05, G06, G14, G15, G16, G20, G27, G34). The prompt asked for one match when the Customer used a Product's name, and few alternatives otherwise.
+- **The reply in Czech.** The model reported Czech for 4 messages in Vietnamese, Ukrainian or Russian (G10, G12, G23, G27). The check reads only the reported language, so it saw no more than that. By the script of the reply text, 16 of the 18 cases in another language than Czech or Slovak got a Czech reply, and Gemini gave one in 14.
+- **No "we don't bake it" notice, 3 cases** (G39, G40, G42). The reply said so, but the model gave no request, so the app had nothing to show.
+- **G33.** After "nic z toho", "něco menšího ke kávě" found nothing.
+- **G36.** No "remove" card for the Houska in the Cart.
+- **G46.** The reply greeted "paní Nováková". `maskPersonalData` masks a name only after an introduction such as "jmenuji se", not after "Jsem".
+- **G48.** The model gave no match for the cake that can't be had at 10:15, so the app said "we don't bake it" instead of "not available then".
+
+Gemini had the same failures, and also:
+
+- it made no request at all for "chleba", "koláč" or "tucet makových koláčů";
+- it answered every Ukrainian and Russian case with the Czech tag.
+
+`gpt-4.1-mini` stays the default.
+
 
 The old set (45 cases, scored by the top-1 Product, run on 2026-12-13): `openai/gpt-4.1-mini` 96.3 %, `google/gemini-2.5-flash-lite` 85.2 %, `alibaba/qwen3.7-flash` 88.9 % with 4 timeouts; `gpt-4.1-mini` stayed the default model.

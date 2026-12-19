@@ -173,7 +173,7 @@ The owner (the user) is about to hand the Bakery8 demo in to a company as a take
   - every card is from Category C;
   - a notice of a kind, for a Product, with a later time;
   - a question with 2–6 options (G37);
-  - the reply language is L;
+  - the reply language is L: the model reports L, and the reply text is in L's script;
   - the reply contains a word or a word stem.
 - The scoring is pure (`src/eval/score.ts`):
   - a case passes when every required criterion holds and no forbidden one does;
@@ -218,6 +218,7 @@ The owner (the user) is about to hand the Bakery8 demo in to a company as a take
 
 ### Order and commits
 - Twelve tickets, in the order of their numbers. Each is committed to `main` when it is done, so each one deploys.
+- The baseline run found a privacy leak, so ticket 13 masks a name after "Jsem" and the like. It goes with ticket 10, before the second run.
 - Ticket 09's baseline run comes before ticket 10 changes the prompt.
 
 ## Testing Decisions

@@ -29,7 +29,7 @@
 - [x] One model per run (`AI_MODEL`), so that each run can be compared with the others.
 - [x] The old top-1/top-4 scoring and its 35–45 bounds are gone.
 - [x] `docs/ai-eval.md` describes the Golden Set and the scoring, and how to run it. It replaces the old method and results, and keeps one line about the old set's last results.
-- [ ] The baseline is run in the main session, not by the coder: both models, before ticket 10. It is written into `docs/ai-eval.md`.
+- [x] The baseline is run in the main session, not by the coder: both models, before ticket 10. It is written into `docs/ai-eval.md`.
 
 ## Comments
 
@@ -37,3 +37,11 @@
 - The assistant's output: `src/assistant/engine.ts`, `interpret.ts` (notices `not_found`, `no_more`, `unavailable`, `too_many`) and `cards.ts` (`pickCards`).
 - The coder never calls a real model. The tests use the fake model.
 - The run needs `AI_GATEWAY_API_KEY`. The owner enters it in the secure credential form, for the host the AI Gateway uses, and the proxy adds it. Locally, give the SDK a dummy key. Never buy AI Gateway credits.
+- Done on 2026-12-19.
+  - Baseline: `gpt-4.1-mini` passed 29 of 49 cases, and `gemini-2.5-flash-lite` 20 of 49 (`docs/ai-eval.md`).
+  - The runs found three problems besides the card count:
+    - the reply is mostly in Czech when the Customer writes another language;
+    - a name after "Jsem" is not masked (G46);
+    - a not-baked item or a Product that can't be had at the pickup sometimes gets no request or no match.
+    Ticket 10 takes the prompt problems, and ticket 13 takes the masking.
+  - In this cloud session, Node reaches the Gateway only with `NODE_USE_ENV_PROXY=1`.
