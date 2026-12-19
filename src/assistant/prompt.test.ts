@@ -66,9 +66,36 @@ describe("the answer's other rules", () => {
     expect(refused).toContain("only the shown products that do not fit the wish");
   });
 
-  it('"nothing from these" stays a reject', () => {
+  it('a refusal together with a new wish is a refine, whatever words it starts with', () => {
     const requests = section("requests:", "refused:");
-    expect(requests).toMatch(/"reject".*"none of these".*no new wish/);
+    expect(requests).toContain(
+      'a refusal together with a new wish ("no, a whole cake for 8", "none of these, something salty instead") is a "refine" too, whatever words it starts with: it refuses the shown products that do not fit the wish',
+    );
+    expect(requests).not.toContain('"no" with a new wish');
+  });
+
+  it('a reject is only for refusing everything shown and saying nothing about what they want instead', () => {
+    const requests = section("requests:", "refused:");
+    expect(requests).toContain(
+      '"reject" only when they refuse everything shown for an open request and say nothing about what they want instead ("none of these", "still nothing")',
+    );
+    expect(requests).not.toContain("nic z toho");
+  });
+
+  it("product_id is the id from cart or last_cards for a quantity or a remove, and null otherwise", () => {
+    const requests = section("requests:", "refused:");
+    expect(requests).toContain(
+      '- product_id: for a "quantity" or a "remove", the id of that product from cart or last_cards ("no more rolls": the roll in the cart; "the first one": the first of last_cards); null for the other actions, and when it is in neither.',
+    );
+    expect(requests.indexOf("- quantity:")).toBeLessThan(requests.indexOf("- product_id:"));
+    expect(requests.indexOf("- product_id:")).toBeLessThan(requests.indexOf("- Several requests"));
+  });
+
+  it("Slovak letters and words make the language sk, and the reply is then in Slovak", () => {
+    const language = section("language:", "matches:");
+    expect(language).toContain(
+      "\u044b, \u044d, \u044a and \u0451 are Russian. Slovak is not Czech: the letters \u00e4, \u00f4, \u013e, \u013a and \u0155, and Slovak words such as chlieb, ro\u017eok and m\u00e4so (Czech chl\u00e9b, rohl\u00edk, maso), make it sk, and then the reply is in Slovak, not in Czech.",
+    );
   });
 
   it("the language is that of the customer's last message alone, and the reply and the question are written in it", () => {

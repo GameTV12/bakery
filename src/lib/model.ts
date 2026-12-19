@@ -104,6 +104,7 @@ export function createGatewayModel({
           output: Output.object({ schema: call.schema, name: call.name }),
           maxRetries,
           maxOutputTokens: MAX_OUTPUT_TOKENS,
+          temperature: 0,
           timeout: timeoutMs,
         });
         return { answer: result.output, inputTokens: result.usage.inputTokens ?? null, outputTokens: result.usage.outputTokens ?? null };

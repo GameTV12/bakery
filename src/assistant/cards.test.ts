@@ -51,16 +51,34 @@ describe("pickCards", () => {
     ]);
   });
 
-  it("gives a certain Product an alternative only after the vague one has caught up", () => {
-    expect(pairs([[c(1, 90), c(2, 80)], [c(3, 60), c(4, 50), c(5, 10)]])).toEqual([
+  it("gives the free slots to a vague request before a Product named outright takes an alternative", () => {
+    expect(pairs([[c(1, 100), c(2, 70)], [c(3, 60), c(4, 55), c(5, 50)]])).toEqual([
       [0, 1],
       [1, 3],
       [1, 4],
+      [1, 5],
+    ]);
+  });
+
+  it("gives a Product named outright an alternative only when no vague request has candidates left", () => {
+    expect(pairs([[c(1, 95), c(2, 80), c(3, 70)], [c(4, 60), c(5, 50)]])).toEqual([
+      [0, 1],
+      [1, 4],
+      [1, 5],
       [0, 2],
     ]);
   });
 
-  it("gives up to 10 cards when 3 are named: the best matches first, then the alternatives of the least certain", () => {
+  it("shares the alternatives of two Products named outright by the lowest total, the one named first starting", () => {
+    expect(pairs([[c(1, 95), c(2, 90), c(3, 90)], [c(4, 95), c(5, 92), c(6, 91)]])).toEqual([
+      [0, 1],
+      [1, 4],
+      [0, 2],
+      [1, 5],
+    ]);
+  });
+
+  it("gives up to 10 cards when 3 are named: the best matches first, then the vague one's alternatives, then the others'", () => {
     const named = [
       [c(1, 100), c(2, 90), c(3, 80), c(4, 70), c(5, 60)],
       [c(6, 50), c(7, 40), c(8, 30), c(9, 20), c(10, 10)],
@@ -72,10 +90,10 @@ describe("pickCards", () => {
       [2, 11],
       [1, 7],
       [1, 8],
-      [2, 12],
-      [0, 2],
       [1, 9],
       [1, 10],
+      [2, 12],
+      [0, 2],
       [0, 3],
     ]);
   });

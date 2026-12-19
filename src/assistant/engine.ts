@@ -211,8 +211,9 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
   const language = languageTag(answer.language, input.locale);
   const unmet = newMisses(result.notFound, result.requests, conversation.requests, language);
 
-  // Failed attempts, in a row. Only searches count; a message without one leaves the counter alone.
-  const failedNow = (result.refusedShown ? 1 : 0) + (result.missed.length > 0 ? 1 : 0);
+  // Failed attempts, in a row. Only searches count; a message without one leaves the counter alone. A message that
+  // refuses the cards and finds nothing new is still one failed attempt.
+  const failedNow = result.refusedShown || result.missed.length > 0 ? 1 : 0;
   let { failedAttempts } = conversation;
   let requests = result.requests;
   let question: Turn["question"] = null;

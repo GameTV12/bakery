@@ -57,6 +57,14 @@ describe("the gateway model", () => {
     expect(provider.doGenerateCalls[0].maxOutputTokens).toBe(4096);
   });
 
+  it("asks with temperature 0, so the same message gets the same answer more often", async () => {
+    const provider = providerAnswering('{"title":"Hello","tags":[]}');
+
+    await createGatewayModel({ model: provider }).generate(call);
+
+    expect(provider.doGenerateCalls[0].temperature).toBe(0);
+  });
+
   it("sends the messages in their order and roles", async () => {
     const provider = providerAnswering('{"title":"Hello","tags":[]}');
 

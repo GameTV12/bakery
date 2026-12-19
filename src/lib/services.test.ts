@@ -77,8 +77,8 @@ describe("the services of the fakes mode", () => {
         reply: "Tady je, co jsem našel.",
         language: "cs",
         requests: [
-          { request: 1, action: "new", phrase: "koláč s mákem", description: "koláč s mákem", quantity: null },
-          { request: 2, action: "new", phrase: "rohlíky", description: "rohlíky", quantity: 2 },
+          { request: 1, action: "new", phrase: "koláč s mákem", description: "koláč s mákem", quantity: null, product_id: null },
+          { request: 2, action: "new", phrase: "rohlíky", description: "rohlíky", quantity: 2, product_id: null },
         ],
         matches: [
           { request: 1, product_id: 3, certainty: 100 },

@@ -36,7 +36,7 @@ export function fakeAssistantAnswer(call: ModelCall<unknown>): AssistantAnswer {
     const number = index + 1;
     const quantity = /\d+/.exec(part);
     const phrase = part.replace(/\d+/, "").replace(/\s+/g, " ").trim();
-    answer.requests.push({ request: number, action: "new", phrase, description: phrase, quantity: quantity ? Number(quantity[0]) : null });
+    answer.requests.push({ request: number, action: "new", phrase, description: phrase, quantity: quantity ? Number(quantity[0]) : null, product_id: null });
 
     const wanted = wordsOf(phrase);
     const found = catalog

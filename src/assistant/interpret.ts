@@ -38,9 +38,9 @@ type Handled = {
   candidates: Candidate[];
   /** The best match, when it was dropped because it cannot be had. */
   unavailable: Notice | null;
-  /** A search that refused all that had been shown for its request. */
+  /** A search that counts as a refusal: a "reject" of an open request, or a "refine" that refused all that had been shown for it. */
   refusedShown: boolean;
-  /** There were matches, but the Customer had refused all of them. */
+  /** Nothing new is left to show: the Customer had refused all the matches, or a "reject" got none. */
   noMore: boolean;
 };
 
@@ -53,11 +53,11 @@ export type Interpretation = {
   searched: boolean;
   /** Is a card of a search among the cards? Only then the Customer sees a new list ("the first one"). */
   searchCard: boolean;
-  /** Did a search refuse all that had been shown for its request? */
+  /** Did a search refuse the shown Products: a "reject" of an open request (also with nothing shown since the last refusal), or a "refine" that refused all of them? */
   refusedShown: boolean;
   /** The requests of the searches that found nothing shown: the failed attempts. */
   missed: number[];
-  /** The requests whose search found nothing at all (`not_found`), not even matches the Customer refused (`no_more`). */
+  /** The requests whose search found nothing at all (`not_found`): not a "reject" with nothing new (`no_more`), nor matches the Customer refused (`no_more`). */
   notFound: number[];
 };
 
@@ -229,8 +229,8 @@ function search(work: Work, { entry, matches, refused, open }: Item, action: "ne
     phrase,
     quantity,
     ...checkRoom(work, "search", wanted, quantity),
-    refusedShown: shownBefore.length > 0 && refusedNow.length === shownBefore.length,
-    noMore: matches.length > 0 && wanted.length === 0,
+    refusedShown: action === "reject" || (shownBefore.length > 0 && refusedNow.length === shownBefore.length),
+    noMore: wanted.length === 0 && (matches.length > 0 || action === "reject"),
   });
 }
 
@@ -239,7 +239,9 @@ function search(work: Work, { entry, matches, refused, open }: Item, action: "ne
  * never shrinks what was shown. Gives false when it is neither: then the caller treats it as a new search.
  */
 function changeQuantity(work: Work, { entry, matches, open }: Item): boolean {
-  const best = matches[0];
+  // The best match, else the Product the entry names by its id (a Product of the bakery).
+  const named = knownId(work, entry);
+  const best = matches[0] ?? (named === undefined ? undefined : { productId: named, certainty: 100 });
   if (!open && !(best && cartLine(work, best.productId))) return false;
 
   const quantity = quantityOf(entry, open);
@@ -262,10 +264,18 @@ function changeQuantity(work: Work, { entry, matches, open }: Item): boolean {
   return true;
 }
 
+/** The entry's `product_id` when it is a Product of the bakery. Only a "quantity" and a "remove" look at it. */
+const knownId = (work: Work, entry: Entry): number | undefined => (entry.product_id !== null && work.known.has(entry.product_id) ? entry.product_id : undefined);
+
 /** A removal closes the open request. It has a card only when the Product is in a cart. */
 function removeEntry(work: Work, { entry, matches, open }: Item): void {
   if (open) work.requests = work.requests.filter((r) => r !== open);
-  const target = matches.find((m) => cartLine(work, m.productId))?.productId ?? open?.shown.find((id) => work.known.has(id) && cartLine(work, id));
+  // The first match that is in a cart, else the entry's own id when it is in a cart, else a shown Product that is.
+  const named = knownId(work, entry);
+  const target =
+    matches.find((m) => cartLine(work, m.productId))?.productId ??
+    (named !== undefined && cartLine(work, named) ? named : undefined) ??
+    open?.shown.find((id) => work.known.has(id) && cartLine(work, id));
   if (target === undefined) return;
   work.handled.push({
     kind: "remove",

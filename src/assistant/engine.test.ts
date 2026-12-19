@@ -579,6 +579,53 @@ describe("changing the quantity", () => {
     expect(cardIds(await talk.say("tvarohový na 3"))).toEqual([TVAROHOVY]);
   });
 
+  describe("by the product_id of the entry", () => {
+    const inCart = [{ productId: TVAROHOVY, quantity: 1 }];
+    const byId3 = (more: Partial<Parameters<typeof request>[3]> & object, matches: ReturnType<typeof match>[] = []) =>
+      scripted({ requests: [request(1, "quantity", "tvarohový", { quantity: 3, ...more })], matches });
+
+    it("changes that cart line when the matches give none", async () => {
+      const talk = chat(byId3({ product_id: TVAROHOVY }));
+
+      const turn = await talk.say("tvarohový na 3", { cart: inCart });
+
+      expect(turn.cards).toEqual([{ product: byId(TVAROHOVY), phrase: "tvarohový", quantity: 3, action: "set" }]);
+    });
+
+    it("takes the place of everything shown for an open request", async () => {
+      const talk = chat(byId3({ product_id: TVAROHOVY }));
+      talk.conversation = open();
+
+      expect(cardIds(await talk.say("ten tvarohový na 3", { cart: inCart }))).toEqual([TVAROHOVY]);
+    });
+
+    it("comes after the best match", async () => {
+      const talk = chat(byId3({ product_id: TVAROHOVY }, [match(1, ROHLIK, 100)]));
+
+      const turn = await talk.say("rohlíky na 3", { cart: [...inCart, { productId: ROHLIK, quantity: 1 }] });
+
+      expect(cardIds(turn)).toEqual([ROHLIK]);
+    });
+
+    it("is ignored when the Product is unknown", async () => {
+      const talk = chat(byId3({ product_id: 999 }));
+      talk.conversation = open();
+
+      expect(cardIds(await talk.say("to první na 3"))).toEqual([MAKOVY]);
+    });
+
+    it("is ignored by a new, a refine and a reject", async () => {
+      for (const action of ["new", "refine", "reject"] as const) {
+        const talk = chat(scripted({ requests: [request(1, action, "pizza", { product_id: ROHLIK })] }));
+        talk.conversation = open();
+
+        const turn = await talk.say("pizza");
+
+        expect(cardIds(turn), action).toEqual([]);
+      }
+    });
+  });
+
   it("changes a cart line that nobody asked for in the chat, and opens no request", async () => {
     const talk = chat(scripted({ requests: [request(1, "quantity", "rohlík", { quantity: 5 })], matches: [match(1, ROHLIK, 100)] }));
 
@@ -648,6 +695,49 @@ describe("removing", () => {
     });
 
     expect(turn.cards).toEqual([{ product: byId(ROHLIK), phrase: "rohlík", quantity: 2, action: "remove" }]);
+  });
+
+  describe("by the product_id of the entry", () => {
+    const cart = [
+      { productId: HOUSKA, quantity: 3 },
+      { productId: MAKOVY, quantity: 1 },
+    ];
+
+    it("removes that cart line when the matches give none and nothing is open", async () => {
+      const talk = chat(scripted({ requests: [request(1, "remove", "housky", { product_id: HOUSKA })] }));
+
+      const turn = await talk.say("housky už nechci", { cart });
+
+      expect(turn.cards).toEqual([{ product: byId(HOUSKA), phrase: "housky", quantity: 3, action: "remove" }]);
+    });
+
+    it("comes before the Products shown for the open request", async () => {
+      const talk = chat(scripted({ requests: [request(1, "remove", "housky", { product_id: HOUSKA })] }));
+      talk.conversation = open();
+
+      const turn = await talk.say("housky už nechci", { cart });
+
+      expect(cardIds(turn)).toEqual([HOUSKA]);
+    });
+
+    it("comes after a match that is in the cart", async () => {
+      const talk = chat(scripted({ requests: [request(1, "remove", "rohlík", { product_id: HOUSKA })], matches: [match(1, ROHLIK, 100)] }));
+
+      const turn = await talk.say("rohlíky už nechci", { cart: [...cart, { productId: ROHLIK, quantity: 2 }] });
+
+      expect(cardIds(turn)).toEqual([ROHLIK]);
+    });
+
+    it("is ignored when it is not in a cart, or is no Product of the bakery", async () => {
+      for (const id of [BAGETA, 999]) {
+        const talk = chat(scripted({ requests: [request(1, "remove", "koláč s mákem", { product_id: id })] }));
+        talk.conversation = open();
+
+        const turn = await talk.say("koláč už nechci", { cart });
+
+        expect(cardIds(turn)).toEqual([MAKOVY]); // the shown one that is in the cart, as before
+      }
+    });
   });
 
   it("does nothing at all for something that is neither open nor in the cart", async () => {
@@ -725,6 +815,35 @@ describe("failed attempts", () => {
     expect(cardIds(turn)).toEqual([11]);
     expect(turn.question?.options).toEqual(["Pečivo", "Sladké pečivo"]);
     expect(talk.conversation.failedAttempts).toBe(3);
+  });
+
+  describe("a run of refusals", () => {
+    const start = { requests: [request(1, "new", "něco na svačinu")], matches: [match(1, ROHLIK), match(1, HOUSKA)] };
+    const reject = (...ids: number[]) => ({ requests: [request(1, "reject", "něco na svačinu")], matches: ids.map((id) => match(1, id)) });
+
+    it("asks the question at the fourth message and not before when the rejects bring no matches", async () => {
+      const talk = chat(scripted(start, reject(), reject(), reject()));
+
+      expect((await talk.say("něco na svačinu")).question).toBeNull();
+      expect((await talk.say("ne, nic z toho")).question).toBeNull();
+      expect(talk.conversation.failedAttempts).toBe(1);
+      expect((await talk.say("ani tohle ne")).question).toBeNull();
+      expect(talk.conversation.failedAttempts).toBe(2);
+      expect((await talk.say("pořád nic")).question).not.toBeNull();
+      expect(talk.conversation.failedAttempts).toBe(3);
+    });
+
+    it("asks it at the fourth message and not before when the second brings new cards", async () => {
+      const talk = chat(scripted(start, reject(BAGETA), reject(), reject()));
+
+      expect((await talk.say("něco na svačinu")).question).toBeNull();
+      const second = await talk.say("ne, nic z toho");
+      expect(cardIds(second)).toEqual([BAGETA]);
+      expect(second.question).toBeNull();
+      expect((await talk.say("ani tohle ne")).question).toBeNull();
+      expect(talk.conversation.failedAttempts).toBe(2);
+      expect((await talk.say("pořád nic")).question).not.toBeNull();
+    });
   });
 
   it("starts counting again after a success", async () => {
@@ -953,7 +1072,7 @@ describe("refused Products", () => {
     expect(set.cards).toEqual([{ product: byId(TVAROHOVY), phrase: "koláč", quantity: 3, action: "set" }]);
   });
 
-  it("says that nothing more is left when everything that matches was refused, and counts it as a miss", async () => {
+  it("says that nothing more is left when everything that matches was refused, and counts it as one failed attempt", async () => {
     const model = scripted(
       { requests: [request(1, "new", "koláč")], matches: [match(1, TVAROHOVY)] },
       { requests: [request(1, "reject", "jiný koláč")], matches: [match(1, TVAROHOVY)] },
@@ -965,7 +1084,36 @@ describe("refused Products", () => {
 
     expect(turn.cards).toEqual([]);
     expect(turn.notices).toEqual([{ kind: "no_more", phrase: "jiný koláč" }]);
-    expect(talk.conversation.failedAttempts).toBe(2);
+    expect(talk.conversation.failedAttempts).toBe(1);
+  });
+
+  it("says that nothing more is left for a reject with no matches at all, and tells the owner nothing", async () => {
+    const model = scripted(
+      { requests: [request(1, "new", "koláč")], matches: [match(1, TVAROHOVY)] },
+      { requests: [request(1, "reject", "koláč")], matches: [] },
+    );
+    const talk = chat(model);
+    await talk.say("koláč");
+
+    const turn = await talk.say("nic z toho");
+
+    expect(turn.cards).toEqual([]);
+    expect(turn.notices).toEqual([{ kind: "no_more", phrase: "koláč" }]);
+    expect(turn.unmet).toEqual([]);
+    expect(talk.conversation.failedAttempts).toBe(1);
+  });
+
+  it("still says not_found for a refine with no matches", async () => {
+    const model = scripted(
+      { requests: [request(1, "new", "koláč")], matches: [match(1, TVAROHOVY)] },
+      { requests: [request(1, "refine", "koláč s houbami")], matches: [] },
+    );
+    const talk = chat(model);
+    await talk.say("koláč");
+
+    const turn = await talk.say("s houbami");
+
+    expect(turn.notices).toEqual([{ kind: "not_found", phrase: "koláč s houbami" }]);
   });
 
   it("moves the requests that a message touches to the end, so the one untouched for longest goes first", async () => {

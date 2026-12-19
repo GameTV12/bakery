@@ -20,7 +20,7 @@ export function answer(parts: Partial<AssistantAnswer> = {}): AssistantAnswer {
 
 /** One entry of `requests`. */
 export function request(number: number, action: Entry["action"], phrase: string, more: Partial<Entry> = {}): Entry {
-  return { request: number, action, phrase, description: phrase, quantity: null, ...more };
+  return { request: number, action, phrase, description: phrase, quantity: null, product_id: null, ...more };
 }
 
 /** One entry of `matches`. */
