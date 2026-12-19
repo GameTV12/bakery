@@ -63,15 +63,6 @@ export default async function SuggestionsPage({ searchParams }: { searchParams: 
         <p className="mb-4 text-ink">{t("hint")}</p>
 
         <StaffDayNav day={day} today={tomorrow} path={suggestionsPath} label={t("navigation")} first={tomorrow} last={last} homeLabel={t("tomorrow")} />
-        <form action={suggestionsPath()} method="get" className="mb-6 flex flex-wrap items-end gap-2">
-          <label>
-            <span className="block font-semibold">{t("date")}</span>
-            <input key={day} type="date" name="den" defaultValue={day} min={tomorrow} max={last} className="min-h-[46px] rounded-xl border border-line bg-card px-3 py-2" />
-          </label>
-          <button type="submit" className="min-h-12 rounded-xl border border-line px-5 py-2 font-semibold text-ink transition-colors duration-150 hover:bg-soft">
-            {t("show")}
-          </button>
-        </form>
 
         {runs.length === 0 && <p>{t("empty")}</p>}
         {runs.length > 0 && toAccept.length === 0 && <p className="mb-4">{t("nothingToChange")}</p>}

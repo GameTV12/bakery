@@ -167,6 +167,52 @@ test("Staff are sent to sign-in, reach the desk, confirm a Reservation, pack and
   await expect(page).toHaveURL(/\/staff\/prihlaseni\?next=%2Fstaff$/);
 });
 
+// The date picker of the Staff day screens (ticket 05). Read-only: it only looks at days.
+test("Staff pick a day on the desk with the date picker, and the day links still work", async ({ page }) => {
+  await signInTo(page, "/staff");
+  const picker = page.getByLabel("Den", { exact: true });
+  await expect(picker).toHaveValue("2026-12-01");
+  // The desk has no bounds of its own.
+  await expect(picker).not.toHaveAttribute("min", /.+/);
+  await expect(picker).not.toHaveAttribute("max", /.+/);
+
+  await picker.fill("2026-12-03");
+  await page.getByRole("button", { name: "Zobrazit", exact: true }).click();
+  await expect(page).toHaveURL(/\/staff\?den=2026-12-03$/);
+  await expect(page.getByTestId("day")).toContainText("3. prosince 2026");
+  await expect(page.getByLabel("Den", { exact: true })).toHaveValue("2026-12-03");
+
+  await page.getByRole("link", { name: /Další den/ }).click();
+  await expect(page).toHaveURL(/\/staff\?den=2026-12-04$/);
+  await expect(page.getByLabel("Den", { exact: true })).toHaveValue("2026-12-04");
+  await fitsTheScreen(page);
+  // The field, the button and the links fit into two rows on a phone.
+  const tops = await page.evaluate(() => {
+    const nav = document.querySelector("[data-testid=day-nav]");
+    return nav ? [...nav.querySelectorAll("a, input, button")].map((el) => Math.round(el.getBoundingClientRect().top)) : [];
+  });
+  expect(tops.length).toBeGreaterThanOrEqual(4);
+  // Tops less than 20 px apart are one row.
+  const rows = [...tops].sort((a, b) => a - b).filter((top, i, all) => i === 0 || top - all[i - 1] >= 20);
+  expect(rows.length).toBeLessThanOrEqual(2);
+});
+
+test("the date picker of Návrhy runs from tomorrow to the last day, and that of Pult na jeden den from today", async ({ page }) => {
+  await signInTo(page, "/staff/nastaveni/navrhy");
+  // The links' navigation is labelled "Den" too, so the field is found by its name.
+  const picker = page.locator('input[name="den"]');
+  await expect(picker).toHaveAttribute("min", "2026-12-02");
+  await expect(picker).toHaveAttribute("max", "2026-12-08");
+  await expect(picker).toHaveValue("2026-12-02");
+  await expect(page.getByRole("button", { name: "Zobrazit", exact: true })).toHaveCount(1);
+
+  await page.goto("/staff/nastaveni/den");
+  const dayPicker = page.locator('input[name="den"]');
+  await expect(dayPicker).toHaveAttribute("min", "2026-12-01");
+  await expect(dayPicker).not.toHaveAttribute("max", /.+/);
+  await expect(page.getByRole("button", { name: "Zobrazit", exact: true })).toHaveCount(1);
+});
+
 // Hana Procházková's Reservation (the next day, confirmed, unpaid) is the one that no other test or assertion looks at.
 test("Staff simulate the incoming payment of a bank transfer, and the desk shows that it was paid by transfer", async ({ page }) => {
   await signInTo(page, "/staff");

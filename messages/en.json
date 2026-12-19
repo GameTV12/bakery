@@ -178,7 +178,9 @@
     "note": "Note: {note}",
     "previousDay": "Previous day",
     "nextDay": "Next day",
-    "today": "Today"
+    "today": "Today",
+    "date": "Day",
+    "show": "Show"
   },
   "Desk": {
     "title": "Reservations",
@@ -520,8 +522,6 @@
     "hint": "How many pieces are baked for the counter on this day. The other days stay as in the Standard Schedule.",
     "lockedHint": "Change runs past their cutoff (🔒) only to what was really baked.",
     "navigation": "Day",
-    "date": "Day",
-    "show": "Show",
     "empty": "No bake runs for the counter are planned for this day.",
     "run": "{name} {time}",
     "cutoff": "Cutoff {when}",
@@ -543,8 +543,6 @@
     "title": "Suggestions for the counter",
     "hint": "Based on the results of the last four same weekdays. Accept a suggestion in one click, or edit the number.",
     "navigation": "Day",
-    "date": "Day",
-    "show": "Show",
     "tomorrow": "Tomorrow",
     "empty": "No bake runs for the counter on this day.",
     "run": "{name} {time}",

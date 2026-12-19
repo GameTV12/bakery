@@ -178,7 +178,9 @@
     "note": "Poznámka: {note}",
     "previousDay": "Předchozí den",
     "nextDay": "Další den",
-    "today": "Dnes"
+    "today": "Dnes",
+    "date": "Den",
+    "show": "Zobrazit"
   },
   "Desk": {
     "title": "Rezervace",
@@ -520,8 +522,6 @@
     "hint": "Kolik kusů se tento den upeče na pult. Ostatní dny zůstávají podle standardního rozvrhu.",
     "lockedHint": "Várky po uzávěrce (🔒) měňte jen podle toho, co se opravdu upeklo.",
     "navigation": "Den",
-    "date": "Den",
-    "show": "Zobrazit",
     "empty": "Na tento den nejsou naplánované žádné várky na pult.",
     "run": "{name} {time}",
     "cutoff": "Uzávěrka {when}",
@@ -543,8 +543,6 @@
     "title": "Návrhy na pult",
     "hint": "Podle výsledků posledních čtyř stejných dnů v týdnu. Návrh přijmete jedním kliknutím, nebo číslo upravíte.",
     "navigation": "Den",
-    "date": "Den",
-    "show": "Zobrazit",
     "tomorrow": "Zítra",
     "empty": "Na tento den nejsou žádné várky na pult.",
     "run": "{name} {time}",

@@ -56,15 +56,6 @@ export default async function DayStockPage({ searchParams }: { searchParams: Pro
         <p className="mb-4 text-ink">{t("lockedHint")}</p>
 
         <StaffDayNav day={day} today={today} path={dayStockPath} label={t("navigation")} first={today} />
-        <form action={dayStockPath()} method="get" className="mb-6 flex flex-wrap items-end gap-2">
-          <label>
-            <span className="block font-semibold">{t("date")}</span>
-            <input key={day} type="date" name="den" defaultValue={day} min={today} className="min-h-[46px] rounded-xl border border-line bg-card px-3 py-2" />
-          </label>
-          <button type="submit" className="min-h-12 rounded-xl border border-line px-5 py-2 font-semibold text-ink transition-colors duration-150 hover:bg-soft">
-            {t("show")}
-          </button>
-        </form>
 
         {runs.length === 0 && <p>{t("empty")}</p>}
 

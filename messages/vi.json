@@ -178,7 +178,9 @@
     "note": "Ghi chú: {note}",
     "previousDay": "Ngày trước",
     "nextDay": "Ngày sau",
-    "today": "Hôm nay"
+    "today": "Hôm nay",
+    "date": "Ngày",
+    "show": "Hiển thị"
   },
   "Desk": {
     "title": "Đơn đặt trước",
@@ -520,8 +522,6 @@
     "hint": "Số cái được nướng cho quầy trong ngày này. Các ngày khác vẫn theo lịch chuẩn.",
     "lockedHint": "Các mẻ đã qua hạn chốt (🔒) chỉ nên sửa theo số thực sự đã nướng.",
     "navigation": "Ngày",
-    "date": "Ngày",
-    "show": "Hiển thị",
     "empty": "Không có mẻ nướng nào cho quầy được lên kế hoạch cho ngày này.",
     "run": "{name} {time}",
     "cutoff": "Hạn chốt {when}",
@@ -543,8 +543,6 @@
     "title": "Gợi ý cho quầy",
     "hint": "Dựa trên kết quả bốn ngày cùng thứ gần nhất. Nhấn một lần để nhận gợi ý, hoặc sửa số.",
     "navigation": "Ngày",
-    "date": "Ngày",
-    "show": "Hiện",
     "tomorrow": "Ngày mai",
     "empty": "Ngày này không có mẻ nào cho quầy.",
     "run": "{name} {time}",
