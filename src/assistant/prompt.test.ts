@@ -33,6 +33,11 @@ describe("the matches rules", () => {
     expect(matches).not.toContain("4 in all for one or two requests");
   });
 
+  it("never offers an alternative that goes against what the customer said", () => {
+    expect(matches).toContain("An alternative never goes against what the customer said");
+    expect(matches).toContain('"without meat" gets nothing with meat, also when that leaves fewer than 4');
+  });
+
   it("after a reject, gives the next best products, neither shown nor refused before", () => {
     expect(matches).toMatch(/After a "reject".*neither shown nor refused before/);
   });

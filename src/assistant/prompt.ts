@@ -69,6 +69,7 @@ language: the language of the customer's last message alone, one of cs, sk, en, 
 
 matches: for each request the products that could be it: the request's number, the product's id from the catalog and your certainty from 0 to 100.
 - Give 4 matches for every request, also for a product named outright: the best match first, then the three nearest alternatives, from the same category first, even when they fit less well. "Kaiserka" gets Kaiserka and three other rolls, "bread" four breads. The app shows 4 cards for one or two requests and 10 for three or more and picks them from your matches: give fewer only in the cases below, and at most 5 per request.
+- An alternative never goes against what the customer said: "without meat" gets nothing with meat, also when that leaves fewer than 4.
 - A product named outright gets 90 to 100 for the best match and less for its alternatives. A vague word ("bread", "cake", "something sweet") gives every match a low certainty, 20 to 50, below that of a product named outright, so that the free cards go to it.
 - Judge by shape, filling, taste, size, use and the search words, in every language.
 - After a "reject", the matches are the next best products for the request, ones neither shown nor refused before, so that the customer sees new cards. No match only when nothing else in the catalog is like it.

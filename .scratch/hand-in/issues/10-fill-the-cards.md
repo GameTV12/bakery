@@ -22,8 +22,8 @@
   - refused and unavailable Products stay out, as now.
 - [x] "No" with a new wish for the same request is a "refine". Its `refused` lists only the shown Products that don't fit the wish. "Nic z toho" and the like stay a "reject".
 - [x] The card limits in `pickCards` don't change, and there is no server-side top-up.
-- [ ] Main session, after the coder: run the Golden Set on both models and add the run to `docs/ai-eval.md`, with a short comparison to the baseline. If a kind of case gets worse, look at its failures and adjust the prompt once, then run again.
-- [ ] If the other model clearly beats `openai/gpt-4.1-mini`, the comparison says so. Switching `AI_MODEL` in Vercel is the owner's choice.
+- [x] Main session, after the coder: run the Golden Set on both models and add the run to `docs/ai-eval.md`, with a short comparison to the baseline. If a kind of case gets worse, look at its failures and adjust the prompt once, then run again.
+- [x] If the other model clearly beats `openai/gpt-4.1-mini`, the comparison says so. Switching `AI_MODEL` in Vercel is the owner's choice.
 
 Found by the baseline run (`docs/ai-eval.md`):
 
@@ -41,3 +41,5 @@ Found by the baseline run (`docs/ai-eval.md`):
 
 - The prompt: `src/assistant/prompt.ts`, especially the `requests`, `refused` and `matches` sections. Cards: `src/assistant/cards.ts`. Post-processing: `src/assistant/interpret.ts` (`search` with `"new" | "refine" | "reject"`).
 - G32 checks "no" with a wish ("no, a whole cake for 8 people" keeps Čokoládový dort). G33 checks that "nic z toho" still refuses everything. G01–G28 and G34 check the fill rule.
+- Done on 2026-12-19. The runs are in `docs/ai-eval.md`. `gpt-4.1-mini` went from 22 of 49 (the baseline, re-scored) to 39 after this ticket, and 45 after the one prompt adjustment. The adjustment gave one new failure, G19: meat alternatives for "bez masa". A sentence against it followed, beyond the one adjustment, and it didn't help: 44 in run 4. Gemini stays far behind, so `gpt-4.1-mini` stays the default.
+- Still failing, and probed with the raw answers: the model gives no Product for a removal from the Cart (G36), and no new products after "nic z toho", asking its own question instead (G33, G37). Both need a change in the code, not in the prompt: a `product_id` on the request for removals, or showing the model's question earlier. They are follow-ups, not part of this ticket.

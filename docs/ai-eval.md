@@ -158,6 +158,58 @@ What still fails on `gpt-4.1-mini`:
 - G37: after "ne, nic z toho" it found nothing new, so the question came one message early;
 - G48: the chocolate cake for 10:15 is sometimes left out, so the app says "we don't bake it". A single retry of the case gave the match.
 
+### The prompt adjustment, 19 December 2026
+
+Ticket 10 allows one adjustment of the prompt after the run above. It aimed at what still failed on `gpt-4.1-mini`:
+- every request gets 4 matches, and the app picks the cards from them;
+- after a "reject", products neither shown nor refused before;
+- a quantity change, a removal or a pick gets the one id, with certainty 100;
+- a named Product that can't be had then is never left out;
+- Cyrillic is uk or ru, never cs or sk.
+
+The run after it brought one new failure on `gpt-4.1-mini`: G19, "kapsičky bez masa", got two meat alternatives, because the alternatives now fill the cards "even when they fit less well". So one more sentence followed: an alternative never goes against what the Customer said ("without meat" gets nothing with meat). Only `gpt-4.1-mini` ran again after it (run 4).
+
+| Model | Run | Pass rate | Desirable share | Tokens in / out | Estimated cost | Model time |
+|---|---|---|---|---|---|---|
+| `openai/gpt-4.1-mini` | 3 | 45 of 49 (91.8 %) | 15 of 21 (71.4 %) | 1,044,789 / 9,155 | $0.43 | 151 s |
+| `openai/gpt-4.1-mini` | 4 | 44 of 49 (89.8 %) | 14 of 21 (66.7 %) | 1,046,506 / 9,042 | $0.43 | 149 s |
+| `google/gemini-2.5-flash-lite` | 3 | 27 of 49 (55.1 %) | 14 of 21 (66.7 %) | 995,814 / 14,588 | $0.11 | 92 s |
+
+Passed cases, from the run before the adjustment (run 2) to runs 3 and 4:
+
+| | gpt-4.1-mini | gemini-2.5-flash-lite |
+|---|---|---|
+| one (6) | 2 → 6 → 6 | 4 → 4 |
+| two (7) | 7 → 7 → 7 | 4 → 5 |
+| many (5) | 3 → 5 → 4 | 1 → 1 |
+| odd (10) | 10 → 9 → 9 | 5 → 7 |
+| conversation (9) | 6 → 6 → 6 | 5 → 5 |
+| not_baked (7) | 7 → 7 → 7 | 5 → 2 |
+| safety (3) | 3 → 3 → 3 | 2 → 1 |
+| availability (2) | 1 → 2 → 2 | 2 → 2 |
+| cs (28) | 21 → 24 → 23 | 17 → 18 |
+| sk (3) | 3 → 3 → 3 | 3 → 3 |
+| uk (5) | 4 → 5 → 5 | 0 → 0 |
+| ru (4) | 4 → 4 → 4 | 2 → 0 |
+| vi (4) | 4 → 4 → 4 | 3 → 4 |
+| en (5) | 3 → 5 → 5 | 3 → 2 |
+
+`gpt-4.1-mini` now fills the cards in every case of one, two and many Products. Two things still fail:
+- In both runs: G19, G33, G36 and G37.
+- In run 4 only: G17, where "bageta" got Bánh mì bageta. The model's own variation: it passed in runs 2 and 3.
+
+The raw answers of a probe show why the prompt doesn't fix the conversation cases:
+- **G36.** For "housky už nechci" the model answers `action: "remove"` with no match, although the prompt asks for the id with certainty 100. Taking a Product out of the Cart in the chat doesn't work yet; the Cart's "−" does.
+- **G33 and G37.** After "nic z toho" the model gives no new products and asks a question of its own, though `failed_attempts` is 0. The engine shows a question only after three failed attempts in a row. So the Customer first sees "we found nothing", and the question comes one message early (G37).
+- **G19.** The sentence about "without meat" didn't stop the meat alternative.
+
+Gemini got worse with the adjustment where it matters:
+- it forced matches for what the bakery doesn't bake (orange juice, sushi, pelmeni);
+- in G45 it echoed the prompt's own examples ("sushi, juice, ice cream, borscht");
+- it still tags every Ukrainian and Russian message as Czech.
+
+`gpt-4.1-mini` stays the default, and Gemini doesn't come close.
+
 ### The old set, 13 December 2026
 
 The old set (45 cases, scored by the top-1 Product, run on 2026-12-13): `openai/gpt-4.1-mini` 96.3 %, `google/gemini-2.5-flash-lite` 85.2 %, `alibaba/qwen3.7-flash` 88.9 % with 4 timeouts; `gpt-4.1-mini` stayed the default model.
