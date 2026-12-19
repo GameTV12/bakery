@@ -26,8 +26,16 @@ Define these as Tailwind v4 theme colours in `src/app/globals.css` and use them 
 | `soft` | `#F5E6DA` | Selected chips, panel headers, nav hover |
 | `soft-ink` | `#8A3D1E` | Text on `soft`, Category labels |
 | `fresh` | `#5B7A4A` | "Earliest pickup" line |
+| `tint-picked-up` | `#E6F2E0` | Card of a picked-up Reservation (Vyzvednuto): light green |
+| `tint-cancelled` | `#FBE6E3` | Card of a Cancelled Reservation (Zrušeno): light red |
+| `tint-confirmed` | `#E3EEF9` | Card of a confirmed Reservation (Potvrzeno): light blue |
+| `tint-confirmed-ink` | `#1F5FA8` | The "Potvrzeno" label on `tint-confirmed` |
+| `tint-pending` | `#FBF1CF` | Card of a pending Reservation (Čeká na potvrzení): light yellow |
+| `tint-no-show` | `#EEECEA` | Card of a No-show (Nevyzvednuto): light grey |
 
 Text on `accent` is white.
+
+**Status tints.** They are used only for a Reservation's whole card on the Staff desk (`/staff`) and on the Packing List (`/staff/baleni`, which shows only open Reservations, so yellow and blue). The status word stays on the card, and a closed card is not dimmed. `src/reservations/status-tint.ts` maps a status to its tint, and each card carries `data-status`. `ink` and `muted` text on every tint, and `tint-confirmed-ink` on `tint-confirmed`, keep a contrast of at least 4.5:1 (checked by `src/reservations/status-tint.test.ts`). Nothing else uses these colours: the decline and refund buttons keep their red.
 
 ## 3. Typography
 

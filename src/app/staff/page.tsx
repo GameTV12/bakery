@@ -8,6 +8,7 @@ import { formatPhone } from "@/lib/phone";
 import { getServices } from "@/lib/services";
 import { type DeskReservation, listDay } from "@/reservations/desk";
 import { isOpen } from "@/reservations/status";
+import { statusTint } from "@/reservations/status-tint";
 import { StaffDayNav } from "@/components/staff-day-nav";
 import { StaffHeader } from "@/components/staff-header";
 import { StaffItems } from "@/components/staff-items";
@@ -43,17 +44,15 @@ export default async function DeskPage({ searchParams }: { searchParams: Promise
 
   // A plain function, not a component: it is called while this page renders.
   function reservationCard(r: DeskReservation) {
-    const closed = r.status === "cancelled" || r.status === "no_show";
+    const tint = statusTint(r.status);
     return (
-      <li
-        key={r.id}
-        data-testid="reservation"
-        className={`rounded-xl border border-line bg-card p-4 ${closed ? "opacity-70" : ""}`}
-      >
+      <li key={r.id} data-testid="reservation" data-status={r.status} className={`rounded-xl border border-line p-4 ${tint.card}`}>
         <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
           <p className="text-2xl font-bold text-ink">{pickupTimeLabel(r.pickupTime)}</p>
           <p>
-            <strong data-testid="status">{tStatus(STATUS_LABEL[r.status])}</strong>
+            <strong data-testid="status" className={tint.label}>
+              {tStatus(STATUS_LABEL[r.status])}
+            </strong>
             <span className="text-muted">
               {" · "}
               {t(CHANNEL_LABEL[r.channel])}

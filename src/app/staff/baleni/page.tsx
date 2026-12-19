@@ -8,6 +8,7 @@ import { STATUS_LABEL } from "@/i18n/reservation-status";
 import { now, pragueDate } from "@/lib/clock";
 import { getServices } from "@/lib/services";
 import { packingList } from "@/reservations/desk";
+import { statusTint } from "@/reservations/status-tint";
 import { requireStaff } from "@/staff/guard";
 import { packingPath, parseDay } from "@/staff/paths";
 
@@ -53,7 +54,12 @@ export default async function PackingPage({ searchParams }: { searchParams: Prom
               </h2>
               <ul className="space-y-2">
                 {reservations.map((r) => (
-                  <li key={r.id} data-testid="packing-reservation" className="rounded-xl border border-line bg-card p-3">
+                  <li
+                    key={r.id}
+                    data-testid="packing-reservation"
+                    data-status={r.status}
+                    className={`rounded-xl border border-line p-3 ${statusTint(r.status).card}`}
+                  >
                     <p className="flex flex-wrap items-baseline justify-between gap-x-4">
                       <span>
                         <strong className="text-lg">{pickupTimeLabel(r.pickupTime)}</strong>
@@ -63,7 +69,7 @@ export default async function PackingPage({ searchParams }: { searchParams: Prom
                       <span className="text-muted">
                         {tStaff("code", { code: r.pickupCode })}
                         {" · "}
-                        {tStatus(STATUS_LABEL[r.status])}
+                        <span className={statusTint(r.status).label}>{tStatus(STATUS_LABEL[r.status])}</span>
                       </span>
                     </p>
                     <ul className="mt-1">

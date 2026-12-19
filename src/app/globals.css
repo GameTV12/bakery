@@ -13,6 +13,14 @@
   --color-soft-ink: #8a3d1e;
   --color-fresh: #5b7a4a;
 
+  /* The tint of a Reservation's card by its status, and the blue of the Potvrzeno label (src/reservations/status-tint.ts). */
+  --color-tint-picked-up: #e6f2e0;
+  --color-tint-cancelled: #fbe6e3;
+  --color-tint-confirmed: #e3eef9;
+  --color-tint-confirmed-ink: #1f5fa8;
+  --color-tint-pending: #fbf1cf;
+  --color-tint-no-show: #eeecea;
+
   --shadow-float: 0 8px 24px rgba(60, 30, 10, 0.12);
 
   /* The fonts are loaded by next/font in src/app/layout.tsx, which sets these two variables on <html>. */
