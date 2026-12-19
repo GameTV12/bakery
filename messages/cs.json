@@ -423,6 +423,7 @@
   },
   "Footer": {
     "demo": "Bakery8 – fiktivní pekárna, demo. Nezadávejte skutečné údaje.",
+    "demoReset": "Ukázková data se každou noc vracejí do výchozího stavu.",
     "staff": "Pro personál",
     "photos": "Zdroje fotografií"
   },

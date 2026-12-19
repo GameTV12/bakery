@@ -377,9 +377,15 @@ else
 fi
 
 # ── Stage 3: Local secrets ────────────────────────────────────────────────
-if begin_stage "Local secrets" BETTER_AUTH_SECRET; then
-  say "Generating the secret that needs no account (64 hex characters)."
+if begin_stage "Local secrets" BETTER_AUTH_SECRET CRON_SECRET; then
+  say "Generating the secrets that need no account (64 hex characters each)."
   has_value BETTER_AUTH_SECRET || write_env BETTER_AUTH_SECRET "$(random_hex)"
+  if ! has_value CRON_SECRET; then
+    write_env CRON_SECRET "$(random_hex)"
+    say "CRON_SECRET protects the nightly reset of the demo (GET /api/cron/reset)."
+    say "By hand you would make one with: openssl rand -hex 32"
+    warn "Set the same CRON_SECRET in Vercel too (the last step lists it). Vercel Cron sends it as a Bearer token."
+  fi
 fi
 
 # ── Stage 4: Vercel AI Gateway ────────────────────────────────────────────
@@ -500,6 +506,8 @@ say "    surrounding single quotes), for Production, and for Preview if you want
 step "Or, from this folder: vercel env add NAME production   (it asks for the value)."
 note "If the form offers to import a .env file, or accepts one pasted into the Name field,"
 note "you can use that instead; then open one variable and check its value has no quotes around it."
+step "Check that CRON_SECRET is among them: without it in Vercel the nightly reset of the demo"
+say "    refuses to run. A changed secret takes effect after the next deployment."
 step "Skip VERCEL_OIDC_TOKEN if it is in .env.local (vercel link adds it): Vercel sets it on"
 say "    deployments by itself."
 step "Redeploy: environment variable changes only apply to new deployments, and"

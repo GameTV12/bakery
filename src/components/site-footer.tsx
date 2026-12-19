@@ -12,7 +12,9 @@ export async function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-line text-[13px] text-muted">
       <div className="mx-auto flex max-w-7xl flex-col gap-2 px-4 py-6 md:flex-row md:items-center md:justify-between md:px-7">
-        <p>{t("demo")}</p>
+        <p>
+          {t("demo")} {t("demoReset")}
+        </p>
         <nav className="flex gap-4">
           <Link href={PHOTO_CREDITS_PATH} className={LINK}>
             {t("photos")}

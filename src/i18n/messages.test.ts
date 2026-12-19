@@ -86,3 +86,13 @@ describe("the message files", () => {
     expect(localeProblems(locale, cs, FILES[locale])).toEqual([]);
   });
 });
+
+describe("the footer's demo note", () => {
+  it.each(LOCALES)("says in %s that the data return to their starting state every night", (locale) => {
+    expect(FILES[locale].Footer.demoReset.trim()).not.toBe("");
+  });
+
+  it("is the Czech sentence first", () => {
+    expect(cs.Footer.demoReset).toBe("Ukázková data se každou noc vracejí do výchozího stavu.");
+  });
+});

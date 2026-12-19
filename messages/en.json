@@ -423,6 +423,7 @@
   },
   "Footer": {
     "demo": "Bakery8 – a fictional bakery, demo. Do not enter real data.",
+    "demoReset": "The sample data returns to its starting state every night.",
     "staff": "For staff",
     "photos": "Photo credits"
   },

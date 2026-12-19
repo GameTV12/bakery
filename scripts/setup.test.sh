@@ -17,6 +17,7 @@ REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 # The keys later tickets rely on, in wizard order.
 EXPECTED_KEYS="PRODUCTION_URL
 BETTER_AUTH_SECRET
+CRON_SECRET
 AI_GATEWAY_API_KEY
 DATABASE_URL
 NEXT_PUBLIC_TURNSTILE_SITE_KEY
@@ -161,6 +162,31 @@ test_fresh_run_generates_a_hex_secret_that_differs_between_sandboxes() {
   run_setup "$SB/in"
   b_auth=$(env_value BETTER_AUTH_SECRET)
   [[ "$a_auth" != "$b_auth" ]] || fail "two fresh sandboxes got the same secret"
+}
+
+test_cron_secret_is_generated_like_the_auth_secret_and_the_wizard_says_to_set_it_in_vercel() {
+  local a_cron b_cron
+  new_sandbox; answers "$SB/in" ""
+  run_setup "$SB/in"
+  assert_eq "$RC" 0 "exit code" || return 1
+  a_cron=$(env_value CRON_SECRET)
+  assert_match "$a_cron" '^[0-9a-f]{64}$' "CRON_SECRET" || return 1
+  [[ "$a_cron" != "$(env_value BETTER_AUTH_SECRET)" ]] || { fail "CRON_SECRET equals BETTER_AUTH_SECRET"; return 1; }
+  assert_out_contains "CRON_SECRET" || return 1
+  assert_out_contains "Set the same CRON_SECRET in Vercel" || return 1
+  new_sandbox; answers "$SB/in" ""
+  run_setup "$SB/in"
+  b_cron=$(env_value CRON_SECRET)
+  [[ "$a_cron" != "$b_cron" ]] || fail "two fresh sandboxes got the same CRON_SECRET"
+}
+
+test_rerun_adds_only_cron_secret_when_the_rest_is_set() {
+  configured_sandbox; without_keys CRON_SECRET
+  answers "$SB/in" ""
+  run_setup "$SB/in"
+  assert_eq "$RC" 0 "exit code" || return 1
+  assert_match "$(env_value CRON_SECRET)" '^[0-9a-f]{64}$' "CRON_SECRET" || return 1
+  assert_eq "$(env_value BETTER_AUTH_SECRET)" "value-BETTER_AUTH_SECRET" "BETTER_AUTH_SECRET changed" || return 1
 }
 
 test_signed_out_and_unlinked_runs_vercel_login_and_link() {
