@@ -68,6 +68,8 @@ export type Turn = {
   unmet: UnmetRequest[];
   /** The language of the app's own sentences (notices, the default question): the Customer's, or the page's. */
   locale: Locale;
+  /** The language the model reported for the message, cleaned like `UnmetRequest.language`: Slovak stays "sk". The page's when none. */
+  language: string;
   conversation: Conversation;
 };
 
@@ -177,6 +179,7 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
     question: null,
     unmet: [],
     locale: input.locale,
+    language: input.locale,
     conversation,
   });
 
@@ -205,7 +208,8 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
   const result = interpretAnswer(answer, { text, catalog: input.catalog, carts: input.carts, requests: conversation.requests, room });
   const reply = answer.reply.trim().slice(0, REPLY_MAX);
   const locale = languageOf(answer.language, input.locale);
-  const unmet = newMisses(result.notFound, result.requests, conversation.requests, languageTag(answer.language, input.locale));
+  const language = languageTag(answer.language, input.locale);
+  const unmet = newMisses(result.notFound, result.requests, conversation.requests, language);
 
   // Failed attempts, in a row. Only searches count; a message without one leaves the counter alone.
   const failedNow = (result.refusedShown ? 1 : 0) + (result.missed.length > 0 ? 1 : 0);
@@ -247,6 +251,7 @@ export async function answerMessage(model: Model, input: AssistantInput): Promis
     question,
     unmet,
     locale,
+    language,
     conversation: {
       requests,
       messages,

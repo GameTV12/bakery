@@ -114,7 +114,7 @@ The assistant (ticket 11) is `src/assistant/`: an engine that is pure apart from
 
 The model is never real in any of these. The eval set (ticket 12) is what measures real answers.
 
-The eval set (`src/eval/`, `scripts/ai-eval.mts`, see [ai-eval.md](ai-eval.md)) is outside `npm test` and CI because it calls real models and spends Gateway credit; only its cases and its scoring have unit tests, with canned answers.
+The eval set (`src/eval/`, `scripts/ai-eval.mts`, see [ai-eval.md](ai-eval.md)) is outside `npm test` and CI because it calls real models and spends Gateway credit; only its cases (compared with the Golden Set document), its scoring (with canned answers) and its runner (with the fake model, on the seeded demo) have tests.
 
 ### Phone entry
 

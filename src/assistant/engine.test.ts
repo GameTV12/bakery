@@ -393,7 +393,7 @@ describe("when the model cannot answer", () => {
 
     const turn = await talk.say("Jmenuji se Jana, chci rohlík");
 
-    expect(turn).toEqual({ kind: "overloaded", reply: OVERLOADED, cards: [], notices: [], question: null, unmet: [], locale: "cs", conversation: history });
+    expect(turn).toEqual({ kind: "overloaded", reply: OVERLOADED, cards: [], notices: [], question: null, unmet: [], locale: "cs", language: "cs", conversation: history });
     // One line, and it never has the Customer's text.
     expect(log.mock.calls.length).toBeLessThanOrEqual(1);
     expect(JSON.stringify(log.mock.calls)).not.toContain("Jana");
@@ -1220,6 +1220,25 @@ describe("the language of the app's own sentences", () => {
     const turn = await chat(scripted(new Error("down")), { locale: "en" }).say("pizza");
 
     expect(turn).toMatchObject({ kind: "overloaded", locale: "en" });
+    vi.restoreAllMocks();
+  });
+
+  it("reports the model's own language tag, cleaned like the owner's list: Slovak stays Slovak, though the locale reads Czech", async () => {
+    const tagOf = async (language: string, pageLocale: "cs" | "en" = "cs") =>
+      chat(scripted({ language, requests: [request(1, "new", "pizza")] }), { locale: pageLocale }).say("pizza");
+
+    expect(await tagOf("sk")).toMatchObject({ language: "sk", locale: "cs" });
+    expect(await tagOf(" UK ")).toMatchObject({ language: "uk", locale: "uk" });
+    expect((await tagOf("cs-CZ-x-lon")).language).toBe("cs-cz-x-");
+    expect((await tagOf("", "en")).language).toBe("en");
+  });
+
+  it("reports the page's language when the model is overloaded", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+
+    const turn = await chat(scripted(new Error("down")), { locale: "en" }).say("pizza");
+
+    expect(turn).toMatchObject({ kind: "overloaded", language: "en" });
     vi.restoreAllMocks();
   });
 });

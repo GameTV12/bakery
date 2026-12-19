@@ -1,77 +1,46 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { gateway } from "ai";
 import { closeDb, getDb } from "../src/db/client";
-import { loadAvailabilityInput } from "../src/db/availability";
-import { products } from "../src/db/schema";
 import { seedDemo } from "../src/db/seed";
-import { loadAssistantCatalog } from "../src/assistant/catalog";
 import { emptyConversation } from "../src/assistant/conversation";
-import { answerMessage, type Turn } from "../src/assistant/engine";
 import { buildAssistantCall } from "../src/assistant/prompt";
 import { EVAL_CASES } from "../src/eval/cases";
-import { type CallSpend, type EvalRow, type Failure, formatMarkdown, scoreCase, summarize } from "../src/eval/score";
+import { GatewayRefused, loadEvalWorld, MESSAGE_TIMEOUT_MS, runCase, statusOf } from "../src/eval/run";
+import { type CaseRun, formatReport, scoreCase } from "../src/eval/score";
 import { estimateCostUsd } from "../src/insights/usage";
 import { setNow } from "../src/lib/clock";
-import { createGatewayModel, type Model } from "../src/lib/model";
+import { createGatewayModel, DEFAULT_MODEL_ID } from "../src/lib/model";
 import { E2E_FIXED_NOW, EVAL_DATABASE_URL, ensureDatabase, migrateDatabase, resetDatabase } from "../tests/support/database";
 
-// Run through `npm run eval:ai` (the set) or `npm run eval:ai -- --burst [model]` (the free-tier limits).
-// It calls real models through the Vercel AI Gateway and spends credit, so it is not part of `npm test` or CI.
+// Run through `npm run eval:ai` (the Golden Set) or `npm run eval:ai -- --burst` (the free-tier limits).
+// It calls a real model through the Vercel AI Gateway and spends credit, so it is not part of `npm test` or CI.
 // It never touches the app's database: it seeds the demo into its own, EVAL_DATABASE_URL (default: the Docker test
 // server's bakery_eval_test, see `npm run test:db`), with the clock fixed at the e2e instant.
-// Options: --models a,b  the models to compare;  --pause-ms N  the pause before every request of the set (default 13000:
-// the free tier allows 5 requests per minute per model, so 429s would lower the accuracy);  --burst [model]  send 10
-// real-size requests, one every 6 seconds.
+// One model per run: AI_MODEL, as the app reads it (default: the app's own, see src/lib/model.ts). To compare models,
+// run it once for each: `AI_MODEL=google/gemini-2.5-flash-lite npm run eval:ai`.
+// Each of the 49 cases of .scratch/hand-in/golden-set.md starts from an empty conversation with its own Cart, and every
+// message gets 60 s. The answers are scored by code (src/eval/score.ts) and the Markdown report is printed, to paste
+// into docs/ai-eval.md. Every answer is kept in eval-results/<timestamp>.json.
+// Options: --pause-ms N  the pause before every message (default 13000: the free tier allows 5 requests per minute per
+// model, so 429s would fail cases);  --burst  send 10 real-size requests, one every 6 seconds, on the model of the run.
 
-const DEFAULT_MODELS = ["openai/gpt-4.1-mini", "google/gemini-2.5-flash-lite", "alibaba/qwen3.7-flash"];
 const BURST_REQUESTS = 10;
 const BURST_GAP_MS = 6_000;
 const DEFAULT_PAUSE_MS = 13_000;
 
-/** The Gateway refused the key or the team (401 or 403): nothing else in this run can work. */
-class GatewayRefused extends Error {
-  constructor(readonly status: number) {
-    super(
-      `The AI Gateway refused the request (HTTP ${status}). The Vercel team needs a card on file for the free credits ` +
-        `(it is not charged, and never buy credits), or set AI_GATEWAY_API_KEY in .env.local. Nothing was run.`,
-    );
-  }
-}
-
-/** The HTTP status of a failed model call, looking through the SDK's wrappers (a RetryError keeps the last error). */
-function statusOf(error: unknown): number | null {
-  const seen = new Set<unknown>();
-  for (let e: unknown = error; e && typeof e === "object" && !seen.has(e); ) {
-    seen.add(e);
-    const { statusCode, lastError, cause, name } = e as { statusCode?: unknown; lastError?: unknown; cause?: unknown; name?: unknown };
-    if (typeof statusCode === "number") return statusCode;
-    // The AI SDK replaces a 401 of the Gateway with a plain error of this name and no status.
-    if (name === "GatewayAuthenticationError") return 401;
-    e = lastError ?? cause;
-  }
-  return null;
-}
+/** What model calls cost: the tokens and the time, summed over the calls of a case or a burst request. */
+type CallSpend = { inputTokens: number | null; outputTokens: number | null; latencyMs: number };
 
 const refusal = (error: unknown): GatewayRefused | null => {
   const status = statusOf(error);
   return status === 401 || status === 403 ? new GatewayRefused(status) : null;
 };
 
-function parseArgs(argv: string[]): { models: string[]; burst: string | null; pauseMs: number } {
-  /** undefined: the flag is absent; null: present without a value. */
-  const valueOf = (flag: string): string | null | undefined => {
-    const at = argv.indexOf(flag);
-    if (at < 0) return undefined;
-    const next = argv[at + 1];
-    return next && !next.startsWith("--") ? next : null;
-  };
-  const modelsArg = valueOf("--models");
-  const models = modelsArg ? modelsArg.split(",").map((m) => m.trim()).filter(Boolean) : DEFAULT_MODELS;
-  const burstArg = valueOf("--burst");
-  const burst = burstArg === undefined ? null : (burstArg ?? models[0]);
-  const pauseArg = valueOf("--pause-ms");
-  const pauseMs = pauseArg && Number.isFinite(Number(pauseArg)) && Number(pauseArg) >= 0 ? Number(pauseArg) : DEFAULT_PAUSE_MS;
-  return { models, burst, pauseMs };
+function parseArgs(argv: string[]): { burst: boolean; pauseMs: number } {
+  const pauseAt = argv.indexOf("--pause-ms");
+  const pauseArg = pauseAt < 0 ? undefined : argv[pauseAt + 1];
+  const pauseMs = pauseArg !== undefined && Number.isFinite(Number(pauseArg)) && Number(pauseArg) >= 0 ? Number(pauseArg) : DEFAULT_PAUSE_MS;
+  return { burst: argv.includes("--burst"), pauseMs };
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -95,71 +64,51 @@ async function prepare() {
   setNow(E2E_FIXED_NOW);
   const db = getDb();
   await seedDemo(db);
-  const catalog = await loadAssistantCatalog(db);
-  const availability = await loadAvailabilityInput(db, new Date(E2E_FIXED_NOW));
-  const slugById = new Map((await db.select({ id: products.id, slug: products.slug }).from(products)).map((p) => [p.id, p.slug]));
-  return { catalog, availability, slugById };
+  return loadEvalWorld(db, new Date(E2E_FIXED_NOW));
 }
 
-async function runEval(models: string[], pauseMs: number): Promise<void> {
-  const { catalog, availability, slugById } = await prepare();
-  const rows: EvalRow[] = [];
-  /** For the raw JSON only: what the engine answered in the last turn of each case, to debug a row by hand. */
-  const answers: { caseId: string; model: string; kind: string; reply: string; cards: { slug: string; phrase: string }[]; notices: string[] }[] = [];
+async function runEval(modelId: string, pauseMs: number): Promise<void> {
+  const world = await prepare();
+  const spent = { calls: 0, inputTokens: 0, outputTokens: 0, latencyMs: 0 };
+  const model = createGatewayModel({
+    model: modelId,
+    timeoutMs: MESSAGE_TIMEOUT_MS,
+    onCall: (log) => {
+      spent.calls += 1;
+      spent.inputTokens += log.inputTokens ?? 0;
+      spent.outputTokens += log.outputTokens ?? 0;
+      spent.latencyMs += log.latencyMs;
+    },
+  });
+
+  const runs: CaseRun[] = [];
   let first = true;
-
-  for (const modelId of models) {
-    for (const evalCase of EVAL_CASES) {
-      const spent: CallSpend & { calls: number } = { calls: 0, inputTokens: 0, outputTokens: 0, latencyMs: 0 };
-      let failure: unknown = null;
-      const real = createGatewayModel({
-        model: modelId,
-        onCall: (log) => {
-          spent.calls += 1;
-          spent.inputTokens = (spent.inputTokens ?? 0) + (log.inputTokens ?? 0);
-          spent.outputTokens = (spent.outputTokens ?? 0) + (log.outputTokens ?? 0);
-          spent.latencyMs += log.latencyMs;
-        },
-      });
-      // The engine turns a failed call into an "overloaded" turn and drops the error: keep it, to tell a refusal and a 429.
-      const model: Model = {
-        async generate(call) {
-          try {
-            return await real.generate(call);
-          } catch (error) {
-            failure = error;
-            throw error;
-          }
-        },
-      };
-
-      let conversation = emptyConversation();
-      let last: Turn | null = null;
-      for (const text of evalCase.messages) {
-        // A pause before every request: the free tier allows 5 requests per minute per model, and a 429 would lower the accuracy.
-        if (!first) await sleep(pauseMs);
-        first = false;
-        failure = null;
-        last = await answerMessage(model, { text, locale: "cs", conversation, carts: [], catalog, availability });
-        conversation = last.conversation;
-        const refused = refusal(failure);
-        if (refused) throw refused;
-      }
-      if (!last) continue;
-
-      const cards = last.cards.map((card) => ({ slug: slugById.get(card.product.id) ?? `#${card.product.id}`, phrase: card.phrase }));
-      const hits = scoreCase(evalCase.expected, { kind: last.kind, cards, notices: last.notices });
-      const failed: Failure | null = last.kind === "overloaded" ? (statusOf(failure) === 429 ? "rate_limited" : "other") : null;
-      rows.push({ caseId: evalCase.id, model: modelId, language: evalCase.language, hits, ...spent, failure: failed });
-      answers.push({ caseId: evalCase.id, model: modelId, kind: last.kind, reply: last.reply, cards, notices: last.notices.map((notice) => notice.kind) });
-      const mark = hits.every((hit) => hit.top1) ? "top-1" : hits.some((hit) => hit.top4) ? "top-4" : "miss";
-      console.log(`${modelId}  ${evalCase.id}  ${mark}  ${spent.latencyMs} ms${failed ? `  (${failed})` : ""}`);
-    }
+  for (const evalCase of EVAL_CASES) {
+    const before = { ...spent };
+    // A pause before every message: the free tier allows 5 requests per minute per model, and a 429 would fail the case.
+    const pause = async () => {
+      if (!first) await sleep(pauseMs);
+      first = false;
+    };
+    const { answers, error } = await runCase(model, evalCase, world, { pause });
+    const run: CaseRun = {
+      answers,
+      error,
+      calls: spent.calls - before.calls,
+      inputTokens: spent.inputTokens - before.inputTokens,
+      outputTokens: spent.outputTokens - before.outputTokens,
+      latencyMs: spent.latencyMs - before.latencyMs,
+    };
+    runs.push(run);
+    const result = scoreCase(evalCase, run);
+    console.log(`${evalCase.id}  ${result.passed ? "pass" : "FAIL"}  ${run.latencyMs} ms${error ? `  (${error})` : ""}`);
   }
 
-  const summary = summarize(rows);
-  console.log(`\n${formatMarkdown(summary)}`);
-  console.log(`Raw rows: ${writeResults(stamp(), { at: new Date().toISOString(), models, pauseMs, rows, answers, summary })}`);
+  const date = new Date().toISOString().slice(0, 10);
+  const report = formatReport({ model: modelId, date, cases: EVAL_CASES, runs });
+  console.log(`\n${report}`);
+  const raw = { at: new Date().toISOString(), model: modelId, pauseMs, runs: EVAL_CASES.map((evalCase, index) => ({ caseId: evalCase.id, messages: evalCase.messages, ...runs[index] })), report };
+  console.log(`Raw answers: ${writeResults(stamp(), raw)}`);
 }
 
 type BurstResult = {
@@ -253,10 +202,11 @@ async function runBurst(modelId: string): Promise<void> {
   console.log(`Raw results: ${writeResults(`burst-${stamp()}`, { at: new Date().toISOString(), model: modelId, creditsBefore, creditsAfter, creditUsed: used, estimatedCostUsd: estimated, results })}`);
 }
 
-const { models, burst, pauseMs } = parseArgs(process.argv.slice(2));
+const { burst, pauseMs } = parseArgs(process.argv.slice(2));
+const modelId = process.env.AI_MODEL || DEFAULT_MODEL_ID;
 try {
-  if (burst) await runBurst(burst);
-  else await runEval(models, pauseMs);
+  if (burst) await runBurst(modelId);
+  else await runEval(modelId, pauseMs);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exitCode = 1;
