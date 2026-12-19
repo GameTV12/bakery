@@ -25,11 +25,16 @@ describe("the matches rules", () => {
     expect(text).not.toContain("Only one when the customer used the product's name");
   });
 
-  it("fills the cards: the best match, then the nearest alternatives, 4 for one or two requests, 10 for three or more, at most 5 each", () => {
-    expect(matches).toContain("the best match first, then the nearest alternatives");
-    expect(matches).toContain("4 in all for one or two requests");
-    expect(matches).toContain("10 in all for three or more");
+  it("fills the cards: 4 matches for every request, the best first and the three nearest alternatives, fewer only in the exceptions, at most 5 each", () => {
+    expect(matches).toContain("Give 4 matches for every request, also for a product named outright");
+    expect(matches).toContain("the best match first, then the three nearest alternatives");
+    expect(matches).toContain("give fewer only in the cases below");
     expect(matches).toContain("at most 5 per request");
+    expect(matches).not.toContain("4 in all for one or two requests");
+  });
+
+  it("after a reject, gives the next best products, neither shown nor refused before", () => {
+    expect(matches).toMatch(/After a "reject".*neither shown nor refused before/);
   });
 
   it("gives a vague word a low certainty on every match, below a product named outright", () => {
@@ -41,7 +46,9 @@ describe("the matches rules", () => {
     expect(matches).toMatch(/quantity.*remove.*one of the cards.*exactly that product/i);
     expect(matches).toContain("No match at all when the bakery bakes nothing like it");
     expect(matches).toContain("Never give a product that the customer refused");
-    expect(matches).toMatch(/not_available.*names.*give it/);
+    expect(matches).toContain("certainty 100");
+    expect(matches).toContain("Without that match the app can change nothing");
+    expect(matches).toMatch(/names stays a match also when it is in not_available: never leave it out/);
   });
 });
 
@@ -64,6 +71,13 @@ describe("the answer's other rules", () => {
     expect(language).toContain("last message alone");
     expect(language).toMatch(/catalog.*state.*earlier messages.*not the customer's words/);
     expect(language).toMatch(/reply and the question.*in it/);
+  });
+
+  it("a message in Cyrillic is uk or ru, never cs or sk, and the letters that tell Ukrainian apart are named", () => {
+    const language = section("language:", "matches:");
+    expect(language).toContain("A message in Cyrillic is uk or ru, never cs or sk");
+    // The Cyrillic letters U+0456, U+0457, U+0454 and U+0491, not the Latin i, i, e and g that look like them.
+    expect(language).toContain("\u0456, \u0457, \u0454 and \u0491 are Ukrainian");
   });
 
   it("every food or drink asked for or asked about gets a request, also what the bakery does not sell", () => {
