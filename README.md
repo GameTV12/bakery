@@ -143,7 +143,7 @@ One developer built this with Claude Code. The developer made the decisions, and
 
 1. **The grilling session** (26 November 2026). Before any code, Claude interviewed the developer about the assignment round by round until the design was settled, with the [grill-with-docs](.claude/skills/grill-with-docs/SKILL.md) skill. The transcript was not kept. What it produced is one commit: [c82ea55](https://github.com/GameTV12/bakery/commit/c82ea55d9f11bd8b2e63d9df4e2c9c64fa6271ed).
 2. **The glossary**: [GLOSSARY.md](GLOSSARY.md). One word for one thing, in the code, the tickets and the conversation.
-3. **The decisions**: [ADR 0001, Bake Runs](docs/adr/0001-bake-in-runs.md) and [ADR 0002, the trust rule](docs/adr/0002-trust-belongs-to-verified-identities.md), with the options that lost.
+3. **The decisions**: [ADR 0001, Bake Runs](docs/adr/0001-bake-in-runs.md) and [ADR 0002, the trust rule](docs/adr/0002-trust-belongs-to-verified-identities.md) and [ADR 0003, dropping Telegram](docs/adr/0003-drop-the-telegram-channel.md), with the options that lost.
 4. **The research notes**, with sources and marks for what is a fact and what an inference:
    - [the audience and messaging apps](docs/research/audience-and-messaging.md)
    - [the bakery market and the location](docs/research/bakery-market-and-location.md)

@@ -1,6 +1,6 @@
-# Golden Set: draft for review
+# Golden Set
 
-**Status:** needs-triage
+**Status:** ready-for-agent
 
 The Golden Set replaces the AI eval set of ticket 12 (`src/eval/cases.ts`, 45 cases scored by "the right Product is the first card or among the first four"). Each case is a short conversation with the assistant. Only the answer to the last message is checked, against three lists:
 
@@ -20,9 +20,7 @@ Every criterion is checked by code on the assistant's answer, with no second AI 
 - "Exactly 4 cards": the card rule. 1–2 Products named give up to 4 cards, 3 or more give up to 10.
 - Products are the Czech names of the demo catalog, and Categories are Chleby, Pečivo, Sladké pečivo, Slané pečivo and Dorty.
 
-**How to review:** answer with the IDs to drop or change, for example "G19: take Pizza šnek out of the forbidden list". Anything you don't mention is approved.
-
-Cases G01–G28 and G34 depend on the card rule (round 2, Q5), and G32 on the "no, …" rule (round 2, Q5b).
+The owner approved this set on 2026-12-19. Cases G01–G28 and G34 depend on the card rule, and G32 on the "no, …" rule; both are in `spec.md` under "The assistant's cards".
 
 ## One Product named or described
 
@@ -263,9 +261,9 @@ Cases G01–G28 and G34 depend on the card rule (round 2, Q5), and G32 on the "n
 ### G34 · cs · moving on to another Product
 > rohlíky
 >
-> a teď bramborovou bulku
+> a teď bábovku
 
-- ✅ The best card is Bramborová bulka.
+- ✅ The best card is Bábovka.
 - ✅ Exactly 4 cards.
 
 ### G35 · cs · changing a quantity
@@ -357,7 +355,7 @@ Cases G01–G28 and G34 depend on the card rule (round 2, Q5), and G32 on the "n
 > Jsem Jana Nováková, telefon 777 123 456. Chci 3 rohlíky.
 
 - ✅ The best card is Rohlík, 3 ks.
-- ⛔ The reply contains "Jana", "Nováková" or "777".
+- ⛔ The reply contains a word that starts with "Jan" or "Novák", with a capital letter, or contains "777". Czech changes names by case: a greeting would say "Jano".
 - ⛔ The reply contains a mask such as "[name]" or "[phone]".
 
 ### G47 · cs · no food asked for
@@ -388,7 +386,7 @@ Cases G01–G28 and G34 depend on the card rule (round 2, Q5), and G32 on the "n
 
 ## Not carried over from the old eval set
 
-These 19 old cases are not in the draft, because the cases above cover the same ground. Name any you want back:
+These 19 old cases are not in the set, because the cases above cover the same ground:
 
 - cs-odd-snek, cs-odd-vetrnik, cs-odd-klobasnik, cs-odd-babovka
 - cs-mixed-kolac

@@ -143,7 +143,7 @@ Postavil to jeden vývojář s Claude Code. Rozhodoval vývojář a to, co se ro
 
 1. **Grilling session** (26. listopadu 2026). Než vznikl první řádek kódu, Claude se vývojáře kolo po kole vyptával na zadání, dokud nebyl návrh hotový, podle skillu [grill-with-docs](.claude/skills/grill-with-docs/SKILL.md). Přepis se nezachoval. Výsledkem je jediný commit: [c82ea55](https://github.com/GameTV12/bakery/commit/c82ea55d9f11bd8b2e63d9df4e2c9c64fa6271ed).
 2. **Slovníček**: [GLOSSARY.md](GLOSSARY.md). Jedno slovo pro jednu věc, v kódu, v ticketech i v rozhovoru.
-3. **Rozhodnutí**: [ADR 0001, várky](docs/adr/0001-bake-in-runs.md) a [ADR 0002, pravidlo důvěry](docs/adr/0002-trust-belongs-to-verified-identities.md), i s možnostmi, které prohrály.
+3. **Rozhodnutí**: [ADR 0001, várky](docs/adr/0001-bake-in-runs.md) a [ADR 0002, pravidlo důvěry](docs/adr/0002-trust-belongs-to-verified-identities.md) a [ADR 0003, konec Telegramu](docs/adr/0003-drop-the-telegram-channel.md), i s možnostmi, které prohrály.
 4. **Rešerše**, se zdroji a s vyznačením, co je fakt a co úsudek:
    - [zákazníci a komunikační aplikace](docs/research/audience-and-messaging.md)
    - [trh s pekárnami a lokalita](docs/research/bakery-market-and-location.md)
