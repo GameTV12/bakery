@@ -34,7 +34,7 @@ What a check looks at, of the answer to the last message (and of the first one, 
 - the cards: which Product or Category is at a position, how many, how many pieces, add, set or remove;
 - the notices: "we don't bake it" (`not_found`), `no_more`, "not available then" (`unavailable`, with a next pickup later than the Cart's) and "too many at once";
 - the question with buttons, and its language;
-- the language the model reported for its reply, not the one the app's own sentences use (Slovak stays "sk");
+- the language the model reported for its reply, not the one the app's own sentences use (Slovak stays "sk"), and whether the reply text fits it: a Cyrillic letter for uk and ru; a letter that only Vietnamese uses (ă, â, đ, ê, ô, ơ, ư, or a vowel with a tone mark) for vi; fewer than three Czech or Slovak letters (č ď ě ň ř š ť ů ž á é í ó ú ý ä ľ ĺ ŕ) for en; no Cyrillic letter for cs and sk;
 - plain words in the reply: a word or phrase as whole words, a word stem, or a substring.
 
 A bullet with two facts is one criterion with an `all` or an `any` check.
@@ -57,6 +57,7 @@ AI_MODEL=openai/gpt-4.1-mini npm run eval:ai          # one model; without AI_MO
 AI_MODEL=google/gemini-2.5-flash-lite npm run eval:ai
 npm run eval:ai -- --pause-ms 6000                    # the pause before every message, default 13000
 npm run eval:ai -- --burst                            # 10 real-size requests, one every 6 s, on the model of AI_MODEL
+npm run eval:ai -- --rescore eval-results/<timestamp>.json   # a saved run scored again with the current cases and checks
 ```
 
 One model per run, so each run can be compared with the others. The key is `AI_GATEWAY_API_KEY`, in `.env.local` or in the environment; never put it in the repo or the chat. The script seeds the demo into its own database, `EVAL_DATABASE_URL` (default `bakery_eval_test` on the Docker server), so it never touches the app's database.
@@ -66,6 +67,7 @@ One model per run, so each run can be compared with the others. The key is `AI_G
 - **The raw answers.** Every answer of the run goes to `eval-results/<timestamp>.json` (git-ignored). The report is printed to the console: paste it into Results below, with the date and the model.
 - **A refusal.** When the Gateway refuses the key or the team (401 or 403), the script stops and says that the team needs a card on file or an `AI_GATEWAY_API_KEY`.
 - **Behind a proxy.** Node's `fetch` ignores `HTTPS_PROXY` unless `NODE_USE_ENV_PROXY=1` is set. A cloud session that reaches the internet only through a proxy needs it, or every call fails with "Gateway request failed". A computer with a direct connection doesn't.
+- **Re-scoring.** `--rescore <file>` reads the answers of a saved run, scores them again with the current cases and checks (for example after a check got stricter) and prints the report. It uses no database and calls no model, so it costs nothing.
 - **The burst.** It sends the real prompt with no retry, so every 429 shows, and prints the Gateway's credit before and after next to the estimate from the tokens.
 
 ## Results

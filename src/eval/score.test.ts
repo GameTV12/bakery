@@ -209,6 +209,52 @@ describe("the reply language", () => {
     const check: Check = { kind: "replyLanguage", language: "sk" };
     expectHolds(check, ctx({ language: "sk", locale: "cs" }), ctx({ language: "cs", locale: "cs" }));
   });
+
+  // The reply text must fit the tag: a model that reports "uk" and writes in Czech has not answered in Ukrainian.
+  const fits = (language: string, reply: string) => holds({ kind: "replyLanguage", language }, ctx({ language, reply }));
+
+  it.each(["uk", "ru"])("%s: the reply has a Cyrillic letter", (language) => {
+    expect(fits(language, "Додав два круасани.")).toBe(true);
+    expect(fits(language, "Přidal jsem dva rohlíky.")).toBe(false);
+    expect(fits(language, "")).toBe(false);
+  });
+
+  it("vi: the reply has a letter that only Vietnamese uses", () => {
+    for (const reply of ["Tôi đã thêm bánh mì.", "Bạn muốn bao nhiêu?", "Ổn", "Đây", "Tưởng", "Ăn", "Âm", "Mê", "Ơ", "Hộp", "Ữ", "Ấ", "Ả"]) {
+      expect(fits("vi", reply), reply).toBe(true);
+    }
+    expect(fits("vi", "Přidal jsem dva rohlíky.")).toBe(false);
+    expect(fits("vi", "Do you want two rolls?")).toBe(false);
+    expect(fits("vi", "Café, é, è, ñ")).toBe(false);
+  });
+
+  it("en: fewer than three Czech or Slovak letters", () => {
+    expect(fits("en", "I added two rolls to your list.")).toBe(true);
+    expect(fits("en", "Café au lait, a naïve touch.")).toBe(true);
+    expect(fits("en", "Přidal")).toBe(true);
+    expect(fits("en", "Přidal jsem")).toBe(true);
+    expect(fits("en", "Přidal jsem dva rohlíky")).toBe(true);
+    expect(fits("en", "Přidal jsem dva rohlíky, děkuji")).toBe(false);
+    expect(fits("en", "Chcete dvě housky, žádné rohlíky?")).toBe(false);
+    expect(fits("en", "ČĎĚŇŘŠŤŮŽÁÉÍÓÚÝÄĽĹŔ")).toBe(false);
+    expect(fits("en", "Ľúbim")).toBe(true);
+    expect(fits("en", "Ľúbim ľahké")).toBe(false);
+  });
+
+  it.each(["cs", "sk"])("%s: the reply has no Cyrillic letter", (language) => {
+    expect(fits(language, "Přidal jsem dva rohlíky.")).toBe(true);
+    expect(fits(language, "")).toBe(true);
+    expect(fits(language, "Додав два круасани.")).toBe(false);
+    expect(fits(language, "Dva rohlíky a хлеб")).toBe(false);
+  });
+
+  it("another tag is the reported tag alone", () => {
+    expect(fits("de", "Zwei Brötchen")).toBe(true);
+  });
+
+  it("the reported tag must still be the one asked", () => {
+    expect(holds({ kind: "replyLanguage", language: "uk" }, ctx({ language: "cs", reply: "Додав" }))).toBe(false);
+  });
 });
 
 describe("what the reply contains", () => {

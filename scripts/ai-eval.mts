@@ -1,4 +1,4 @@
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { gateway } from "ai";
 import { closeDb, getDb } from "../src/db/client";
 import { seedDemo } from "../src/db/seed";
@@ -6,6 +6,7 @@ import { emptyConversation } from "../src/assistant/conversation";
 import { buildAssistantCall } from "../src/assistant/prompt";
 import { EVAL_CASES } from "../src/eval/cases";
 import { GatewayRefused, loadEvalWorld, MESSAGE_TIMEOUT_MS, runCase, statusOf } from "../src/eval/run";
+import { rescoreReport } from "../src/eval/rescore";
 import { type CaseRun, formatReport, scoreCase } from "../src/eval/score";
 import { estimateCostUsd } from "../src/insights/usage";
 import { setNow } from "../src/lib/clock";
@@ -21,6 +22,8 @@ import { E2E_FIXED_NOW, EVAL_DATABASE_URL, ensureDatabase, migrateDatabase, rese
 // Each of the 49 cases of .scratch/hand-in/golden-set.md starts from an empty conversation with its own Cart, and every
 // message gets 60 s. The answers are scored by code (src/eval/score.ts) and the Markdown report is printed, to paste
 // into docs/ai-eval.md. Every answer is kept in eval-results/<timestamp>.json.
+// --rescore <file> scores the answers of a saved run (eval-results/<timestamp>.json) again with the current cases and
+// checks and prints the report. It uses no database and calls no model.
 // Options: --pause-ms N  the pause before every message (default 13000: the free tier allows 5 requests per minute per
 // model, so 429s would fail cases);  --burst  send 10 real-size requests, one every 6 seconds, on the model of the run.
 
@@ -36,11 +39,12 @@ const refusal = (error: unknown): GatewayRefused | null => {
   return status === 401 || status === 403 ? new GatewayRefused(status) : null;
 };
 
-function parseArgs(argv: string[]): { burst: boolean; pauseMs: number } {
+function parseArgs(argv: string[]): { burst: boolean; pauseMs: number; rescore: string | null } {
   const pauseAt = argv.indexOf("--pause-ms");
   const pauseArg = pauseAt < 0 ? undefined : argv[pauseAt + 1];
   const pauseMs = pauseArg !== undefined && Number.isFinite(Number(pauseArg)) && Number(pauseArg) >= 0 ? Number(pauseArg) : DEFAULT_PAUSE_MS;
-  return { burst: argv.includes("--burst"), pauseMs };
+  const rescoreAt = argv.indexOf("--rescore");
+  return { burst: argv.includes("--burst"), pauseMs, rescore: rescoreAt < 0 ? null : (argv[rescoreAt + 1] ?? "") };
 }
 
 const sleep = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms));
@@ -202,10 +206,13 @@ async function runBurst(modelId: string): Promise<void> {
   console.log(`Raw results: ${writeResults(`burst-${stamp()}`, { at: new Date().toISOString(), model: modelId, creditsBefore, creditsAfter, creditUsed: used, estimatedCostUsd: estimated, results })}`);
 }
 
-const { burst, pauseMs } = parseArgs(process.argv.slice(2));
+const { burst, pauseMs, rescore } = parseArgs(process.argv.slice(2));
 const modelId = process.env.AI_MODEL || DEFAULT_MODEL_ID;
 try {
-  if (burst) await runBurst(modelId);
+  if (rescore !== null) {
+    if (!rescore) throw new Error("--rescore needs the file of a saved run: npm run eval:ai -- --rescore eval-results/<timestamp>.json");
+    console.log(rescoreReport(JSON.parse(readFileSync(rescore, "utf8"))));
+  } else if (burst) await runBurst(modelId);
   else await runEval(modelId, pauseMs);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);

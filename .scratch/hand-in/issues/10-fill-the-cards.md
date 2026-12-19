@@ -31,11 +31,11 @@ Found by the baseline run (`docs/ai-eval.md`):
 - [ ] Every food or drink the Customer asks for or asks about gets a request, also what a bakery doesn't sell. Without the request the app can't show "we don't bake it" (G39, G40, G42).
 - [ ] A Product in `not_available` that the Customer names is still a match, so that the app can say when it can be had (G48).
 - [ ] The state gives the Czech name next to each id in `cart` and `last_cards`, so that "housky už nechci" finds the Houska in the Cart (G36).
-- [ ] The Golden Set's language check also reads the reply text:
+- [x] The Golden Set's language check also reads the reply text:
   - Cyrillic for uk and ru;
   - a Vietnamese letter for vi;
   - fewer than three Czech or Slovak letters for en.
-- [ ] `npm run eval:ai -- --rescore <file>` scores the saved answers of a run again with no model call. The baseline is re-scored with the stricter check.
+- [x] `npm run eval:ai -- --rescore <file>` scores the saved answers of a run again with no model call. The baseline is re-scored with the stricter check.
 
 ## Comments
 

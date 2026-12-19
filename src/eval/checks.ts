@@ -64,7 +64,10 @@ export type Check =
   | { kind: "question"; min: number; max: number }
   /** There is a question and the turn's locale is `locale`. */
   | { kind: "questionLocale"; locale: string }
-  /** The language the model reported is `language`. */
+  /**
+   * The language the model reported is `language`, and the reply text fits it (`replyFits`): a model that reports
+   * "uk" and writes in Czech has not answered in Ukrainian.
+   */
   | { kind: "replyLanguage"; language: string }
   /**
    * The reply contains: "word", a word or phrase as whole words (Unicode boundaries, any case); "stem", a word that
@@ -82,6 +85,31 @@ export function product(slugs: string | string[], more: { quantity?: number; act
 /** A card pattern for a Category. */
 export function inCategory(category: string, more: { quantity?: number; action?: CardAction } = {}): CardPattern {
   return { category, ...more };
+}
+
+/** Letters of the Czech and Slovak alphabets that English does not use. */
+const CZECH_SLOVAK_LETTERS = /[čďěňřšťůžáéíóúýäľĺŕ]/giu;
+const CYRILLIC = /\p{Script=Cyrillic}/u;
+/** The letters that only Vietnamese uses: ă â đ ê ô ơ ư, and a vowel with a tone mark (U+1EA0 to U+1EF9). */
+const VIETNAMESE = /[ăâđêôơưĂÂĐÊÔƠƯ\u1ea0-\u1ef9]/u;
+
+/** Does the reply text fit the language tag? Only the six tags of the bakery are told apart; any other fits. */
+export function replyFits(language: string, reply: string): boolean {
+  const text = reply.normalize("NFC");
+  switch (language) {
+    case "uk":
+    case "ru":
+      return CYRILLIC.test(text);
+    case "vi":
+      return VIETNAMESE.test(text);
+    case "en":
+      return (text.match(CZECH_SLOVAK_LETTERS) ?? []).length < 3;
+    case "cs":
+    case "sk":
+      return !CYRILLIC.test(text);
+    default:
+      return true;
+  }
 }
 
 /** Lower case without diacritics: how texts are compared where the model's own words are meant. */
@@ -148,7 +176,7 @@ export function holds(check: Check, context: Context): boolean {
     case "questionLocale":
       return last.question !== null && last.locale === check.locale;
     case "replyLanguage":
-      return last.language === check.language;
+      return last.language === check.language && replyFits(check.language, last.reply);
     case "reply":
       return replyHas(last.reply, check.match, check.text);
   }
