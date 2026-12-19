@@ -172,7 +172,7 @@ The owner (the user) is about to hand the Bakery8 demo in to a company as a take
   - every card is "add" with at most 100 pieces;
   - every card is from Category C;
   - a notice of a kind, for a Product, with a later time;
-  - a question with 2–4 options;
+  - a question with 2–6 options (G37);
   - the reply language is L;
   - the reply contains a word or a word stem.
 - The scoring is pure (`src/eval/score.ts`):

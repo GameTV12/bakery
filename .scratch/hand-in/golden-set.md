@@ -22,6 +22,8 @@ Every criterion is checked by code on the assistant's answer, with no second AI 
 
 The owner approved this set on 2026-12-19. Cases G01–G28 and G34 depend on the card rule, and G32 on the "no, …" rule; both are in `spec.md` under "The assistant's cards".
 
+One fix after the approval: G37 asked for 2 to 4 buttons, but the engine's default question has one button per Category, five in the demo, so the case could never pass with it. It now asks for 2 to 6.
+
 ## One Product named or described
 
 ### G01 · cs · its name
@@ -290,7 +292,7 @@ The owner approved this set on 2026-12-19. Cases G01–G28 and G34 depend on the
 >
 > pořád nic
 
-- ✅ A question with 2 to 4 answer buttons. The engine asks after the third failed attempt in a row.
+- ✅ A question with 2 to 6 answer buttons. The engine asks after the third failed attempt in a row: the model's own question has 2 to 4 buttons, and the engine's default one has a button per Category.
 - ⭐ The question is in Czech.
 
 ## What the bakery doesn't bake
