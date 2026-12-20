@@ -27,17 +27,9 @@ Dropped on 20 December 2026. Card payments stay off on the live site, because th
   - Each transcript says about what you said, and the cards fit it.
   - The four results are noted under ticket 20 of `.scratch/bakery8`, and its last box is ticked.
 
-## 4. Optional: sign-in with Google
+## 4. Skipped: sign-in with Google
 
-- [ ] **How:**
-  1. Run `bash scripts/setup.sh`. Its Google stage walks you through the OAuth client and writes `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` to `.env.local`.
-  2. Add both to Vercel for Production, and redeploy as in step 1.
-- **Done:**
-  - The website shows "Přihlásit se přes Google", and signing in on https://bakery8.vercel.app works.
-  - Ticket 17's last box in `.scratch/bakery8` is ticked. Its Telegram part went with ADR 0003.
-  - The README's "What is off" loses its Google line.
-
-  If you skip this step, the README stays true as it is.
+Skipped on 20 December 2026. Google sign-in stays off on the live site: reviewers would sign in with their real accounts, which the nightly reset does not delete, and a new account has the same limit as a Guest anyway. The READMEs say so under "What is off, and why". Ticket 17's last box in `.scratch/bakery8` stays open. Nothing to do here.
 
 ## 5. Scan a Pickup Code with a phone
 

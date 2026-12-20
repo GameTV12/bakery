@@ -16,9 +16,10 @@ Co vyzkoušet nejdřív:
 
 Demo se každou noc vrací do výchozího stavu, takže v něm můžete cokoli měnit a nic nerozbijete.
 
-Dvě věci jsou hotové a mají testy, ale v demu je nenajdete:
+Tři věci jsou hotové a mají testy, ale v demu je nenajdete:
 
 - Platba kartou přes Stripe. Platbu předem už pokrývá QR Platba, takže by tu byla nadbytečná. Kód zůstává v repozitáři.
+- Přihlášení přes Google. Demo by tak ukládalo skutečné účty hodnotitelů. Kód také zůstává.
 - Telegramový bot. K vyzkoušení by si každý musel založit vlastního bota přes BotFather. Poslední verze s ním je v commitu fcbe214.
 
 Jak návrh vznikal, jaká rozhodnutí padla a co ještě chybí, popisuje README a adresář `docs/`.
