@@ -29,3 +29,6 @@
   - The cover letter has 190 words. It uses no past-tense verb of the sender, so it reads the same whoever sends it; the name is `[Jméno a příjmení]`.
   - The checklist puts the reset by hand last, just before sending, because the steps before it create data.
   - Its links were checked: the live site, the repository and README.cs.md on GitHub.
+- Changed on 2026-12-20, after the owner left card payments off on the live site as redundant next to QR Platba.
+  - The letter's second step views QR Platba instead of paying by card, and a short list names what is built but not in the demo: card payments and the Telegram bot. It has 212 words.
+  - The checklist's step 2 is dropped, with the reason. Step 1 is ticked: the live reset answers `{"error":"unauthorized"}` without the secret.

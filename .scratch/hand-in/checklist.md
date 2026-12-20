@@ -1,10 +1,10 @@
 # The owner's checklist before sending the link
 
-The agents could not do these steps: each needs your Vercel or Stripe account, or a real phone. Do them in this order and tick a box when its **Done** holds. The demo resets itself every night once step 1 is done, so whatever the steps create is gone by the morning.
+The agents could not do these steps: each needs your Vercel account or a real phone. Do them in this order and tick a box when its **Done** holds. The demo resets itself every night once step 1 is done, so whatever the steps create is gone by the morning.
 
 ## 1. Turn on the nightly reset
 
-- [ ] **How:**
+- [x] **How:**
   1. Take the `CRON_SECRET` from your `.env.local` (`bash scripts/setup.sh` makes one), or make one with `openssl rand -hex 32`.
   2. In Vercel, open the project, then Settings → Environment Variables. Add `CRON_SECRET` for Production with that value, and save.
   3. Deployments → the latest Production deployment → ⋯ → Redeploy. A variable reaches only the deployments made after it.
@@ -12,16 +12,9 @@ The agents could not do these steps: each needs your Vercel or Stripe account, o
   - `curl -s https://bakery8.vercel.app/api/cron/reset` answers `{"error":"unauthorized"}`. On 19 December it answered `{"error":"not_configured"}`.
   - The project's Cron Jobs settings in Vercel list `/api/cron/reset` at `0 2 * * *`.
 
-## 2. A card payment and its refund
+## 2. Dropped: a card payment and its refund
 
-- [ ] **How:**
-  1. On https://bakery8.vercel.app add a few Products to the Cart and reserve as a Guest. Any valid Czech number will do, such as 777 123 456.
-  2. On the confirmation page press "Zaplatit předem kartou" and pay with 4242 4242 4242 4242, any future date and any CVC.
-  3. Back on the Reservation's page, press "Zrušit rezervaci".
-- **Done:**
-  - In Stripe, in test mode, Payments shows the payment as refunded.
-  - The Reservation's page says "Platba byla vrácena".
-  - On the desk (`/staff`, signed in as `majitel@bakery8.test`), the cancelled Reservation says "Platba vrácena".
+Dropped on 20 December 2026. Card payments stay off on the live site, because they are redundant there: QR Platba already covers paying in advance. The READMEs say so under "What is off, and why", and the tour of step 7 pays by QR Platba instead. Nothing to do here.
 
 ## 3. Four voice messages
 

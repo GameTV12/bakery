@@ -12,7 +12,7 @@ Words with a capital letter (Reservation, Bake Run, Cutoff, Guest...) are define
 - **The two accounts.** They are public on purpose, because this is a test site.
   - **Staff (the owner):** e-mail `majitel@bakery8.test`, password `bakery8-demo`. It sees every Staff screen.
   - **Baker:** e-mail `pekar@bakery8.test`, password `bakery8-demo`. It sees only the Bake Plan and its print view.
-- **Test card:** 4242 4242 4242 4242, any future date, any CVC. Stripe is in test mode, so nobody is charged. The other test cards are [lower down](#stripe-test-cards).
+- **Paying in advance:** by QR Platba. Its bank account is fictional, so never send money: in the demo, Staff stand in for the bank. Card payment is built but off ([why](#what-is-off-and-why)).
 - **The nightly reset.** The demo goes back to its seed every night, at about 3:00 Prague time (Vercel Cron, `0 2 * * *` UTC; on the Hobby plan it can come at any minute of that hour). Whatever you change is gone the next day, and nothing you do breaks it for the next reviewer.
 
 ### A 10-minute tour
@@ -20,24 +20,23 @@ Words with a capital letter (Reservation, Bake Run, Cutoff, Guest...) are define
 1. **The menu in five languages.** Change the language in the header: Czech, English, Vietnamese, Ukrainian and Russian.
 2. **The AI assistant.** Open "AI asistent" in the header. "chleba" gives four breads; "2 rohlíky a koláč s mákem" gives cards, and "+" on a card adds it to the Cart. The microphone is for voice.
 3. **Reserve as a Guest.** Add a few Products, then open "Košík". The Cart picks the earliest time when everything is ready and says which Product sets it. Fill in a name and any valid Czech phone number, such as 777 123 456, and press "Rezervovat". You get a Pickup Code as a QR code and a short code, and a link to cancel.
-4. **Pay in advance.** Pay by card with 4242 4242 4242 4242, or see "QR Platba". Its bank account is fictional: never send money.
+4. **Pay in advance.** On the Reservation's page open "Zaplatit předem převodem (QR Platba)". Its bank account is fictional: never send money. Staff simulate the payment in step 6.
 5. **Go over a limit.** Reserve for more than 500 Kč, or more than 10 pieces of one Product: the Reservation waits for a call. Above 2,500 Kč the page asks you to call.
 6. **Staff, signed in as the owner** at `/staff/prihlaseni`:
-   - **Rezervace:** the cards are coloured by status, and a date picker with "Zobrazit" shows another day. Confirm the waiting Reservation with "Potvrdit".
+   - **Rezervace:** the cards are coloured by status, and a date picker with "Zobrazit" shows another day. Confirm the waiting Reservation with "Potvrdit". On your Reservation from step 3, "Simulovat příchozí platbu" stands in for the Customer's bank and marks it paid by transfer.
    - **Výdej:** find a Reservation by its code, or scan its QR code with a phone.
    - **Balení:** what is still to prepare, by pickup hour.
    - **Plán pečení:** today's 14:30 Rohlík run is 60 + 8 = 68, the example of [ADR 0001](docs/adr/0001-bake-in-runs.md).
    - **Telefon:** the search in "Přidat z menu", and the assistant, which Staff use during a call.
    - **Nastavení:** add a new Product ("Výrobky") with your own photo ("Nahrát vlastní"), and give it a recipe with "+" and "−".
-7. **Cancel the paid Reservation** with its link. The refund shows on the desk of **Rezervace**.
+7. **Cancel the paid Reservation** with its link. If its page promised the money back, the desk of **Rezervace** asks Staff to send it back by transfer, and "Peníze vráceny převodem" records it.
 
 ### What is on
 
-Live on 19 December 2026:
+Live on 20 December 2026:
 
 - the AI assistant, on the Vercel AI Gateway (`openai/gpt-4.1-mini`);
 - voice input (Deepgram);
-- card payments in Stripe test mode;
 - QR Platba, with a simulated bank feed;
 - the Turnstile bot check;
 - five languages;
@@ -46,6 +45,7 @@ Live on 19 December 2026:
 
 ### What is off, and why
 
+- **Card payments (Stripe).** Built, and tested against a fake Stripe, but off on the live site because they are redundant: QR Platba already covers paying in advance, and a QR code costs nothing, while each card payment would cost the bakery a fee. The code and its tests stay. With the two Stripe keys, which [scripts/setup.sh](scripts/setup.sh) walks through, the card option appears and the [test cards](#stripe-test-cards) work, such as 4242 4242 4242 4242.
 - **Sign-in with Google.** The code is done and tested against fakes. It needs an OAuth client in the owner's Google account, which [scripts/setup.sh](scripts/setup.sh) walks through. Without the keys the website shows no sign-in at all: `src/components/customer-sign-in.tsx` renders nothing when there is no provider.
 - **Telegram:** the bot, the Mini App and sign-in with Telegram. They were built and tested against fakes, then removed before the hand-in, because a reviewer would need their own bot from BotFather to try them. [ADR 0003](docs/adr/0003-drop-the-telegram-channel.md) has the reasons, and [commit fcbe214](https://github.com/GameTV12/bakery/commit/fcbe214) is the last version with Telegram.
 - **WhatsApp, Bolt and foodora, and a real bank feed** are next steps: see [Next steps](#next-steps).
@@ -84,7 +84,7 @@ With `BAKERY_FAKES=1` every outside service is a fake. The assistant is a simple
 
 ## Stripe test cards
 
-Card payments run in Stripe's test mode only: nobody is ever charged. Use any future expiry date and any CVC. (The local fakes pay at once and never show the card form.)
+Card payments are off on the live site ([why](#what-is-off-and-why)). With `BAKERY_FAKES=1` the fake pays at once and never shows the card form. With `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` from a Stripe sandbox ([how](docs/features.md#card-prepayment)) they run in Stripe's test mode, where nobody is ever charged. Use any future expiry date and any CVC.
 
 | Card | What happens |
 | --- | --- |
@@ -154,7 +154,7 @@ A small bakery should be able to try this for nothing, and so should we.
 | Database | Neon free (Postgres) | Scales to zero. The tests run on the same Postgres in Docker. |
 | AI | Vercel AI Gateway free credit | It needs a card on file, which is not charged. Google's free Gemini tier is ruled out: its terms forbid it for apps used from the EEA. See [free LLM APIs](docs/research/free-llm-apis.md). |
 | Speech | Deepgram's signup credit | Lists all the languages in one multilingual model. Mixed Czech and Slovak is untested. See [speech research](docs/research/llm-and-speech-free-tiers.md). |
-| Card payments | Stripe sandbox | Test mode only. See [payments research](docs/research/payments-and-sign-in.md). |
+| Card payments | Stripe sandbox, off on the live site | Test mode only. QR Platba already covers paying in advance. See [payments research](docs/research/payments-and-sign-in.md). |
 | Bank transfer | QR Platba | A QR code costs nothing. The bank feed is simulated. |
 | Bots | Cloudflare Turnstile | Free, and it usually asks the person nothing. |
 | Phone numbers | A call | Staff enter the number after a call. An SMS code costs money for every message. |
@@ -166,7 +166,7 @@ A small bakery should be able to try this for nothing, and so should we.
   - the model's answers vary from run to run, also at temperature 0: in the last run two cases that had always passed failed, and passed when probed right after;
   - a vague word such as "chleba" gets a certainty like a named Product, so its free cards are shared instead of all going to the bread;
   - a Slovak message without Slovak letters may get a Czech reply.
-- **Stripe and Deepgram now run for real on the live site**, in test mode and on the signup credit. The automated tests still use only fakes, signed or recorded payloads. Google sign-in has only been tested against fakes.
+- **Deepgram now runs for real on the live site**, on the signup credit. The automated tests still use only fakes, signed or recorded payloads. Card payments and Google sign-in are off on the live site and have been tested only against fakes.
 - **The camera scanner** works in Chromium with a fake camera that sees the QR code. It has not been tried on a real phone yet.
 - **The demo Products still use credited stock photos** of similar pastries, not photos of this bakery's own goods. Pexels and Wikimedia Commons are credited with author and license at `/zdroje-fotografii`. The owner can now upload the bakery's own, and the nightly reset removes them.
 - **No native speaker has read the translations.** AI wrote them and a second AI pass checked them.

@@ -12,7 +12,7 @@ Pojmy (rezervace, várka, uzávěrka, host...) vysvětluje [slovníček](GLOSSAR
 - **Dva účty.** Jsou veřejné záměrně, protože jde o testovací web.
   - **Obsluha (majitel):** e-mail `majitel@bakery8.test`, heslo `bakery8-demo`. Vidí všechny obrazovky obsluhy.
   - **Pekař:** e-mail `pekar@bakery8.test`, heslo `bakery8-demo`. Vidí jen plán pečení a jeho tiskový pohled.
-- **Testovací karta:** 4242 4242 4242 4242, libovolné budoucí datum, libovolný CVC. Stripe je v testovacím režimu, takže se nikomu nic nestrhne. Další testovací karty jsou [níže](#testovací-karty-stripe).
+- **Platba předem:** QR Platbou. Její bankovní účet je fiktivní, takže nikdy neposílejte peníze: v demu banku zastupuje obsluha. Platba kartou je hotová, ale vypnutá ([proč](#co-je-vypnuté-a-proč)).
 - **Noční reset.** Demo se každou noc vrací do výchozího stavu, zhruba ve 3:00 pražského času (Vercel Cron, `0 2 * * *` UTC; na tarifu Hobby může přijít v kteroukoli minutu té hodiny). Cokoli změníte, druhý den zmizí, a nic, co uděláte, nepokazí demo dalšímu hodnotiteli.
 
 ### Prohlídka na 10 minut
@@ -20,24 +20,23 @@ Pojmy (rezervace, várka, uzávěrka, host...) vysvětluje [slovníček](GLOSSAR
 1. **Nabídka v pěti jazycích.** V záhlaví přepněte jazyk: čeština, angličtina, vietnamština, ukrajinština a ruština.
 2. **AI asistent.** Otevřete „AI asistent“ v záhlaví. „chleba“ dá čtyři chleby; „2 rohlíky a koláč s mákem“ dá karty a „+“ na kartě ji přidá do košíku. Mikrofon je pro hlasové zadání.
 3. **Rezervujte jako host.** Přidejte pár výrobků a otevřete „Košík“. Košík vybere nejbližší čas, kdy je hotové všechno, a řekne, který výrobek ho určuje. Vyplňte jméno a libovolné platné české telefonní číslo, třeba 777 123 456, a stiskněte „Rezervovat“. Dostanete kód k vyzvednutí jako QR kód i jako krátký kód a odkaz pro zrušení.
-4. **Zaplaťte předem.** Kartou 4242 4242 4242 4242, nebo si prohlédněte „QR Platbu“. Její bankovní účet je fiktivní: nikdy neposílejte peníze.
+4. **Zaplaťte předem.** Na stránce rezervace rozbalte „Zaplatit předem převodem (QR Platba)“. Bankovní účet v ní je fiktivní: nikdy neposílejte peníze. Platbu nasimuluje obsluha v kroku 6.
 5. **Překročte limit.** Rezervujte za více než 500 Kč nebo víc než 10 kusů jednoho výrobku: rezervace čeká na zavolání. Nad 2 500 Kč vás stránka požádá, abyste zavolali.
 6. **Obsluha, přihlášená jako majitel** na `/staff/prihlaseni`:
-   - **Rezervace:** karty mají barvu podle stavu a jiný den ukáže výběr data s tlačítkem „Zobrazit“. Čekající rezervaci potvrďte tlačítkem „Potvrdit“.
+   - **Rezervace:** karty mají barvu podle stavu a jiný den ukáže výběr data s tlačítkem „Zobrazit“. Čekající rezervaci potvrďte tlačítkem „Potvrdit“. U vaší rezervace z kroku 3 tlačítko „Simulovat příchozí platbu“ zastoupí banku zákazníka a označí rezervaci jako zaplacenou převodem.
    - **Výdej:** najděte rezervaci podle kódu, nebo naskenujte její QR kód telefonem.
    - **Balení:** co ještě zbývá připravit, podle hodiny vyzvednutí.
    - **Plán pečení:** dnešní várka rohlíků ve 14:30 je 60 + 8 = 68, příklad z [ADR 0001](docs/adr/0001-bake-in-runs.md).
    - **Telefon:** hledání v „Přidat z menu“ a asistent, který obsluha používá během hovoru.
    - **Nastavení:** přidejte nový výrobek („Výrobky“) s vlastní fotkou („Nahrát vlastní“) a dejte mu recept pomocí „+“ a „−“.
-7. **Zrušte zaplacenou rezervaci** jejím odkazem. Vrácení peněz se ukáže v přehledu **Rezervace**.
+7. **Zrušte zaplacenou rezervaci** jejím odkazem. Pokud její stránka slíbila vrácení peněz, přehled **Rezervace** vyzve obsluhu, aby je poslala zpět převodem, a „Peníze vráceny převodem“ to zaznamená.
 
 ### Co je zapnuté
 
-Na živém webu k 19. prosinci 2026:
+Na živém webu k 20. prosinci 2026:
 
 - AI asistent ve Vercel AI Gateway (`openai/gpt-4.1-mini`);
 - hlasové zadání (Deepgram);
-- platby kartou v testovacím režimu Stripe;
 - QR Platba se simulovaným výpisem z banky;
 - kontrola proti robotům Turnstile;
 - pět jazyků;
@@ -46,6 +45,7 @@ Na živém webu k 19. prosinci 2026:
 
 ### Co je vypnuté a proč
 
+- **Platby kartou (Stripe).** Jsou hotové a otestované proti náhražce Stripe, ale na živém webu vypnuté, protože jsou tu nadbytečné: platbu předem už pokrývá QR Platba a QR kód nic nestojí, kdežto každá platba kartou by pekárnu stála poplatek. Kód i jeho testy zůstávají. Se dvěma klíči Stripe, jejichž založením provede [scripts/setup.sh](scripts/setup.sh), se platba kartou objeví a fungují [testovací karty](#testovací-karty-stripe), třeba 4242 4242 4242 4242.
 - **Přihlášení přes Google.** Kód je hotový a otestovaný proti náhražkám. Potřebuje klienta OAuth v Google účtu majitele; jeho založením provede [scripts/setup.sh](scripts/setup.sh). Bez klíčů web nenabízí žádné přihlášení: `src/components/customer-sign-in.tsx` nevykreslí nic, když není žádný poskytovatel.
 - **Telegram:** bot, Mini App a přihlášení přes Telegram. Byly postavené a otestované proti náhražkám a před odevzdáním byly odstraněny, protože hodnotitel by si k vyzkoušení musel založit vlastního bota přes BotFather. Důvody jsou v [ADR 0003](docs/adr/0003-drop-the-telegram-channel.md) a [commit fcbe214](https://github.com/GameTV12/bakery/commit/fcbe214) je poslední verze s Telegramem.
 - **WhatsApp, Bolt a foodora a skutečný výpis z banky** jsou další kroky: viz [Další kroky](#další-kroky).
@@ -84,7 +84,7 @@ S `BAKERY_FAKES=1` je každá externí služba nahrazená. Asistent jen porovná
 
 ## Testovací karty Stripe
 
-Platby kartou běží jen v testovacím režimu Stripe: nikomu se nic nestrhne. Zadejte libovolné budoucí datum platnosti a libovolný CVC. (Lokální náhražka zaplatí hned a formulář pro kartu vůbec neukáže.)
+Na živém webu jsou platby kartou vypnuté ([proč](#co-je-vypnuté-a-proč)). S `BAKERY_FAKES=1` náhražka zaplatí hned a formulář pro kartu vůbec neukáže. Se `STRIPE_SECRET_KEY` a `STRIPE_WEBHOOK_SECRET` ze sandboxu Stripe ([jak](docs/features.md#card-prepayment)) běží platby v testovacím režimu Stripe, kde se nikomu nic nestrhne. Zadejte libovolné budoucí datum platnosti a libovolný CVC.
 
 | Karta | Co se stane |
 | --- | --- |
@@ -154,7 +154,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
 | Databáze | Neon zdarma (Postgres) | Uspává se, když není potřeba. Testy běží na stejném Postgresu v Dockeru. |
 | AI | Kredit zdarma ve Vercel AI Gateway | Chce uloženou kartu, ze které se nic nestrhne. Bezplatná úroveň Google Gemini nepřipadá v úvahu: podmínky ji u aplikací používaných z EHP zakazují. Viz [bezplatná LLM API](docs/research/free-llm-apis.md). |
 | Řeč | Kredit Deepgramu při registraci | Jeden vícejazyčný model uvádí všechny jazyky. Čeština smíchaná se slovenštinou vyzkoušená není. Viz [rešerše řeči](docs/research/llm-and-speech-free-tiers.md). |
-| Platby kartou | Stripe sandbox | Jen testovací režim. Viz [rešerše plateb](docs/research/payments-and-sign-in.md). |
+| Platby kartou | Stripe sandbox, na živém webu vypnutý | Jen testovací režim. Platbu předem už pokrývá QR Platba. Viz [rešerše plateb](docs/research/payments-and-sign-in.md). |
 | Převod | QR Platba | QR kód nic nestojí. Výpis z banky se simuluje. |
 | Roboti | Cloudflare Turnstile | Zdarma a člověka se většinou na nic neptá. |
 | Telefonní čísla | Hovor | Číslo zadá obsluha po hovoru. SMS kód stojí peníze za každou zprávu. |
@@ -166,7 +166,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
   - odpovědi modelu se mezi běhy liší, i při teplotě 0: v posledním běhu neprošly dva případy, které do té doby procházely vždy, a hned poté při zkoušce prošly;
   - neurčité slovo jako „chleba“ dostane jistotu jako jmenovaný výrobek, takže se volné karty dělí, místo aby všechny připadly chlebu;
   - slovenská zpráva bez slovenských písmen může dostat odpověď česky.
-- **Stripe a Deepgram teď běží na živém webu doopravdy**, v testovacím režimu a na kreditu z registrace. Automatické testy dál používají jen náhražky a podepsané nebo nahrané zprávy. Přihlášení přes Google je otestované jen proti náhražkám.
+- **Deepgram teď běží na živém webu doopravdy**, na kreditu z registrace. Automatické testy dál používají jen náhražky a podepsané nebo nahrané zprávy. Platby kartou a přihlášení přes Google jsou na živém webu vypnuté a otestované jen proti náhražkám.
 - **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí. Na skutečném telefonu ho zatím nikdo nezkusil.
 - **Demo výrobky mají pořád volně dostupné fotky podobného pečiva** s uvedením autora, ne fotky zboží této pekárny. Pexels a Wikimedia Commons jsou uvedené s autorem a licencí na `/zdroje-fotografii`. Majitel teď může nahrát vlastní fotky pekárny a noční reset je odstraní.
 - **Překlady nečetl žádný rodilý mluvčí.** Napsala je AI a druhým průchodem je AI zkontrolovala.
