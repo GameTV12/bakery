@@ -168,7 +168,7 @@ A small bakery should be able to try this for nothing, and so should we.
   - a Slovak message without Slovak letters may get a Czech reply.
 - **Deepgram now runs for real on the live site**, on the signup credit. The automated tests still use only fakes, signed or recorded payloads. Card payments and Google sign-in are off on the live site and have been tested only against fakes.
 - **Dictation hears the language of the interface.** On a real phone, Czech, Czech mixed with Slovak, Ukrainian and Vietnamese came out about right. Czech names inside an English sentence do not: "makový koláč" came out as "McAfee Collage", although Deepgram gets the words of the menu as keyterms. Type them, or switch to the Czech interface.
-- **The camera scanner** works in Chromium with a fake camera that sees the QR code. It has not been tried on a real phone yet.
+- **The camera scanner** works in Chromium with a fake camera that sees the QR code, and on a real Android phone it read a Pickup Code and opened its Reservation. An iPhone was not tried.
 - **The demo Products still use credited stock photos** of similar pastries, not photos of this bakery's own goods. Pexels and Wikimedia Commons are credited with author and license at `/zdroje-fotografii`. The owner can now upload the bakery's own, and the nightly reset removes them.
 - **No native speaker has read the translations.** AI wrote them and a second AI pass checked them.
 

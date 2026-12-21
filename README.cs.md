@@ -168,7 +168,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
   - slovenská zpráva bez slovenských písmen může dostat odpověď česky.
 - **Deepgram teď běží na živém webu doopravdy**, na kreditu z registrace. Automatické testy dál používají jen náhražky a podepsané nebo nahrané zprávy. Platby kartou a přihlášení přes Google jsou na živém webu vypnuté a otestované jen proti náhražkám.
 - **Diktování slyší jazyk rozhraní.** Na skutečném telefonu se čeština, čeština se slovenštinou, ukrajinština i vietnamština přepsaly zhruba správně. České názvy v anglické větě ne: „makový koláč“ se přepsal jako „McAfee Collage“, přestože Deepgram dostává slova z nabídky jako klíčová slova. Napište je, nebo přepněte na české rozhraní.
-- **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí. Na skutečném telefonu ho zatím nikdo nezkusil.
+- **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí, a na skutečném telefonu s Androidem přečetl kód k vyzvednutí a otevřel rezervaci. Na iPhonu ho nikdo nezkusil.
 - **Demo výrobky mají pořád volně dostupné fotky podobného pečiva** s uvedením autora, ne fotky zboží této pekárny. Pexels a Wikimedia Commons jsou uvedené s autorem a licencí na `/zdroje-fotografii`. Majitel teď může nahrát vlastní fotky pekárny a noční reset je odstraní.
 - **Překlady nečetl žádný rodilý mluvčí.** Napsala je AI a druhým průchodem je AI zkontrolovala.
 

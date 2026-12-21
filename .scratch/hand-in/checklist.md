@@ -34,10 +34,10 @@ Skipped on 20 December 2026. Google sign-in stays off on the live site: reviewer
 
 ## 5. Scan a Pickup Code with a phone
 
-- [ ] **How:**
+- [x] **How:**
   1. On a computer, reserve once more as a Guest, and keep the confirmation page with its QR code open.
-  2. On the phone, sign in as Staff, open Výdej, press "Skenovat QR kód", allow the camera and point it at the code.
-- **Done:** the phone opens that Reservation, and ticket 08's last box in `.scratch/bakery8` is ticked.
+  2. On the phone, sign in as the owner (the Baker sees only the Bake Plan), open Výdej, press "Skenovat QR kód", allow the camera and point it at the code.
+- **Done:** the phone opens that Reservation, and ticket 08's camera box in `.scratch/bakery8` is ticked. Done on 2026-12-21 on an Android phone.
 
 ## 6. A Product with a photo from the phone's camera
 
@@ -59,7 +59,7 @@ Skipped on 20 December 2026. Google sign-in stays off on the live site: reviewer
      ```bash
      curl -s -H "Authorization: Bearer <CRON_SECRET>" https://bakery8.vercel.app/api/cron/reset
      ```
-  2. Send `.scratch/hand-in/cover-letter.cs.md`, with your name in place of `[Jméno a příjmení]`.
+  2. Send `.scratch/hand-in/cover-letter.cs.md`. Your name is already in it.
 - **Done:**
   - The reset answers `{"reset":true}`.
   - The desk shows today's Reservations, 6–12 at different hours.

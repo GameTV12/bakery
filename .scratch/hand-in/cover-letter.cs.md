@@ -27,4 +27,4 @@ Jak návrh vznikal, jaká rozhodnutí padla a co ještě chybí, popisuje README
 Děkuji za čas a zpětnou vazbu uvítám.
 
 S pozdravem
-[Jméno a příjmení]
+Viktor Friin

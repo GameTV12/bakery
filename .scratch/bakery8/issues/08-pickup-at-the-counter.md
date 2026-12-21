@@ -11,7 +11,7 @@
 
 **Tests first:** service tests for search and pickup, then one Playwright Staff flow.
 
-- [ ] Camera scanning works in the browser on a phone or tablet, with no extra hardware, and opens the matching Reservation (checked by hand).
+- [x] Camera scanning works in the browser on a phone or tablet, with no extra hardware, and opens the matching Reservation (checked by hand).
 - [x] Search finds open Reservations by short code, name or phone:
   - "novak" finds "Novák";
   - a phone number in any format finds it;
@@ -56,3 +56,4 @@
     - The search reads every open Reservation from today on and filters names in JS. That is fine for one bakery's few days of orders; a database index or a trigram search would be the step if it ever grows.
     - `e2e/staff.spec.ts` leaves Karolína Němcová's Reservation picked up.
 - The open box is a hand check on a real phone: step 5 of the owner's checklist, `.scratch/hand-in/checklist.md`.
+- Checked by hand on 2026-12-21 on the owner's Android phone, on the live site: signed in as the owner, Výdej → "Skenovat QR kód" read a Reservation's QR code and opened that Reservation. An iPhone was not tried. The Baker account has no Výdej: it sees only the Bake Plan.
