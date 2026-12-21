@@ -15,7 +15,7 @@
 - [x] Deepgram runs in multilingual mode and is opted out of model improvement.
 - [x] Clips longer than 30 s are rejected before any call to Deepgram.
 - [x] The 6th clip from one IP within a minute returns 429.
-- [ ] A few real recordings are checked by hand and the results noted: Czech, Czech mixed with Slovak, Ukrainian and Vietnamese.
+- [x] A few real recordings are checked by hand and the results noted: Czech, Czech mixed with Slovak, Ukrainian and Vietnamese.
 
 ## Comments
 
@@ -36,3 +36,7 @@
   - The e2e race that failed CI on 6f9dfe1 (`goBack()` before the menu had loaded, `e2e/reservation.spec.ts`) is fixed here.
 - ADR 0003 removed the Telegram part of this ticket: voice messages in the bot. Voice input stays on the website. The last version with the bot is commit fcbe214.
 - The open box is a hand check with real recordings: step 3 of the owner's checklist, `.scratch/hand-in/checklist.md`. Since 19 December 2026 the live site has a `DEEPGRAM_API_KEY`, so the real Deepgram can be tried there.
+- Checked by hand on the owner's phone on 2026-12-21, on the live site.
+  - In multilingual mode Czech came out as Vietnamese. Ticket 15 of `.scratch/hand-in` made dictation hear the language of the interface.
+  - After it the four phrases of the checklist (Czech, Czech mixed with Slovak, Ukrainian, Vietnamese) came out "more or less fine", in the owner's words.
+  - Czech names inside an English sentence stay weak: "koláč" came out as "garage", and with the single words of the menu as keyterms (tickets 16 and 17) "makový koláč" as "McAfee Collage". The owner stopped there.

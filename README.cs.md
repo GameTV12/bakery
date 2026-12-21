@@ -153,7 +153,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
 | Hosting | Vercel Hobby | Pro demo zdarma. Cron tu běží jednou denně a ten běh je noční reset dema. Zamčené várky a nevyzvednuté rezervace se odvozují při čtení dat, nikdy úlohou na pozadí. |
 | Databáze | Neon zdarma (Postgres) | Uspává se, když není potřeba. Testy běží na stejném Postgresu v Dockeru. |
 | AI | Kredit zdarma ve Vercel AI Gateway | Chce uloženou kartu, ze které se nic nestrhne. Bezplatná úroveň Google Gemini nepřipadá v úvahu: podmínky ji u aplikací používaných z EHP zakazují. Viz [bezplatná LLM API](docs/research/free-llm-apis.md). |
-| Řeč | Kredit Deepgramu při registraci | Nova-3 slyší každý jazyk rozhraní zvlášť a slovenštinu českým modelem, což vyzkoušené není. Viz [rešerše řeči](docs/research/llm-and-speech-free-tiers.md). |
+| Řeč | Kredit Deepgramu při registraci | Nova-3 slyší každý jazyk rozhraní zvlášť a slovenštinu českým modelem. Viz [rešerše řeči](docs/research/llm-and-speech-free-tiers.md). |
 | Platby kartou | Stripe sandbox, na živém webu vypnutý | Jen testovací režim. Platbu předem už pokrývá QR Platba. Viz [rešerše plateb](docs/research/payments-and-sign-in.md). |
 | Převod | QR Platba | QR kód nic nestojí. Výpis z banky se simuluje. |
 | Roboti | Cloudflare Turnstile | Zdarma a člověka se většinou na nic neptá. |
@@ -167,6 +167,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
   - neurčité slovo jako „chleba“ dostane jistotu jako jmenovaný výrobek, takže se volné karty dělí, místo aby všechny připadly chlebu;
   - slovenská zpráva bez slovenských písmen může dostat odpověď česky.
 - **Deepgram teď běží na živém webu doopravdy**, na kreditu z registrace. Automatické testy dál používají jen náhražky a podepsané nebo nahrané zprávy. Platby kartou a přihlášení přes Google jsou na živém webu vypnuté a otestované jen proti náhražkám.
+- **Diktování slyší jazyk rozhraní.** Na skutečném telefonu se čeština, čeština se slovenštinou, ukrajinština i vietnamština přepsaly zhruba správně. České názvy v anglické větě ne: „makový koláč“ se přepsal jako „McAfee Collage“, přestože Deepgram dostává slova z nabídky jako klíčová slova. Napište je, nebo přepněte na české rozhraní.
 - **Skener QR kódu** funguje v Chromiu s falešnou kamerou, která QR kód vidí. Na skutečném telefonu ho zatím nikdo nezkusil.
 - **Demo výrobky mají pořád volně dostupné fotky podobného pečiva** s uvedením autora, ne fotky zboží této pekárny. Pexels a Wikimedia Commons jsou uvedené s autorem a licencí na `/zdroje-fotografii`. Majitel teď může nahrát vlastní fotky pekárny a noční reset je odstraní.
 - **Překlady nečetl žádný rodilý mluvčí.** Napsala je AI a druhým průchodem je AI zkontrolovala.

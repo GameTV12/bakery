@@ -20,3 +20,4 @@ The owner chose words over names on 2026-12-21. Words instead of names, not both
   - `keytermsOf` in `src/voice/keyterms.ts`, with 7 tests in `keyterms.test.ts`, one of them the demo catalog within 100: it gives 53. The route test expects the words of the inserted names in menu order. Both failed before the code.
   - 672 tests in 27 files, the typecheck, lint and `e2e/smoke.spec.ts` (23) pass.
   - The hand check is the English phrase of step 3 of the owner's checklist, after the deploy.
+- The owner's phone, 2026-12-21, after the deploy: "makový koláč" in English came out as "McAfee Collage", so the keyterms did not help. The live assistant does not find it either, also with a hint inside the message that it was dictated. Deepgram's mixed-speech mode for English with Czech was proposed; the owner chose to stop here, and the READMEs list it as a known gap.

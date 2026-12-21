@@ -16,7 +16,7 @@ Speech is recognised by Deepgram Nova-3 in the language of the interface: Czech,
 
 Limits: a clip is at most 30 seconds and 1 MB, measured from the timestamps inside the file (never from a header the client sends) and checked before Deepgram is called. The timestamps are still the client's, because nothing decodes the audio: a forged clip can say it is shorter than it is, and the 1 MB cap and the rate limit are what bound it; at most 5 clips per minute per IP (a bucket of its own, apart from the 30 messages in 10 minutes of the assistant).
 
-Set `DEEPGRAM_API_KEY` (in `.env.local` and in Vercel) to turn it on. Without it the microphone button is hidden. Tests and Playwright use a fake that always hears "koláč s mákem a 2 rohlíky". The hand check of real recordings (Czech, Czech mixed with Slovak, Ukrainian, Vietnamese) has **not been done yet**: it needs a Deepgram key, and no test calls Deepgram. The recorder was tried only in Chromium (Playwright's fake microphone); Firefox and Safari were not tried. `docs/testing.md` has the details.
+Set `DEEPGRAM_API_KEY` (in `.env.local` and in Vercel) to turn it on. Without it the microphone button is hidden. Tests and Playwright use a fake that always hears "koláč s mákem a 2 rohlíky". Real recordings were checked by hand on the owner's phone on 2026-12-21: Czech, Czech mixed with Slovak, Ukrainian and Vietnamese came out about right, each said in its own interface; Czech names inside an English sentence did not ("makový koláč" as "McAfee Collage"), keyterms or not. No test calls Deepgram. The recorder was tried in Chromium (Playwright's fake microphone) and in the browser of the owner's phone. `docs/testing.md` has the details.
 
 ## Card prepayment
 

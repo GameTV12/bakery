@@ -153,7 +153,7 @@ A small bakery should be able to try this for nothing, and so should we.
 | Hosting | Vercel Hobby | Free for a demo. Its cron runs once a day, and that run is the nightly reset of the demo. Locked runs and No-shows are derived when data is read, never by a job. |
 | Database | Neon free (Postgres) | Scales to zero. The tests run on the same Postgres in Docker. |
 | AI | Vercel AI Gateway free credit | It needs a card on file, which is not charged. Google's free Gemini tier is ruled out: its terms forbid it for apps used from the EEA. See [free LLM APIs](docs/research/free-llm-apis.md). |
-| Speech | Deepgram's signup credit | Nova-3 hears each language of the interface on its own, and Slovak with the Czech model, which is untested. See [speech research](docs/research/llm-and-speech-free-tiers.md). |
+| Speech | Deepgram's signup credit | Nova-3 hears each language of the interface on its own, and Slovak with the Czech model. See [speech research](docs/research/llm-and-speech-free-tiers.md). |
 | Card payments | Stripe sandbox, off on the live site | Test mode only. QR Platba already covers paying in advance. See [payments research](docs/research/payments-and-sign-in.md). |
 | Bank transfer | QR Platba | A QR code costs nothing. The bank feed is simulated. |
 | Bots | Cloudflare Turnstile | Free, and it usually asks the person nothing. |
@@ -167,6 +167,7 @@ A small bakery should be able to try this for nothing, and so should we.
   - a vague word such as "chleba" gets a certainty like a named Product, so its free cards are shared instead of all going to the bread;
   - a Slovak message without Slovak letters may get a Czech reply.
 - **Deepgram now runs for real on the live site**, on the signup credit. The automated tests still use only fakes, signed or recorded payloads. Card payments and Google sign-in are off on the live site and have been tested only against fakes.
+- **Dictation hears the language of the interface.** On a real phone, Czech, Czech mixed with Slovak, Ukrainian and Vietnamese came out about right. Czech names inside an English sentence do not: "makový koláč" came out as "McAfee Collage", although Deepgram gets the words of the menu as keyterms. Type them, or switch to the Czech interface.
 - **The camera scanner** works in Chromium with a fake camera that sees the QR code. It has not been tried on a real phone yet.
 - **The demo Products still use credited stock photos** of similar pastries, not photos of this bakery's own goods. Pexels and Wikimedia Commons are credited with author and license at `/zdroje-fotografii`. The owner can now upload the bakery's own, and the nightly reset removes them.
 - **No native speaker has read the translations.** AI wrote them and a second AI pass checked them.

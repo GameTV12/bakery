@@ -18,15 +18,15 @@ Dropped on 20 December 2026. Card payments stay off on the live site, because th
 
 ## 3. Five voice messages
 
-- [ ] **How:** On a phone, open the AI assistant (`/asistent`). The microphone hears the language of the interface (ticket 15 of `.scratch/hand-in`), so before each request switch the language in the header to the one in brackets, then press "Nadiktovat" and say it:
+- [x] **How:** On a phone, open the AI assistant (`/asistent`). The microphone hears the language of the interface (ticket 15 of `.scratch/hand-in`), so before each request switch the language in the header to the one in brackets, then press "Nadiktovat" and say it:
   - Czech (Čeština): "Dva rohlíky a jeden chleba, prosím."
   - Czech mixed with Slovak (Čeština): "Chcel by som dva rohlíky a koláč s mákem."
   - Ukrainian (Українська): "Два рогалики і хліб, будь ласка."
   - Vietnamese (Tiếng Việt): "Cho tôi hai bánh mì và một bánh sừng bò."
   - English with Czech names (English): "Two rohlíky and a makový koláč, please." The English model gets the words of the Czech names of the Products as keyterms (tickets 16 and 17 of `.scratch/hand-in`).
 - **Done:**
-  - Each transcript says about what you said, and the cards fit it.
-  - The results of the first four are noted under ticket 20 of `.scratch/bakery8`, and its last box is ticked. The English one is noted under ticket 16 of `.scratch/hand-in`.
+  - Each transcript says about what you said, and the cards fit it. Done on 2026-12-21 for the first four; the English one stays weak ("makový koláč" as "McAfee Collage"), and the READMEs say so.
+  - The results of the first four are noted under ticket 20 of `.scratch/bakery8`, and its last box is ticked. The English one is noted under tickets 16 and 17 of `.scratch/hand-in`.
 
 ## 4. Skipped: sign-in with Google
 
