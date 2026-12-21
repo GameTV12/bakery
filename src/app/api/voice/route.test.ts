@@ -166,7 +166,7 @@ describe("POST /api/voice", () => {
       await db.delete(categories);
     });
 
-    it("are the Czech names of the Products in menu order, whatever the language", async () => {
+    it("are the single words of the Czech names of the Products in menu order, whatever the language", async () => {
       const [cakes, bread] = await db
         .insert(categories)
         .values([
@@ -183,7 +183,7 @@ describe("POST /api/voice", () => {
 
       expect((await clip("3s.ogg", { headers: { cookie: "bakery8-locale=en" } })).status).toBe(200);
 
-      expect(speech.calls.map((call) => call.keyterms)).toEqual([["Rohlík", "Koláč s mákem", "Čokoládový dort"]]);
+      expect(speech.calls.map((call) => call.keyterms)).toEqual([["rohlík", "koláč", "mákem", "čokoládový", "dort"]]);
     });
 
     it("are an empty list without Products", async () => {

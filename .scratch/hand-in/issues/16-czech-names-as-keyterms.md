@@ -23,3 +23,4 @@ The owner decided on 2026-12-21: English only, and the Czech names only, no tran
   - `src/app/api/voice/route.test.ts` inserts the catalog out of order and gets the Czech names in menu order, and `[]` without Products.
   - 1,182 tests in 43 files, the typecheck, lint and `e2e/smoke.spec.ts` (23) pass.
   - The hand check is the English phrase of step 3 of the owner's checklist, after the deploy.
+- The owner's phone, 2026-12-21: dictation "more or less fine", but in English "koláč" came out as "garage". Ticket 17 sends the single words of the names instead.

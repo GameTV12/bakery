@@ -23,7 +23,7 @@ Dropped on 20 December 2026. Card payments stay off on the live site, because th
   - Czech mixed with Slovak (Čeština): "Chcel by som dva rohlíky a koláč s mákem."
   - Ukrainian (Українська): "Два рогалики і хліб, будь ласка."
   - Vietnamese (Tiếng Việt): "Cho tôi hai bánh mì và một bánh sừng bò."
-  - English with Czech names (English): "Two rohlíky and a makový koláč, please." The English model gets the Czech names of the Products as keyterms (ticket 16 of `.scratch/hand-in`).
+  - English with Czech names (English): "Two rohlíky and a makový koláč, please." The English model gets the words of the Czech names of the Products as keyterms (tickets 16 and 17 of `.scratch/hand-in`).
 - **Done:**
   - Each transcript says about what you said, and the cards fit it.
   - The results of the first four are noted under ticket 20 of `.scratch/bakery8`, and its last box is ticked. The English one is noted under ticket 16 of `.scratch/hand-in`.
