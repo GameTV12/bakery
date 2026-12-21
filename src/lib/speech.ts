@@ -1,5 +1,5 @@
 /**
- * Speech to text: Deepgram Nova-3 in multilingual mode, opted out of model improvement (`mip_opt_out`). `transcribe` gives
+ * Speech to text: Deepgram Nova-3 in the language of the clip (the interface's), opted out of model improvement (`mip_opt_out`). `transcribe` gives
  * the text of a short clip ("" when nothing was heard) or rejects with a `SpeechError`. The real client posts the raw
  * clip to api.deepgram.com; the fake one (`speech-fake.ts`) serves tests and Playwright.
  *
@@ -7,7 +7,10 @@
  * the URL or a word of the transcript.
  */
 
-export type Clip = { bytes: Uint8Array; type: string };
+import type { Locale } from "@/i18n/locale";
+
+/** `language` is the interface language of the Customer: Deepgram is told it and has nothing to guess. */
+export type Clip = { bytes: Uint8Array; type: string; language: Locale };
 
 export type Speech = {
   /** False without a key: the website hides the microphone and the bot says it cannot transcribe. */
@@ -25,12 +28,11 @@ export class SpeechError extends Error {
 
 const LISTEN = "https://api.deepgram.com/v1/listen";
 const TIMEOUT_MS = 15_000;
-/** The languages of the Customers: Czech first, Deepgram picks among them in multilingual mode. */
-const LANGUAGE_HINTS = ["cs", "sk", "en", "uk", "ru", "vi"];
+/** Nova-3 lists each of these as a monolingual language (Deepgram's Models & languages overview, checked 2026-12-21). */
+const DEEPGRAM_LANGUAGE: Record<Locale, string> = { cs: "cs", en: "en", vi: "vi", uk: "uk", ru: "ru" };
 
-function listenUrl(): string {
-  const params = new URLSearchParams({ model: "nova-3", language: "multi", mip_opt_out: "true", smart_format: "true" });
-  for (const code of LANGUAGE_HINTS) params.append("language_hint", code);
+function listenUrl(language: Locale): string {
+  const params = new URLSearchParams({ model: "nova-3", language: DEEPGRAM_LANGUAGE[language], mip_opt_out: "true", smart_format: "true" });
   return `${LISTEN}?${params}`;
 }
 
@@ -51,7 +53,7 @@ export function createDeepgram(
       if (!key) throw new SpeechError("no key");
       let response: Response;
       try {
-        response = await fetchFn(listenUrl(), {
+        response = await fetchFn(listenUrl(clip.language), {
           method: "POST",
           headers: { authorization: `Token ${key}`, "content-type": clip.type },
           body: clip.bytes as BodyInit,

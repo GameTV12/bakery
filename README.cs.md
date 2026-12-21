@@ -18,7 +18,7 @@ Pojmy (rezervace, várka, uzávěrka, host...) vysvětluje [slovníček](GLOSSAR
 ### Prohlídka na 10 minut
 
 1. **Nabídka v pěti jazycích.** V záhlaví přepněte jazyk: čeština, angličtina, vietnamština, ukrajinština a ruština.
-2. **AI asistent.** Otevřete „AI asistent“ v záhlaví. „chleba“ dá čtyři chleby; „2 rohlíky a koláč s mákem“ dá karty a „+“ na kartě ji přidá do košíku. Mikrofon je pro hlasové zadání.
+2. **AI asistent.** Otevřete „AI asistent“ v záhlaví. „chleba“ dá čtyři chleby; „2 rohlíky a koláč s mákem“ dá karty a „+“ na kartě ji přidá do košíku. Mikrofon je pro hlasové zadání a slyší jazyk rozhraní.
 3. **Rezervujte jako host.** Přidejte pár výrobků a otevřete „Košík“. Košík vybere nejbližší čas, kdy je hotové všechno, a řekne, který výrobek ho určuje. Vyplňte jméno a libovolné platné české telefonní číslo, třeba 777 123 456, a stiskněte „Rezervovat“. Dostanete kód k vyzvednutí jako QR kód i jako krátký kód a odkaz pro zrušení.
 4. **Zaplaťte předem.** Na stránce rezervace rozbalte „Zaplatit předem převodem (QR Platba)“. Bankovní účet v ní je fiktivní: nikdy neposílejte peníze. Platbu nasimuluje obsluha v kroku 6.
 5. **Překročte limit.** Rezervujte za více než 500 Kč nebo víc než 10 kusů jednoho výrobku: rezervace čeká na zavolání. Nad 2 500 Kč vás stránka požádá, abyste zavolali.
@@ -153,7 +153,7 @@ Malá pekárna by to měla mít možnost vyzkoušet zadarmo, a my také.
 | Hosting | Vercel Hobby | Pro demo zdarma. Cron tu běží jednou denně a ten běh je noční reset dema. Zamčené várky a nevyzvednuté rezervace se odvozují při čtení dat, nikdy úlohou na pozadí. |
 | Databáze | Neon zdarma (Postgres) | Uspává se, když není potřeba. Testy běží na stejném Postgresu v Dockeru. |
 | AI | Kredit zdarma ve Vercel AI Gateway | Chce uloženou kartu, ze které se nic nestrhne. Bezplatná úroveň Google Gemini nepřipadá v úvahu: podmínky ji u aplikací používaných z EHP zakazují. Viz [bezplatná LLM API](docs/research/free-llm-apis.md). |
-| Řeč | Kredit Deepgramu při registraci | Jeden vícejazyčný model uvádí všechny jazyky. Čeština smíchaná se slovenštinou vyzkoušená není. Viz [rešerše řeči](docs/research/llm-and-speech-free-tiers.md). |
+| Řeč | Kredit Deepgramu při registraci | Nova-3 slyší každý jazyk rozhraní zvlášť a slovenštinu českým modelem, což vyzkoušené není. Viz [rešerše řeči](docs/research/llm-and-speech-free-tiers.md). |
 | Platby kartou | Stripe sandbox, na živém webu vypnutý | Jen testovací režim. Platbu předem už pokrývá QR Platba. Viz [rešerše plateb](docs/research/payments-and-sign-in.md). |
 | Převod | QR Platba | QR kód nic nestojí. Výpis z banky se simuluje. |
 | Roboti | Cloudflare Turnstile | Zdarma a člověka se většinou na nic neptá. |

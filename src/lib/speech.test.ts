@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { LOCALES } from "@/i18n/locale";
 import { createDeepgram, SpeechError } from "./speech";
 import { createFakeSpeech } from "./speech-fake";
 
 const KEY = "dg-SECRET-key-123";
-const clip = { bytes: new Uint8Array([1, 2, 3, 4]), type: "audio/webm" };
+const clip = { bytes: new Uint8Array([1, 2, 3, 4]), type: "audio/webm", language: "cs" as const };
 
 const heard = (transcript: string) => ({ results: { channels: [{ alternatives: [{ transcript }] }] } });
 const answer = (body: unknown, status = 200) => vi.fn(async () => Response.json(body, { status }));
@@ -12,7 +13,7 @@ const firstCall = (fetchFn: ReturnType<typeof answer>) => fetchFn.mock.calls[0] 
 const failure = (promise: Promise<unknown>) => promise.then(() => null, (e: unknown) => e as Error);
 
 describe("the real Deepgram client", () => {
-  it("posts the raw clip to /v1/listen with Nova-3, multilingual mode, the opt-out and the language hints, and gives the trimmed transcript", async () => {
+  it("posts the raw clip to /v1/listen with Nova-3, the language of the clip and the opt-out, and gives the trimmed transcript", async () => {
     const fetchFn = answer(heard("  koláč s mákem \n"));
 
     const text = await createDeepgram({ key: KEY }, fetchFn).transcribe(clip);
@@ -24,10 +25,9 @@ describe("the real Deepgram client", () => {
     expect(`${parsed.origin}${parsed.pathname}`).toBe("https://api.deepgram.com/v1/listen");
     expect(parsed.search.slice(1).split("&")).toEqual([
       "model=nova-3",
-      "language=multi",
+      "language=cs",
       "mip_opt_out=true",
       "smart_format=true",
-      ...["cs", "sk", "en", "uk", "ru", "vi"].map((code) => `language_hint=${code}`),
     ]);
     expect(init.method).toBe("POST");
     const headers = new Headers(init.headers);
@@ -37,10 +37,23 @@ describe("the real Deepgram client", () => {
     expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 
+  it.each(LOCALES)("tells Deepgram the language %s, and nothing else about language", async (language) => {
+    const fetchFn = answer(heard("a"));
+
+    await createDeepgram({ key: KEY }, fetchFn).transcribe({ ...clip, language });
+
+    expect(new URL(firstCall(fetchFn)[0]).search.slice(1).split("&")).toEqual([
+      "model=nova-3",
+      `language=${language}`,
+      "mip_opt_out=true",
+      "smart_format=true",
+    ]);
+  });
+
   it("sends the type of the clip as its content type", async () => {
     const fetchFn = answer(heard("a"));
 
-    await createDeepgram({ key: KEY }, fetchFn).transcribe({ bytes: new Uint8Array([9]), type: "audio/mp4" });
+    await createDeepgram({ key: KEY }, fetchFn).transcribe({ bytes: new Uint8Array([9]), type: "audio/mp4", language: "cs" });
 
     expect(new Headers(firstCall(fetchFn)[1].headers).get("content-type")).toBe("audio/mp4");
   });

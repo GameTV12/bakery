@@ -18,11 +18,11 @@ Dropped on 20 December 2026. Card payments stay off on the live site, because th
 
 ## 3. Four voice messages
 
-- [ ] **How:** On a phone, open the AI assistant (`/asistent`), press "Nadiktovat" and say one request in each language:
-  - Czech: "Dva rohlíky a jeden chleba, prosím."
-  - Czech mixed with Slovak: "Chcel by som dva rohlíky a koláč s mákem."
-  - Ukrainian: "Два рогалики і хліб, будь ласка."
-  - Vietnamese: "Cho tôi hai bánh mì và một bánh sừng bò."
+- [ ] **How:** On a phone, open the AI assistant (`/asistent`). The microphone hears the language of the interface (ticket 15 of `.scratch/hand-in`), so before each request switch the language in the header to the one in brackets, then press "Nadiktovat" and say it:
+  - Czech (Čeština): "Dva rohlíky a jeden chleba, prosím."
+  - Czech mixed with Slovak (Čeština): "Chcel by som dva rohlíky a koláč s mákem."
+  - Ukrainian (Українська): "Два рогалики і хліб, будь ласка."
+  - Vietnamese (Tiếng Việt): "Cho tôi hai bánh mì và một bánh sừng bò."
 - **Done:**
   - Each transcript says about what you said, and the cards fit it.
   - The four results are noted under ticket 20 of `.scratch/bakery8`, and its last box is ticked.

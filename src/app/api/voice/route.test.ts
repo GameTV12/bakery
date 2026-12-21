@@ -160,6 +160,37 @@ describe("POST /api/voice", () => {
     expect((await clip("3s.ogg")).status).toBe(503);
   });
 
+  describe("the language of the clip", () => {
+    const language = async (headers: Record<string, string>) => {
+      expect((await clip("3s.ogg", { headers })).status).toBe(200);
+      return speech.calls.map((call) => call.language);
+    };
+
+    it("is the switcher's cookie", async () => {
+      expect(await language({ cookie: "bakery8-locale=vi" })).toEqual(["vi"]);
+    });
+
+    it("is the best supported language of Accept-Language without a cookie", async () => {
+      expect(await language({ "accept-language": "uk-UA,uk;q=0.9,en;q=0.8" })).toEqual(["uk"]);
+    });
+
+    it("is Czech for a Slovak browser, as on the page", async () => {
+      expect(await language({ "accept-language": "sk" })).toEqual(["cs"]);
+    });
+
+    it("goes by Accept-Language when the cookie is no language", async () => {
+      expect(await language({ cookie: "bakery8-locale=xx", "accept-language": "ru" })).toEqual(["ru"]);
+    });
+
+    it("takes a valid cookie over Accept-Language", async () => {
+      expect(await language({ cookie: "bakery8-locale=en", "accept-language": "ru" })).toEqual(["en"]);
+    });
+
+    it("is Czech with neither", async () => {
+      expect(await language({})).toEqual(["cs"]);
+    });
+  });
+
   describe("the limit of 5 clips per minute per IP", () => {
     it("answers 429 for the 6th clip within a minute, and works again when the window has slid open", async () => {
       for (let i = 0; i < 5; i++) expect((await clip("3s.ogg")).status).toBe(200);

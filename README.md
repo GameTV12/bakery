@@ -18,7 +18,7 @@ Words with a capital letter (Reservation, Bake Run, Cutoff, Guest...) are define
 ### A 10-minute tour
 
 1. **The menu in five languages.** Change the language in the header: Czech, English, Vietnamese, Ukrainian and Russian.
-2. **The AI assistant.** Open "AI asistent" in the header. "chleba" gives four breads; "2 rohlíky a koláč s mákem" gives cards, and "+" on a card adds it to the Cart. The microphone is for voice.
+2. **The AI assistant.** Open "AI asistent" in the header. "chleba" gives four breads; "2 rohlíky a koláč s mákem" gives cards, and "+" on a card adds it to the Cart. The microphone is for voice, and it hears the language of the interface.
 3. **Reserve as a Guest.** Add a few Products, then open "Košík". The Cart picks the earliest time when everything is ready and says which Product sets it. Fill in a name and any valid Czech phone number, such as 777 123 456, and press "Rezervovat". You get a Pickup Code as a QR code and a short code, and a link to cancel.
 4. **Pay in advance.** On the Reservation's page open "Zaplatit předem převodem (QR Platba)". Its bank account is fictional: never send money. Staff simulate the payment in step 6.
 5. **Go over a limit.** Reserve for more than 500 Kč, or more than 10 pieces of one Product: the Reservation waits for a call. Above 2,500 Kč the page asks you to call.
@@ -153,7 +153,7 @@ A small bakery should be able to try this for nothing, and so should we.
 | Hosting | Vercel Hobby | Free for a demo. Its cron runs once a day, and that run is the nightly reset of the demo. Locked runs and No-shows are derived when data is read, never by a job. |
 | Database | Neon free (Postgres) | Scales to zero. The tests run on the same Postgres in Docker. |
 | AI | Vercel AI Gateway free credit | It needs a card on file, which is not charged. Google's free Gemini tier is ruled out: its terms forbid it for apps used from the EEA. See [free LLM APIs](docs/research/free-llm-apis.md). |
-| Speech | Deepgram's signup credit | Lists all the languages in one multilingual model. Mixed Czech and Slovak is untested. See [speech research](docs/research/llm-and-speech-free-tiers.md). |
+| Speech | Deepgram's signup credit | Nova-3 hears each language of the interface on its own, and Slovak with the Czech model, which is untested. See [speech research](docs/research/llm-and-speech-free-tiers.md). |
 | Card payments | Stripe sandbox, off on the live site | Test mode only. QR Platba already covers paying in advance. See [payments research](docs/research/payments-and-sign-in.md). |
 | Bank transfer | QR Platba | A QR code costs nothing. The bank feed is simulated. |
 | Bots | Cloudflare Turnstile | Free, and it usually asks the person nothing. |

@@ -1,4 +1,5 @@
 import { type NextRequest, NextResponse } from "next/server";
+import { LOCALE_COOKIE, resolveLocale } from "@/i18n/locale";
 import { clientIp, rateLimit, VOICE_LIMIT } from "@/lib/rate-limit";
 import { declaredTooLarge, readCapped } from "@/lib/body";
 import { isNotSameOrigin } from "@/lib/same-origin";
@@ -18,7 +19,8 @@ function reply(body: VoiceAnswer, status = 200): NextResponse<VoiceAnswer> {
 }
 
 /**
- * Turns a voice clip into text. The body is the raw clip (WebM, MP4 or Ogg): its container and its length are read from
+ * Turns a voice clip into text, in the language of the page: the one `resolveLocale` chooses (the switcher's cookie, else
+ * Accept-Language, else Czech). The body is the raw clip (WebM, MP4 or Ogg): its container and its length are read from
  * the bytes, never from a header. The order is fixed: the origin (403: a browser that says the request comes from another
  * site, so another site cannot spend our Deepgram credit through its visitors; checked before anything is counted), the rate limit (429), the size from content-length (413, the body
  * is not read), the body (413 over the cap, 400 when it is empty or no clip), the length of 30 seconds (413), Deepgram (503 when it fails).
@@ -34,7 +36,12 @@ export async function POST(request: NextRequest): Promise<NextResponse<VoiceAnsw
   if (bytes === null) return reply({ error: "too_long" }, 413);
   if (bytes.length === 0) return reply({ error: "bad_request" }, 400);
 
-  const result = await transcribeClip(speech, bytes);
+  const result = await transcribeClip(
+    speech,
+    bytes,
+    // No `staffArea`: only Customer pages have the microphone.
+    resolveLocale({ cookie: request.cookies.get(LOCALE_COOKIE)?.value, acceptLanguage: request.headers.get("accept-language") }),
+  );
   switch (result.kind) {
     case "text":
       return reply({ text: result.text });

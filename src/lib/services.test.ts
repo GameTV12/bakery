@@ -45,7 +45,7 @@ describe("the services of the fakes mode", () => {
     const { speech } = getServices();
 
     expect(speech.available).toBe(true);
-    expect(await speech.transcribe({ bytes: new Uint8Array([1]), type: "audio/webm" })).toBe("koláč s mákem a 2 rohlíky");
+    expect(await speech.transcribe({ bytes: new Uint8Array([1]), type: "audio/webm", language: "cs" })).toBe("koláč s mákem a 2 rohlíky");
   });
 
   describe("answer the assistant's question", () => {

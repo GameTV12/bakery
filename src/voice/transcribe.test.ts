@@ -17,17 +17,25 @@ describe("transcribing a clip", () => {
     const speech = createFakeSpeech("rohlík");
     const bytes = fixture(name);
 
-    expect(await transcribeClip(speech, bytes)).toEqual({ kind: "text", text: "rohlík" });
+    expect(await transcribeClip(speech, bytes, "cs")).toEqual({ kind: "text", text: "rohlík" });
 
-    expect(speech.calls).toEqual([{ bytes, type }]);
+    expect(speech.calls).toEqual([{ bytes, type, language: "cs" }]);
+  });
+
+  it.each(["cs", "en", "vi", "uk", "ru"] as const)("passes the language %s on to the speech client", async (language) => {
+    const speech = createFakeSpeech();
+
+    await transcribeClip(speech, fixture("3s.ogg"), language);
+
+    expect(speech.calls.map((call) => call.language)).toEqual([language]);
   });
 
   it("says that nothing was heard for an empty transcript", async () => {
-    expect(await transcribeClip(createFakeSpeech(""), fixture("3s.ogg"))).toEqual({ kind: "empty" });
+    expect(await transcribeClip(createFakeSpeech(""), fixture("3s.ogg"), "cs")).toEqual({ kind: "empty" });
   });
 
   it("cuts a transcript to the longest message", async () => {
-    const result = await transcribeClip(createFakeSpeech("a".repeat(MESSAGE_MAX + 100)), fixture("3s.ogg"));
+    const result = await transcribeClip(createFakeSpeech("a".repeat(MESSAGE_MAX + 100)), fixture("3s.ogg"), "cs");
 
     expect(result).toMatchObject({ kind: "text" });
     expect((result as { text: string }).text).toHaveLength(MESSAGE_MAX);
@@ -36,14 +44,14 @@ describe("transcribing a clip", () => {
   it.each(["31s-live.webm", "31s.ogg", "31s.mp4", "31s-fragmented.mp4"])("rejects %s as too long before any call to Deepgram", async (name) => {
     const speech = createFakeSpeech();
 
-    expect(await transcribeClip(speech, fixture(name))).toEqual({ kind: "too_long" });
+    expect(await transcribeClip(speech, fixture(name), "cs")).toEqual({ kind: "too_long" });
     expect(speech.calls).toEqual([]);
   });
 
   it("rejects bytes over the cap as too long, whatever they are, without reading them", async () => {
     const speech = createFakeSpeech();
 
-    expect(await transcribeClip(speech, new Uint8Array(CLIP_MAX_BYTES + 1))).toEqual({ kind: "too_long" });
+    expect(await transcribeClip(speech, new Uint8Array(CLIP_MAX_BYTES + 1), "cs")).toEqual({ kind: "too_long" });
     expect(speech.calls).toEqual([]);
   });
 
@@ -51,7 +59,7 @@ describe("transcribing a clip", () => {
     const speech = createFakeSpeech();
 
     for (const bytes of [new Uint8Array(), new TextEncoder().encode("hello"), new Uint8Array(2000)]) {
-      expect(await transcribeClip(speech, bytes)).toEqual({ kind: "unreadable" });
+      expect(await transcribeClip(speech, bytes, "cs")).toEqual({ kind: "unreadable" });
     }
     expect(speech.calls).toEqual([]);
   });
@@ -61,7 +69,7 @@ describe("transcribing a clip", () => {
     speech.failNext();
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await transcribeClip(speech, fixture("3s.ogg"))).toEqual({ kind: "failed" });
+    expect(await transcribeClip(speech, fixture("3s.ogg"), "cs")).toEqual({ kind: "failed" });
 
     expect(log.mock.calls).toEqual([["voice: transcription failed: forced failure"]]);
   });
@@ -70,7 +78,7 @@ describe("transcribing a clip", () => {
     const speech = { available: true, transcribe: async () => Promise.reject(new TypeError("fetch failed: https://x Token SECRET")) };
     const log = vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await transcribeClip(speech, fixture("3s.ogg"))).toEqual({ kind: "failed" });
+    expect(await transcribeClip(speech, fixture("3s.ogg"), "cs")).toEqual({ kind: "failed" });
 
     expect(JSON.stringify(log.mock.calls)).not.toContain("SECRET");
   });
@@ -79,7 +87,7 @@ describe("transcribing a clip", () => {
     const speech = { ...createFakeSpeech(), available: false };
     vi.spyOn(console, "error").mockImplementation(() => {});
 
-    expect(await transcribeClip(speech, fixture("3s.ogg"))).toEqual({ kind: "failed" });
+    expect(await transcribeClip(speech, fixture("3s.ogg"), "cs")).toEqual({ kind: "failed" });
     expect(speech.calls).toEqual([]);
   });
 });

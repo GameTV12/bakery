@@ -19,7 +19,7 @@ export function createFakeSpeech(transcript = "koláč s mákem a 2 rohlíky"): 
       failing = true;
     },
     async transcribe(clip) {
-      calls.push({ bytes: new Uint8Array(clip.bytes), type: clip.type });
+      calls.push({ bytes: new Uint8Array(clip.bytes), type: clip.type, language: clip.language });
       if (failing) {
         failing = false;
         throw new SpeechError("forced failure");
