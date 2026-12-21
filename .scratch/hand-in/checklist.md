@@ -16,16 +16,17 @@ The agents could not do these steps: each needs your Vercel account or a real ph
 
 Dropped on 20 December 2026. Card payments stay off on the live site, because they are redundant there: QR Platba already covers paying in advance. The READMEs say so under "What is off, and why", and the tour of step 7 pays by QR Platba instead. Nothing to do here.
 
-## 3. Four voice messages
+## 3. Five voice messages
 
 - [ ] **How:** On a phone, open the AI assistant (`/asistent`). The microphone hears the language of the interface (ticket 15 of `.scratch/hand-in`), so before each request switch the language in the header to the one in brackets, then press "Nadiktovat" and say it:
   - Czech (Čeština): "Dva rohlíky a jeden chleba, prosím."
   - Czech mixed with Slovak (Čeština): "Chcel by som dva rohlíky a koláč s mákem."
   - Ukrainian (Українська): "Два рогалики і хліб, будь ласка."
   - Vietnamese (Tiếng Việt): "Cho tôi hai bánh mì và một bánh sừng bò."
+  - English with Czech names (English): "Two rohlíky and a makový koláč, please." The English model gets the Czech names of the Products as keyterms (ticket 16 of `.scratch/hand-in`).
 - **Done:**
   - Each transcript says about what you said, and the cards fit it.
-  - The four results are noted under ticket 20 of `.scratch/bakery8`, and its last box is ticked.
+  - The results of the first four are noted under ticket 20 of `.scratch/bakery8`, and its last box is ticked. The English one is noted under ticket 16 of `.scratch/hand-in`.
 
 ## 4. Skipped: sign-in with Google
 

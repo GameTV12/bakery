@@ -19,16 +19,16 @@ export type Transcription =
 
 /**
  * Checks the clip (its size, its container and its measured length: nothing the client says), and only then asks
- * Deepgram, in `language`. The text is cut to the longest message. A failure is logged by its reason alone, never by the text.
+ * Deepgram, in `language`, with the `keyterms` to listen for. The text is cut to the longest message. A failure is logged by its reason alone, never by the text.
  */
-export async function transcribeClip(speech: Speech, bytes: Uint8Array, language: Locale): Promise<Transcription> {
+export async function transcribeClip(speech: Speech, bytes: Uint8Array, language: Locale, keyterms: readonly string[]): Promise<Transcription> {
   if (bytes.length > CLIP_MAX_BYTES) return { kind: "too_long" };
   const clip = readClip(bytes);
   if (!clip) return { kind: "unreadable" };
   if (clip.seconds > CLIP_MAX_SECONDS) return { kind: "too_long" };
   try {
     if (!speech.available) throw new SpeechError("no key");
-    const text = await speech.transcribe({ bytes, type: clip.type, language });
+    const text = await speech.transcribe({ bytes, type: clip.type, language, keyterms });
     return text === "" ? { kind: "empty" } : { kind: "text", text: shorten(text, MESSAGE_MAX) };
   } catch (error) {
     console.error(`voice: transcription failed: ${error instanceof SpeechError ? error.message : "unknown error"}`);

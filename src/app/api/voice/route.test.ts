@@ -1,7 +1,7 @@
 import { NextRequest } from "next/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getDb } from "@/db/client";
-import { rateLimitHits } from "@/db/schema";
+import { categories, products, rateLimitHits } from "@/db/schema";
 import { resetClock, setNow } from "@/lib/clock";
 import { ASSISTANT_LIMIT, rateLimit } from "@/lib/rate-limit";
 import { overrideServices, resetServices } from "@/lib/services";
@@ -158,6 +158,39 @@ describe("POST /api/voice", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
 
     expect((await clip("3s.ogg")).status).toBe(503);
+  });
+
+  describe("the keyterms", () => {
+    afterEach(async () => {
+      await db.delete(products);
+      await db.delete(categories);
+    });
+
+    it("are the Czech names of the Products in menu order, whatever the language", async () => {
+      const [cakes, bread] = await db
+        .insert(categories)
+        .values([
+          { slug: "dorty", name: { cs: "Dorty" }, sortOrder: 2 },
+          { slug: "pecivo", name: { cs: "Pečivo" }, sortOrder: 1 },
+        ])
+        .returning();
+      const description = { cs: "Popis." };
+      await db.insert(products).values([
+        { slug: "dort", categoryId: cakes.id, name: { cs: "Čokoládový dort", en: "Chocolate cake" }, description, priceMinor: 90000, sortOrder: 1 },
+        { slug: "kolac", categoryId: bread.id, name: { cs: "Koláč s mákem", en: "Poppy seed tart" }, description, priceMinor: 3500, sortOrder: 2 },
+        { slug: "rohlik", categoryId: bread.id, name: { cs: "Rohlík" }, description, priceMinor: 450, sortOrder: 1 },
+      ]);
+
+      expect((await clip("3s.ogg", { headers: { cookie: "bakery8-locale=en" } })).status).toBe(200);
+
+      expect(speech.calls.map((call) => call.keyterms)).toEqual([["Rohlík", "Koláč s mákem", "Čokoládový dort"]]);
+    });
+
+    it("are an empty list without Products", async () => {
+      await clip("3s.ogg");
+
+      expect(speech.calls.map((call) => call.keyterms)).toEqual([[]]);
+    });
   });
 
   describe("the language of the clip", () => {
